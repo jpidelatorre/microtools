@@ -171,10 +171,10 @@ Microtools uses an **Nx Monorepo** structure to separate framework infrastructur
 ```text
 microtools/
 ├── .specs/                          # Project specifications & architecture blueprints
-│   ├── idea.md                      # Master spec & vision
-│   ├── architecture.md              # Technical architecture & UI layout spec
-│   ├── plugin-architecture.md       # Plugin SDK, ToolRegistry, and Web Worker spec
-│   └── tool-catalog.md              # Built-in tools catalog spec
+│   ├── 01-overview.md               # Master spec & vision
+│   ├── 02-architecture.md           # Technical architecture & UI layout spec
+│   ├── 03-plugin-architecture.md    # Plugin SDK, ToolRegistry, and Web Worker spec
+│   └── 04-tool-catalog.md           # Built-in tools catalog spec
 ├── apps/
 │   └── web-app/                     # Main Angular 22 App (PWA, Shell, Command Palette, Router)
 │       ├── src/
