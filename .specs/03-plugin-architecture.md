@@ -1,6 +1,6 @@
 # Plugin Architecture and Registry Specification
 
-This document details the developer plugin architecture, metadata registration system, and self-contained Web Worker/WASM integration strategy for **Microtools**.
+This document details the developer plugin architecture, metadata registration system, self-contained Web Worker/WASM integration strategy, and internal tool extensibility model for **Microtools**.
 
 ---
 
@@ -11,6 +11,8 @@ This document details the developer plugin architecture, metadata registration s
 2. **Central Metadata Registration**: Plugins register their metadata (`MicrotoolDefinition`) with the central `ToolRegistryService` upon app startup or lazy module loading. This enables instant search indexing in the Command Palette (`Cmd+K`), routing, and category navigation.
 
 3. **Encapsulated Web Worker Ownership**: Web Workers are used **exclusively for heavy compute operations and WebAssembly (WASM)**. Each plugin is responsible for instantiating, communicating with, and disposing of its own Web Worker internally.
+
+4. **Internal Tool Extensibility**: Microtools ("studios", "playgrounds", "transformers", "converters") are designed around internal **Extension Registries**. Developers can easily register new string transformation cases, data format providers, markdown syntax plugins, token payload decoders, or regex presets without modifying core view components.
 
 ---
 
@@ -121,7 +123,123 @@ export class ToolRegistryService {
 
 ---
 
-## 3. Web Worker and WebAssembly (WASM) Plugin Integration
+## 3. Extensible Tool Framework (`libs/plugin-sdk/extensions`)
+
+Individual microtools are designed to be internally extensible so developers can add new transformation rules, format providers, syntax plugins, decoders, or visual generators without modifying core tool components.
+
+```mermaid
+flowchart TD
+    subgraph Studio["JSON / Data Studio"]
+        JSON["JSON Provider"] --> DataReg["Data Format Registry"]
+        YAML["YAML Provider"] --> DataReg
+        TOML["TOML Provider"] --> DataReg
+        XML["Custom XML Provider"] --> DataReg
+        DataReg --> StudioUI["Data Studio UI (Dynamic Format Select)"]
+    end
+
+    subgraph Transformer["String Transformer"]
+        Case["Case Handlers"] --> StrReg["String Transformer Registry"]
+        Enc["Encode/Decode Handlers"] --> StrReg
+        Clean["Custom Regex Cleaners"] --> StrReg
+        StrReg --> TransUI["Transformer UI (Dynamic Options & Output)"]
+    end
+```
+
+### Extensibility Patterns & Registries
+
+#### A. Extensible String Transformer (`text-case-transformer`)
+
+```typescript
+export interface StringTransformationHandler {
+  id: string;
+  name: string;
+  group: 'case' | 'encode' | 'format' | 'clean' | 'custom';
+  transform: (input: string) => string;
+}
+
+export class StringTransformerRegistry {
+  private static handlers = new Map<string, StringTransformationHandler>();
+
+  static register(handler: StringTransformationHandler): void {
+    this.handlers.set(handler.id, handler);
+  }
+
+  static get(id: string): StringTransformationHandler | undefined {
+    return this.handlers.get(id);
+  }
+
+  static getAll(): StringTransformationHandler[] {
+    return Array.from(this.handlers.values());
+  }
+}
+
+// Built-in registration example
+StringTransformerRegistry.register({
+  id: 'camel-case',
+  name: 'camelCase',
+  group: 'case',
+  transform: (str) => str.replace(/(?:^\w|[A-Z]|\b\w|\s+)/g, (match, index) =>
+    +match === 0 ? '' : index === 0 ? match.toLowerCase() : match.toUpperCase()
+  )
+});
+```
+
+#### B. Extensible Data Format Provider (`text-json-studio` & `convert-data-converter`)
+
+```typescript
+export interface DataFormatProvider {
+  id: string;
+  label: string;
+  fileExtensions: string[];
+  monacoLanguage: string;
+  parse: (content: string) => any;
+  stringify: (data: any, options?: Record<string, any>) => string;
+}
+
+export class DataFormatRegistry {
+  private static formats = new Map<string, DataFormatProvider>();
+
+  static register(format: DataFormatProvider): void {
+    this.formats.set(format.id, format);
+  }
+
+  static get(id: string): DataFormatProvider | undefined {
+    return this.formats.get(id);
+  }
+
+  static getAll(): DataFormatProvider[] {
+    return Array.from(this.formats.values());
+  }
+}
+```
+
+#### C. Extensible Markdown Syntax & Renderer (`text-markdown-studio`)
+
+```typescript
+export interface MarkdownSyntaxPlugin {
+  id: string;
+  name: string;
+  configureRemark?: (remarkCompiler: any) => void;
+  configureRehype?: (rehypeCompiler: any) => void;
+  customComponents?: Record<string, any>;
+}
+
+export class MarkdownPluginRegistry {
+  private static plugins: MarkdownSyntaxPlugin[] = [];
+
+  static register(plugin: MarkdownSyntaxPlugin): void {
+    this.plugins.push(plugin);
+  }
+
+  static getAll(): MarkdownSyntaxPlugin[] {
+    return this.plugins;
+  }
+}
+```
+
+---
+
+## 4. Web Worker and WebAssembly (WASM) Plugin Integration
 
 Web Workers are **not** managed globally by the shell framework. Instead, **each plugin manages its own Web Worker internally** when background computation is required.
 
@@ -252,6 +370,7 @@ sequenceDiagram
     participant Exec as Execution Engine
 
     Dev->>Tool: Author tool in libs/tools/<category>/
+    Dev->>Tool: (Optional) Register Tool Extensions (Format/Transformation)
     AppInit->>Reg: ToolRegistryService.registerTool(plugin)
     Reg->>Shell: Register route & add to Cmd+K index
     User->>Shell: Select Tool & Provide Inputs

@@ -194,8 +194,9 @@ microtools/
 │   │   ├── hex-viewer/              # Byte-by-byte visual hex inspector
 │   │   ├── bottom-sheet/            # Mobile responsive drawer component
 │   │   └── copy-button/             # Clipboard button with toast feedback
-│   ├── plugin-sdk/                  # Plugin Developer SDK
+│   ├── plugin-sdk/                  # Plugin Developer SDK & Extensibility Framework
 │   │   ├── interfaces/              # MicrotoolDefinition, Input/Output params, Context
+│   │   ├── extensions/              # Tool extension registries (StringTransformer, DataFormat, Markdown, TokenDecoder)
 │   │   └── helpers/                 # Worker bridge helpers & transferable utilities
 │   └── tools/                       # Developer Tool Libraries
 │       ├── text/                    # JSON Studio, Regex, Base64/JWT, Case Transformer, Diff
