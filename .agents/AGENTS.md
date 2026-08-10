@@ -1,0 +1,14 @@
+# Microtools Agent Rules
+
+## Git Workflow
+- Always create commits of any uncommitted changes before starting any new work.
+
+## Markdown Guidelines
+- **Markdown Lint Rules**:
+  - Always surround headings (`#`, `##`, `###`), fenced code blocks (```), lists (`-`, `1.`), and tables with blank lines above and below.
+- **Code Fences**:
+  - Always specify an explicit language identifier for fenced code blocks. Default to `text` when no language applies.
+- **Mermaid Diagrams**:
+  - Always use Mermaid diagrams (````mermaid`) for diagrams, workflows, and system architectures instead of plain text/ASCII art diagrams.
+- **Headings**:
+  - Avoid emojis in headings. Keep all headings text-only.

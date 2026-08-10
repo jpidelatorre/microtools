@@ -1,18 +1,20 @@
-# Plugin Architecture & Registry Specification
+# Plugin Architecture and Registry Specification
 
 This document details the developer plugin architecture, metadata registration system, and self-contained Web Worker/WASM integration strategy for **Microtools**.
 
 ---
 
-## 🎯 Architecture Overview & Design Principles
+## Architecture Overview and Design Principles
 
 1. **Developer-Authored Plugins**: All tools are developed directly within the codebase (e.g. under `libs/tools/*`). There are no dynamic or untrusted third-party runtime plugins, eliminating the need for complex sandbox security proxies.
+
 2. **Central Metadata Registration**: Plugins register their metadata (`MicrotoolDefinition`) with the central `ToolRegistryService` upon app startup or lazy module loading. This enables instant search indexing in the Command Palette (`Cmd+K`), routing, and category navigation.
+
 3. **Encapsulated Web Worker Ownership**: Web Workers are used **exclusively for heavy compute operations and WebAssembly (WASM)**. Each plugin is responsible for instantiating, communicating with, and disposing of its own Web Worker internally.
 
 ---
 
-## 📋 1. Plugin Metadata & Interface (`libs/plugin-sdk`)
+## 1. Plugin Metadata and Interface (`libs/plugin-sdk`)
 
 Every tool implements the `MicrotoolDefinition` interface to declare its identity, parameters, and execution logic.
 
@@ -45,7 +47,7 @@ export interface MicrotoolDefinition<TInput = Record<string, any>, TOutput = Rec
   tags: string[];
   inputs: MicrotoolInputParam[];
   outputs: MicrotoolOutputParam[];
-  
+
   /**
    * Main execution handler called when inputs change.
    * Light tools execute directly synchronously or async.
@@ -68,7 +70,7 @@ export interface MicrotoolContext {
 
 ---
 
-## 🗂️ 2. Tool Registry Service (`libs/core/registry`)
+## 2. Tool Registry Service (`libs/core/registry`)
 
 The `ToolRegistryService` acts as the single source of truth for all registered tools in the application.
 
@@ -119,50 +121,42 @@ export class ToolRegistryService {
 
 ---
 
-## ⚙️ 3. Web Worker & WebAssembly (WASM) Plugin Integration
+## 3. Web Worker and WebAssembly (WASM) Plugin Integration
 
 Web Workers are **not** managed globally by the shell framework. Instead, **each plugin manages its own Web Worker internally** when background computation is required.
 
-```
-+-------------------------------------------------------------------------------+
-|                            LIGHTWEIGHT PLUGIN                                 |
-|                                                                               |
-|  Main Thread -> execute(inputs) -> JSON.stringify / Regex -> Return Output     |
-+-------------------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    subgraph Light["Lightweight Plugin"]
+        LMain["Main Thread: execute(inputs)"] --> LProc["JSON.stringify / Regex"] --> LOut["Return Output"]
+    end
 
-+-------------------------------------------------------------------------------+
-|                      HEAVY PLUGIN (e.g. Image Transcoder / WASM)              |
-|                                                                               |
-|  Main Thread -> Plugin.execute()                                              |
-|                      |                                                        |
-|                      v                                                        |
-|              Plugin's Worker Instance (image-transcoder.worker.ts)            |
-|              - Loads WASM module in worker scope                              |
-|              - Processes ArrayBuffer off main thread                          |
-|                      |                                                        |
-|                      v (postMessage Transferable)                             |
-|  Main Thread <- Plugin receives Output                                        |
-+-------------------------------------------------------------------------------+
+    subgraph Heavy["Heavy Plugin (e.g. Image Transcoder / WASM)"]
+        HMain["Main Thread: Plugin.execute()"] --> HWork["Plugin Worker Instance"]
+        HWork --> HWASM["Load WASM & Process Off Main Thread"]
+        HWASM -->|postMessage Transferable| HRes["Plugin Receives Output"]
+    end
 ```
 
 ### Example: Heavy Image Transcoder Plugin with Encapsulated Web Worker
 
 #### 1. Internal Plugin Worker (`libs/tools/conversion/image-transcoder.worker.ts`)
+
 ```typescript
 /// <reference lib="webworker" />
 
 self.onmessage = async (event: MessageEvent<{ fileBuffer: ArrayBuffer; format: string; quality: number }>) => {
   const { fileBuffer, format, quality } = event.data;
-  
+
   try {
     // Perform heavy canvas / WebAssembly image transcoding off main thread
     const blob = new Blob([fileBuffer]);
     const imageBitmap = await createImageBitmap(blob);
-    
+
     const canvas = new OffscreenCanvas(imageBitmap.width, imageBitmap.height);
     const ctx = canvas.getContext('2d')!;
     ctx.drawImage(imageBitmap, 0, 0);
-    
+
     const convertedBlob = await canvas.convertToBlob({ type: `image/${format}`, quality });
     const resultBuffer = await convertedBlob.arrayBuffer();
 
@@ -175,6 +169,7 @@ self.onmessage = async (event: MessageEvent<{ fileBuffer: ArrayBuffer; format: s
 ```
 
 #### 2. Plugin Definition with Self-Managed Worker (`libs/tools/conversion/image-transcoder.ts`)
+
 ```typescript
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 
@@ -188,8 +183,8 @@ export class ImageTranscoderPlugin implements MicrotoolDefinition {
 
   inputs = [
     { id: 'file', label: 'Image File', type: 'file' as const },
-    { id: 'format', label: 'Target Format', type: 'select' as const, defaultValue: 'webp', 
-      options: [{ label: 'WebP', value: 'webp' }, { label: 'AVIF', value: 'avif' }, { label: 'PNG', value: 'png' }] 
+    { id: 'format', label: 'Target Format', type: 'select' as const, defaultValue: 'webp',
+      options: [{ label: 'WebP', value: 'webp' }, { label: 'AVIF', value: 'avif' }, { label: 'PNG', value: 'png' }]
     },
     { id: 'quality', label: 'Quality', type: 'number' as const, defaultValue: 0.85 }
   ];
@@ -202,7 +197,7 @@ export class ImageTranscoderPlugin implements MicrotoolDefinition {
   private getWorker(): Worker {
     if (!this.worker) {
       this.worker = new Worker(
-        new URL('./image-transcoder.worker.ts', import.meta.url), 
+        new URL('./image-transcoder.worker.ts', import.meta.url),
         { type: 'module' }
       );
     }
@@ -227,7 +222,7 @@ export class ImageTranscoderPlugin implements MicrotoolDefinition {
 
       // Transfer ArrayBuffer to worker zero-copy
       worker.postMessage(
-        { fileBuffer, format: inputs.format, quality: inputs.quality }, 
+        { fileBuffer, format: inputs.format, quality: inputs.quality },
         [fileBuffer]
       );
     });
@@ -245,12 +240,26 @@ export class ImageTranscoderPlugin implements MicrotoolDefinition {
 
 ---
 
-## 🛠️ Summary: Plugin Registration Flow
+## Summary: Plugin Registration Flow
 
-```
-1. Developer creates plugin file under `libs/tools/<category>/<tool-name>.ts`.
-2. Developer exports plugin instance / registration function.
-3. App initializer registers tool metadata with `ToolRegistryService.registerTool(plugin)`.
-4. App shell auto-populates navigation routes, category views, and Command Palette (`Cmd+K`).
-5. When executed, plugin handles its own execution logic (direct main thread for light tools, or internal Web Worker for WASM/heavy compute).
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Dev as Developer
+    participant Tool as Plugin Module
+    participant Reg as ToolRegistryService
+    participant Shell as App Shell / Cmd+K
+    participant Exec as Execution Engine
+
+    Dev->>Tool: Author tool in libs/tools/<category>/
+    AppInit->>Reg: ToolRegistryService.registerTool(plugin)
+    Reg->>Shell: Register route & add to Cmd+K index
+    User->>Shell: Select Tool & Provide Inputs
+    Shell->>Exec: Trigger Plugin.execute(inputs)
+    alt Light Tool
+        Exec->>Tool: Synchronous / Async Main Thread Execution
+    else Heavy Compute / WASM
+        Exec->>Tool: Delegate to Internal Web Worker
+    end
+    Tool->>Shell: Return Output Signals
 ```

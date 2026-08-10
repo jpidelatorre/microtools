@@ -4,50 +4,65 @@ This document details the software architecture, mobile-first design system, Mon
 
 ---
 
-## 📱 Mobile-First Design & Responsive Layout Strategy
+## Mobile-First Design and Responsive Layout Strategy
 
 Mobile devices account for a significant portion of developer on-the-go quick checks (e.g., verifying a JWT token, decoding base64, inspecting JSON, checking CSS flexbox). Microtools prioritizes a mobile-first user experience.
 
 ### 1. Viewport Adaptation Modes
 
-```text
-+------------------------------------+      +-------------------------------------------------+
-| Mobile Viewport (<768px)           |      | Desktop Viewport (>=768px)                      |
-+------------------------------------+      +-------------------------------------------------+
-| [=] Microtools         [Search Q]  |      | [=] Microtools       [Search / Cmd+K] [Theme] |
-+------------------------------------+      +-------------------------------------------------+
-|  [ Input ]   Options   [ Output ]  |      | INPUT (Monaco)        | OUTPUT (Monaco/Visual)  |
-+------------------------------------+      | --------------------- | ----------------------- |
-|                                    |      | {                     | {                       |
-| {                                  |      |   "user": "alex"      |   "user": "alex",       |
-|   "user": "alex"                   |      | }                     |   "id": 1029            |
-| }                                  |      |                       | }                       |
-|                                    |      |                       |                         |
-+------------------------------------+      +-------------------------------------------------+
-| [Format JSON]          [Copy Out]  |      | Status: Valid JSON | 142 B | Exec: 1.2ms | [Copy] |
-+------------------------------------+      +-------------------------------------------------+
+```mermaid
+flowchart TD
+    subgraph Mobile["Mobile Viewport (<768px)"]
+        MHeader["Header: Menu & Search"]
+        MTabs["Tab Bar: Input | Options | Output"]
+        MPane["Active Single Pane View"]
+        MAction["Bottom Action Drawer"]
+        MHeader --> MTabs --> MPane --> MAction
+    end
+
+    subgraph Desktop["Desktop Viewport (>=768px)"]
+        DHeader["Header: Logo, Search (Cmd+K), Theme"]
+        DSplit["Side-by-Side Split View"]
+        DInput["Monaco Input Pane"]
+        DOutput["Monaco/Visual Output Pane"]
+        DStatus["Status Bar: Length, Valid status, Copy"]
+        DHeader --> DSplit
+        DSplit --> DInput
+        DSplit --> DOutput
+        DSplit --> DStatus
+    end
 ```
 
 #### A. Mobile Viewport Layout (<768px)
+
 - **Single Pane Navigation**: Only one pane is visible at a time (`Input`, `Config`, or `Output`). Users toggle via an accessible top segmented control tab bar or bottom navigation bar.
+
 - **Auto-Switch to Output**: When an action is executed (or auto-recalculated), a subtle notification badge appears on the `Output` tab, with optional auto-switch if triggered manually.
+
 - **Touch Targets**: All buttons, select inputs, and interactive controls have a minimum touch target size of `44px x 44px`.
+
 - **Bottom Action Drawer**: Secondary configurations (e.g., indent size, regex flags, encoding options) slide up as native-feeling bottom sheets.
 
 #### B. Desktop Viewport Layout (>=768px)
+
 - **Side-by-Side Split View**: Input on the left, Output on the right, separated by a draggable splitter handle.
+
 - **Dual Monaco Editors**: Live synchronized view with side-by-side diffing or dual-pane code formatting.
+
 - **Floating Toolbar**: Quick actions (Copy, Download, Clear, Swap Input/Output, Share URL) anchored at the top right of each pane.
 
 ---
 
-## 💻 Monaco Editor Integration Strategy
+## Monaco Editor Integration Strategy
 
 Monaco Editor provides IDE-grade text editing, syntax highlighting, line numbers, error diagnostics, and side-by-side diff viewers.
 
 ### 1. Angular Component Wrappers
+
 Microtools creates two core UI components in `libs/ui`:
+
 - `<microtools-monaco-editor>`: Standard single-editor component supporting `text`, `json`, `yaml`, `javascript`, `typescript`, `html`, `css`, `sql`, `markdown`, etc.
+
 - `<microtools-monaco-diff>`: Dual-pane comparison editor for showing string/code differences.
 
 ### 2. Viewport-Adaptive Monaco Configuration
@@ -78,51 +93,78 @@ export function getMonacoConfig(isMobile: boolean, language: string) {
 ```
 
 ### 3. Web Worker Lazy-Loading
+
 Monaco's language services (JSON worker, HTML worker, TS worker) are loaded asynchronously via Web Workers from local asset bundles, ensuring the main application bundle remains lightweight and loads instantly under Service Worker caching.
 
 ---
 
-## ⚡ Angular 22 & Reactive State Architecture
+## Angular 22 and Reactive State Architecture
 
 Microtools leverages Angular 22's **Signals**, **Signal Forms**, and **Resource API** for fine-grained reactivity without Zone.js overhead.
 
 ### 1. Dataflow Diagram
 
-```text
-+------------------+     Signals      +----------------------+
-| User Input /     | ---------------> | Tool Controller      |
-| Monaco Editor    |                  | (Signal Forms)       |
-+------------------+                  +----------------------+
-                                                 |
-                                                 v
-                                      +----------------------+
-                                      | Debounced Compute    |
-                                      | (rxResource / Signal)|
-                                      +----------------------+
-                                                 |
-                                                 v
-                                      +----------------------+
-                                      | Plugin.execute()     |
-                                      +----------------------+
-                                           /            \
-                               (Light Tool)              (Heavy Compute / WASM)
-                                   /                          \
-                        Main Thread Execution           Plugin-Owned Web Worker
-                                   \                          /
-                                    v                        v
-+------------------+     Signals      +----------------------+
-| Monaco Output /  | <--------------- | Read-only Output     |
-| Visual Preview   |                  | Signal               |
-+------------------+                  +----------------------+
+```mermaid
+flowchart TD
+    A["User Input / Monaco Editor"] -->|Signals| B["Tool Controller (Signal Forms)"]
+    B --> C["Debounced Compute (rxResource / Signal)"]
+    C --> D["Plugin.execute()"]
+    
+    D -->|Light Tool| E["Main Thread Execution"]
+    D -->|Heavy Compute / WASM| F["Plugin-Owned Web Worker"]
+    
+    E -->|Signals| G["Read-only Output Signal"]
+    F -->|Signals| G
+    G --> H["Monaco Output / Visual Preview"]
 ```
 
-### 2. Plugin Registration & Execution Model
+### 2. Signal-Based Tool Controller Example
+
+```typescript
+@Component({
+  selector: 'microtools-json-formatter',
+  standalone: true,
+  imports: [MonacoEditorComponent, SignalFormsModule],
+  template: `
+    <div class="tool-container">
+      <microtools-monaco-editor
+        [value]="inputCode()"
+        (valueChange)="inputCode.set($event)"
+        language="json" />
+
+      <microtools-monaco-editor
+        [value]="outputResult().data"
+        [readOnly]="true"
+        language="json" />
+    </div>
+  `
+})
+export class JsonFormatterComponent {
+  // Input Signal
+  readonly inputCode = signal<string>('{"name":"Microtools"}');
+  readonly indentSize = signal<number>(2);
+
+  // Debounced execution via Angular resource/computed
+  readonly outputResult = computed(() => {
+    try {
+      const parsed = JSON.parse(this.inputCode());
+      return { data: JSON.stringify(parsed, null, this.indentSize()), error: null };
+    } catch (err: any) {
+      return { data: '', error: err.message };
+    }
+  });
+}
+```
+
+### 3. Plugin Registration and Execution Model
+
 - **Registration**: All tools are written by developers and register their metadata (`MicrotoolDefinition`) with the central `ToolRegistryService`.
+
 - **Worker Encapsulation**: Web Workers are used strictly for heavy compute operations and WebAssembly (WASM). Each plugin handles its own Web Worker instantiation, communication, and termination internally.
 
 ---
 
-## 🏗️ Nx Monorepo Architecture
+## Nx Monorepo Architecture
 
 Microtools uses an **Nx Monorepo** structure to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.
 

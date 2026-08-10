@@ -6,7 +6,7 @@ All tools implement `MicrotoolDefinition` and register their metadata with `Tool
 
 ---
 
-## 🔤 1. Text Manipulation Category
+## 1. Text Manipulation Category
 
 | Tool Name | Tool ID | Primary Input | Primary Output | Monaco Integration | Worker Usage |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -20,19 +20,24 @@ All tools implement `MicrotoolDefinition` and register their metadata with `Tool
 ### Key Tool Specifications
 
 #### A. JSON / YAML / TOML Studio (`text-json-studio`)
+
 - **Features**: Live formatting, minification, syntax error detection with inline line numbers, two-way conversion between JSON, YAML, and TOML formats.
+
 - **Mobile UX**: Top tab bar switching between `Format`, `Minify`, `Convert to YAML`, and `Convert to TOML`. Options drawer for indentation size (2 or 4 spaces).
 
 #### B. Base64, URL & JWT Inspector (`text-jwt-inspector`)
+
 - **Features**: Paste a JWT token to instantly parse and validate header and payload. Highlights signature status, issuer (`iss`), subject (`sub`), and calculates expiration timestamp countdown (`exp`).
+
 - **Mobile UX**: Responsive breakdown cards showing Header (blue card), Payload (green card), and Expiry status (red/green badge).
 
 #### C. Code & Text Diff Studio (`text-diff-studio`)
+
 - **Features**: Powered by Monaco Diff Editor (`<microtools-monaco-diff>`). Highlights line additions, deletions, modified words, and character diffs. Supports swapping left/right inputs.
 
 ---
 
-## 🌐 2. Web Development Category
+## 2. Web Development Category
 
 | Tool Name | Tool ID | Primary Input | Primary Output | Mobile Visual Controls | Worker Usage |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -45,17 +50,20 @@ All tools implement `MicrotoolDefinition` and register their metadata with `Tool
 ### Key Tool Specifications
 
 #### A. CSS Flexbox & Grid Visual Generator (`web-flex-grid`)
+
 - **Features**: Interactive touch handles for adjusting `flex-direction`, `justify-content`, `align-items`, `gap`, `grid-template-columns`. Generates clean, vendor-prefix-free CSS and HTML structure.
 
 #### B. SVG Optimizer & Cleaner (`web-svg-optimizer`)
+
 - **Features**: Encapsulates an internal Web Worker running SVGO. Removes redundant metadata, hidden elements, empty attributes, and collapses paths without blocking the UI thread. Shows side-by-side file size savings (% reduction).
 
 #### C. Color Contrast & Palette Checker (`web-color-palette`)
+
 - **Features**: Calculates exact contrast ratio adhering to WCAG 2.1 standards. Displays pass/fail badges for Normal Text (AA/AAA) and Large Text (AA/AAA). Generates accessible color palettes with HSL adjustments.
 
 ---
 
-## 👁️ 3. File Previewing Category
+## 3. File Previewing Category
 
 | Tool Name | Tool ID | Primary Input | Primary Output | Touch Controls | Worker Usage |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -67,14 +75,16 @@ All tools implement `MicrotoolDefinition` and register their metadata with `Tool
 ### Key Tool Specifications
 
 #### A. Image EXIF & Metadata Inspector (`preview-exif-inspector`)
+
 - **Features**: Plugin Worker parses camera model, lens parameters, ISO, aperture, shutter speed, creation timestamp, and embedded GPS coordinates off the main thread.
 
 #### B. Hex & Binary Inspector (`preview-hex-inspector`)
+
 - **Features**: Virtualized high-performance hex viewer displaying byte offsets, hex representation (`0x00 - 0xFF`), and printable ASCII characters. Allows searching for byte patterns or magic numbers (PNG header, ZIP header, PDF header).
 
 ---
 
-## 🔄 4. File Conversion Category
+## 4. File Conversion Category
 
 | Tool Name | Tool ID | Primary Input | Primary Output | Technology | Worker Usage |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -85,8 +95,11 @@ All tools implement `MicrotoolDefinition` and register their metadata with `Tool
 ### Key Tool Specifications
 
 #### A. Image Format Transcoder (`convert-image-transcoder`)
+
 - **Features**: Converts images locally between PNG, JPEG, WebP, and AVIF formats with quality adjustment slider (0% to 100%), dimension resizing, and side-by-side visual comparison preview.
+
 - **Worker Encapsulation**: The plugin creates an internal Web Worker utilizing `OffscreenCanvas` or WebAssembly for zero-copy array buffer transfers and non-blocking image transcoding.
 
 #### B. Data Converter (CSV <-> JSON <-> XML) (`convert-data-converter`)
+
 - **Features**: Custom delimiter selection (comma, tab, pipe, semicolon), auto-detect headers, JSON array flattening, XML node parsing. Monaco Editor outputs converted structure for instant copying or file download.
