@@ -16,6 +16,8 @@
 
 5. **Developer Plugin Architecture & Extensibility**: Standardized, modular plugin model where developers author tools that register metadata with `ToolRegistryService`. All default out-of-the-box features (such as JSON/YAML/TOML parsing or text transformers) are themselves implemented as built-in extensions registered at startup. Plugins self-encapsulate any required Web Workers or WebAssembly (WASM) for heavy background computation.
 
+6. **Accessibility & Inclusion**: Built from the ground up to adhere to WCAG 2.1 AA and AAA guidelines. Complete keyboard navigation, explicit ARIA landmark & live region semantics, customizable themes (Dark, Light, High Contrast), and native reduced motion preference detection.
+
 ---
 
 ## Tech Stack Overview
@@ -39,7 +41,7 @@
 Detailed specifications are split across dedicated documents in `.specs/`:
 
 - **[Architecture & Mobile-First UX Spec](file:///home/jp/projects/microtools/.specs/02-architecture.md)**
-  - Mobile-First design system, responsive pane layouts, Monaco Editor integration strategy, and Nx monorepo structure.
+  - Mobile-First design system, responsive pane layouts, Monaco Editor integration strategy, accessibility standards (ARIA, themes, reduced motion), and Nx monorepo structure.
 
 - **[Plugin Architecture & Registry Spec](file:///home/jp/projects/microtools/.specs/03-plugin-architecture.md)**
   - Developer plugin definition, metadata registration with `ToolRegistryService`, and self-contained Web Worker/WASM integration patterns.
@@ -72,3 +74,11 @@ Detailed specifications are split across dedicated documents in `.specs/`:
 - **Local Persistence**: Save recent inputs, user preferences, and pin favorite tools locally in IndexedDB.
 
 - **Shareable Micro-URLs**: Compress tool inputs into URL hash payloads (using LZ-string compression) for instant, serverless sharing.
+
+### 4. Accessibility and Theme Customization
+
+- **Universal Accessibility (a11y)**: Complete ARIA landmark roles (`tablist`, `tabpanel`, `toolbar`, `separator`), screen reader live announcements (`aria-live`), visible keyboard focus indicators, and full keyboard navigation.
+
+- **Theme & High Contrast Options**: Native Dark Mode, Light Mode, and WCAG AAA compliant High Contrast mode support with automatic OS scheme detection (`prefers-color-scheme`, `prefers-contrast`).
+
+- **Reduced Motion Support**: Respects system `prefers-reduced-motion: reduce` preference and provides an in-app toggle to disable all non-essential UI transitions and animations.

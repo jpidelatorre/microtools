@@ -185,6 +185,51 @@ export class JsonFormatterComponent {
 
 ---
 
+## Accessibility, Themes, and Motion Architecture
+
+Microtools implements a comprehensive accessibility (a11y) architecture compliant with **WCAG 2.1 AA** (default & dark modes) and **WCAG 2.1 AAA** (high contrast modes).
+
+### 1. ARIA Semantics and Screen Reader Architecture
+
+- **Landmark Semantics**: HTML5 structural elements (`<header>`, `<nav>`, `<main>`, `<footer>`) augmented with explicit ARIA roles:
+  - `role="tablist"` for single-pane navigation and bottom mobile tab bars.
+  - `role="tab"` with dynamic `aria-selected="true|false"` and `aria-controls="pane-id"`.
+  - `role="tabpanel"` for individual editor and control panels with matching `id` and `aria-labelledby`.
+  - `role="toolbar"` with `aria-label="Editor actions"` for action bars (Copy, Swap, Download).
+  - `role="separator"` with `aria-orientation="vertical|horizontal"` and `aria-valuenow` for draggable splitters.
+
+- **Live Announcement Regions (`aria-live`)**:
+  - `aria-live="polite"` status region for silent output recalculations, character counts, and validation states.
+  - `aria-live="assertive"` alert region for error diagnostics and clipboard toast feedback.
+
+- **Keyboard Focus Management**:
+  - Logical focus sequence across all interactive controls with high-visibility outline focus rings (`:focus-visible`).
+  - Keybinding access (`Cmd+K` / `Ctrl+K` for command palette, `Escape` to dismiss drawers/modals, Arrow keys for tab navigation).
+
+### 2. Color System and Theme Customization
+
+Microtools utilizes a CSS Custom Property token design system with automatic OS preference detection (`prefers-color-scheme`, `prefers-contrast`):
+
+- **Supported Themes**:
+  - `dark` (Default): Modern glassmorphic dark interface with 4.5:1 minimum contrast ratio.
+  - `light`: Clean light mode for bright ambient environments (4.5:1 minimum contrast ratio).
+  - `high-contrast-dark`: Black background (`#000000`), high-intensity text colors, 7:1 (AAA) contrast ratio.
+  - `high-contrast-light`: Crisp white background (`#ffffff`), pure black text (`#000000`), 7:1 (AAA) contrast ratio.
+
+- **Monaco Editor Theme Alignment**: Monaco Editor instances dynamically switch theme presets matching the app theme:
+  - App `dark` -> Monaco `vs-dark`
+  - App `light` -> Monaco `vs`
+  - App `high-contrast-dark` -> Monaco `hc-black`
+  - App `high-contrast-light` -> Monaco `hc-light`
+
+### 3. Motion Accessibility and Reduced Motion Preference
+
+- **Native System Preference (`prefers-reduced-motion`)**: When `@media (prefers-reduced-motion: reduce)` is detected, CSS transitions, modal slide-in keyframes, and bottom sheet drawer animations are disabled (`animation-duration: 0.01ms !important`, `transition-duration: 0.01ms !important`).
+
+- **In-App Reduced Motion Toggle**: An accessible user preference setting in the app settings panel allows manually enforcing reduced motion regardless of OS-level settings.
+
+---
+
 ## Nx Monorepo Architecture
 
 Microtools uses an **Nx Monorepo** structure to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.
