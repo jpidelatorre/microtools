@@ -1,6 +1,6 @@
 # Microtools Suite Catalog Specification
 
-This document provides a detailed breakdown of the initial developer-authored microtools catalog organized across four primary categories: **Text Manipulation**, **Web Development**, **File Previewing**, and **File Conversion**.
+This document provides a detailed breakdown of the built-in microtools catalog organized across four primary categories: **Text Manipulation**, **Web Development**, **File Previewing**, and **File Conversion**.
 
 All tools implement `MicrotoolDefinition` and register their metadata with `ToolRegistryService`. Tools requiring heavy background processing manage their own internal Web Worker / WebAssembly instance.
 
@@ -8,98 +8,176 @@ All tools implement `MicrotoolDefinition` and register their metadata with `Tool
 
 ## 1. Text Manipulation Category
 
-| Tool Name | Tool ID | Primary Input | Primary Output | Monaco Integration | Worker Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **JSON / YAML / TOML Studio** | `text-json-studio` | Monaco Text Editor (JSON/YAML/TOML) | Formatted Monaco Code / Structural Tree | Yes (Validation & Format) | Direct Main Thread |
-| **Regex Playground & Explainer** | `text-regex-playground` | Regex String + Target Text | Live Highlighted Matches + Group Table | Yes (Matches View) | Direct Main Thread |
-| **Base64, URL & JWT Inspector** | `text-jwt-inspector` | Encoded String / JWT Token | Decoded JSON Payload + Header + Expiry | Yes (JSON Payload) | Direct Main Thread |
-| **Code & Text Diff Studio** | `text-diff-studio` | Original Text + Modified Text | Monaco Side-by-Side / Unified Diff | Yes (Monaco Diff Editor) | Direct Main Thread |
-| **Case & String Transformer** | `text-case-transformer` | Raw String | Camel, Snake, Kebab, Title, Slug, Sorted | No (Plain Inputs) | Direct Main Thread |
-| **Markdown Studio** | `text-markdown-studio` | Markdown Text | Live Rendered HTML / Monaco HTML | Yes (Markdown Input) | Direct Main Thread |
+### JSON / YAML / TOML Studio
 
-### Key Tool Specifications
+- **Tool ID**: `text-json-studio`
+- **Primary Input**: Monaco Text Editor (JSON / YAML / TOML)
+- **Primary Output**: Formatted Monaco Code / Structural Tree
+- **Monaco Integration**: Yes (Validation & Format)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Provides live formatting, minification, syntax error detection with inline line numbers, and seamless two-way conversion between JSON, YAML, and TOML formats. Features mobile tab bar switching (`Format`, `Minify`, `Convert to YAML`, `Convert to TOML`) and a bottom options drawer for indentation settings.
 
-#### A. JSON / YAML / TOML Studio (`text-json-studio`)
+### Regex Playground and Explainer
 
-- **Features**: Live formatting, minification, syntax error detection with inline line numbers, two-way conversion between JSON, YAML, and TOML formats.
+- **Tool ID**: `text-regex-playground`
+- **Primary Input**: Regex Pattern String + Target Text
+- **Primary Output**: Live Highlighted Matches + Group Extraction Table
+- **Monaco Integration**: Yes (Matches View)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Interactive regular expression tester featuring real-time pattern matching, regex flag controls (global, multiline, case-insensitive), match group extraction, and visual regex explanation breakdown.
 
-- **Mobile UX**: Top tab bar switching between `Format`, `Minify`, `Convert to YAML`, and `Convert to TOML`. Options drawer for indentation size (2 or 4 spaces).
+### Base64, URL and JWT Inspector
 
-#### B. Base64, URL & JWT Inspector (`text-jwt-inspector`)
+- **Tool ID**: `text-jwt-inspector`
+- **Primary Input**: Encoded String / JWT Token
+- **Primary Output**: Decoded JSON Payload + Header + Expiry Status
+- **Monaco Integration**: Yes (JSON Payload)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Instantly parses and validates JWT tokens, Base64 strings, and URL-encoded strings. Displays token header and payload breakdown cards with signature verification status, issuer (`iss`), subject (`sub`), and expiration countdown (`exp`).
 
-- **Features**: Paste a JWT token to instantly parse and validate header and payload. Highlights signature status, issuer (`iss`), subject (`sub`), and calculates expiration timestamp countdown (`exp`).
+### Code and Text Diff Studio
 
-- **Mobile UX**: Responsive breakdown cards showing Header (blue card), Payload (green card), and Expiry status (red/green badge).
+- **Tool ID**: `text-diff-studio`
+- **Primary Input**: Original Text + Modified Text
+- **Primary Output**: Monaco Side-by-Side / Unified Diff
+- **Monaco Integration**: Yes (Monaco Diff Editor)
+- **Worker Usage**: Direct Main Thread
+- **Description**: High-performance text and code comparison utility powered by Monaco Diff Editor (`<microtools-monaco-diff>`). Highlights line additions, deletions, modified words, and character-level diffs with left/right input swap actions.
 
-#### C. Code & Text Diff Studio (`text-diff-studio`)
+### Case and String Transformer
 
-- **Features**: Powered by Monaco Diff Editor (`<microtools-monaco-diff>`). Highlights line additions, deletions, modified words, and character diffs. Supports swapping left/right inputs.
+- **Tool ID**: `text-case-transformer`
+- **Primary Input**: Raw String
+- **Primary Output**: Transformed Text (Camel, Snake, Kebab, Title, Slug, Sorted)
+- **Monaco Integration**: No (Plain Inputs)
+- **Worker Usage**: Direct Main Thread
+- **Description**: String utility for batch text transformations including camelCase, snake_case, kebab-case, Title Case, URL slugifier, line sorting, duplicate line removal, and line trimming.
+
+### Markdown Studio
+
+- **Tool ID**: `text-markdown-studio`
+- **Primary Input**: Markdown Text
+- **Primary Output**: Live Rendered HTML / Monaco HTML
+- **Monaco Integration**: Yes (Markdown Input)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Feature-rich Markdown editor with GitHub Flavored Markdown (GFM) support, live HTML preview split-view, raw HTML export, and table generator tools.
 
 ---
 
 ## 2. Web Development Category
 
-| Tool Name | Tool ID | Primary Input | Primary Output | Mobile Visual Controls | Worker Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **CSS Flexbox & Grid Generator** | `web-flex-grid` | Layout Sliders / Select Controls | Visual Interactive Box + CSS Code | Yes (Visual Canvas) | Direct Main Thread |
-| **SVG Optimizer & Cleaner** | `web-svg-optimizer` | Raw SVG Code / Uploaded File | Optimized SVG Preview + Clean Code | Yes (Visual Preview) | Plugin Worker (SVGO) |
-| **Color Contrast & Palette Checker** | `web-color-palette` | Foreground & Background Color | WCAG Score (AA/AAA) + Shades Palette | Yes (Color Pickers) | Direct Main Thread |
-| **Cron Expression Inspector** | `web-cron-inspector` | Cron Syntax String (`* * * * *`) | Human Explanation + Next 10 Times | Yes (Preset Buttons) | Direct Main Thread |
-| **HTTP Headers & Status Lookup** | `web-http-lookup` | Status Code / Header Name | Comprehensive Spec Guide + Example | Yes (Search List) | Direct Main Thread |
+### CSS Flexbox and Grid Generator
 
-### Key Tool Specifications
+- **Tool ID**: `web-flex-grid`
+- **Primary Input**: Layout Sliders & Select Controls
+- **Primary Output**: Visual Interactive Preview + CSS Code
+- **Touch Controls**: Yes (Visual Canvas Controls)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Visual layout builder with touch-friendly controls for configuring `flex-direction`, `justify-content`, `align-items`, `gap`, and `grid-template-columns`. Generates clean, vendor-prefix-free CSS and HTML code ready for copy/export.
 
-#### A. CSS Flexbox & Grid Visual Generator (`web-flex-grid`)
+### SVG Optimizer and Cleaner
 
-- **Features**: Interactive touch handles for adjusting `flex-direction`, `justify-content`, `align-items`, `gap`, `grid-template-columns`. Generates clean, vendor-prefix-free CSS and HTML structure.
+- **Tool ID**: `web-svg-optimizer`
+- **Primary Input**: Raw SVG Code / Uploaded File
+- **Primary Output**: Optimized SVG Preview + Clean SVG Code
+- **Touch Controls**: Yes (Visual Preview)
+- **Worker Usage**: Plugin Worker (SVGO)
+- **Description**: Encapsulates an internal Web Worker running SVGO to strip redundant metadata, hidden elements, empty attributes, and collapsed paths without blocking the UI thread. Provides side-by-side file size reduction statistics.
 
-#### B. SVG Optimizer & Cleaner (`web-svg-optimizer`)
+### Color Contrast and Palette Checker
 
-- **Features**: Encapsulates an internal Web Worker running SVGO. Removes redundant metadata, hidden elements, empty attributes, and collapses paths without blocking the UI thread. Shows side-by-side file size savings (% reduction).
+- **Tool ID**: `web-color-palette`
+- **Primary Input**: Foreground & Background Color
+- **Primary Output**: WCAG Score (AA/AAA) + Accessible Shades Palette
+- **Touch Controls**: Yes (Color Pickers)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Calculates exact color contrast ratios adhering to WCAG 2.1 standards. Displays clear pass/fail compliance badges for Normal Text (AA/AAA) and Large Text (AA/AAA), along with an accessible shade palette generator.
 
-#### C. Color Contrast & Palette Checker (`web-color-palette`)
+### Cron Expression Inspector
 
-- **Features**: Calculates exact contrast ratio adhering to WCAG 2.1 standards. Displays pass/fail badges for Normal Text (AA/AAA) and Large Text (AA/AAA). Generates accessible color palettes with HSL adjustments.
+- **Tool ID**: `web-cron-inspector`
+- **Primary Input**: Cron Syntax String (`* * * * *`)
+- **Primary Output**: Human Explanation + Next 10 Execution Times
+- **Touch Controls**: Yes (Preset Buttons & Sliders)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Parses 5-part and 6-part cron expressions into plain English descriptions. Displays a preview grid of the next 10 scheduled execution timestamps alongside an interactive visual cron expression builder.
+
+### HTTP Headers and Status Lookup
+
+- **Tool ID**: `web-http-lookup`
+- **Primary Input**: Status Code / Header Name
+- **Primary Output**: Comprehensive Spec Guide + Example Header Format
+- **Touch Controls**: Yes (Search List)
+- **Worker Usage**: Direct Main Thread
+- **Description**: Fast reference utility for HTTP response status codes (1xx, 2xx, 3xx, 4xx, 5xx) and standard request/response HTTP headers. Includes search indexing, specs summary, and header builder templates.
 
 ---
 
 ## 3. File Previewing Category
 
-| Tool Name | Tool ID | Primary Input | Primary Output | Touch Controls | Worker Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Image EXIF & Metadata Inspector** | `preview-exif-inspector` | Image File (JPEG, PNG, HEIC) | EXIF Metadata Cards + GPS Map Link | Yes (Pinch Zoom) | Plugin Worker (EXIF Parser) |
-| **Audio Waveform Visualizer** | `preview-audio-waveform` | Audio File (MP3, WAV, OGG) | Dynamic Canvas Waveform + ID3 Tags | Yes (Touch Scrubber) | Plugin Worker (Audio Decode) |
-| **PDF Inspector & Page Extractor** | `preview-pdf-inspector` | PDF File | Page Thumbnail Grid + Metadata | Yes (Page Swiper) | Plugin Worker (PDF.js) |
-| **Hex & Binary Inspector** | `preview-hex-inspector` | Any File (Binary/Text) | Hexadecimal Grid + ASCII Sidebar | Yes (Virtual Scroll) | Direct Main Thread |
+### Image EXIF and Metadata Inspector
 
-### Key Tool Specifications
+- **Tool ID**: `preview-exif-inspector`
+- **Primary Input**: Image File (JPEG, PNG, HEIC)
+- **Primary Output**: EXIF Metadata Cards + GPS Map Link
+- **Touch Controls**: Yes (Pinch Zoom & Touch Cards)
+- **Worker Usage**: Plugin Worker (EXIF Parser)
+- **Description**: Uses an internal Web Worker to parse camera model, lens parameters, ISO, aperture, shutter speed, creation timestamp, color profile, and embedded GPS coordinates off the main thread with complete client-side privacy.
 
-#### A. Image EXIF & Metadata Inspector (`preview-exif-inspector`)
+### Audio Waveform Visualizer
 
-- **Features**: Plugin Worker parses camera model, lens parameters, ISO, aperture, shutter speed, creation timestamp, and embedded GPS coordinates off the main thread.
+- **Tool ID**: `preview-audio-waveform`
+- **Primary Input**: Audio File (MP3, WAV, OGG)
+- **Primary Output**: Dynamic Canvas Waveform + ID3 Metadata
+- **Touch Controls**: Yes (Touch Scrubber)
+- **Worker Usage**: Plugin Worker (Audio Decode)
+- **Description**: Local audio file inspector that decodes audio buffers in a background Web Worker, renders an interactive dynamic canvas waveform, and extracts ID3 metadata tags (artist, album, title, year, cover art).
 
-#### B. Hex & Binary Inspector (`preview-hex-inspector`)
+### PDF Inspector and Page Extractor
 
-- **Features**: Virtualized high-performance hex viewer displaying byte offsets, hex representation (`0x00 - 0xFF`), and printable ASCII characters. Allows searching for byte patterns or magic numbers (PNG header, ZIP header, PDF header).
+- **Tool ID**: `preview-pdf-inspector`
+- **Primary Input**: PDF File
+- **Primary Output**: Page Thumbnail Grid + Metadata Breakdown
+- **Touch Controls**: Yes (Page Swiper)
+- **Worker Usage**: Plugin Worker (PDF.js)
+- **Description**: Client-side PDF inspector powered by an internal PDF.js Web Worker. Displays page thumbnail previews, page count, document title/author metadata, and enables individual page extraction.
+
+### Hex and Binary Inspector
+
+- **Tool ID**: `preview-hex-inspector`
+- **Primary Input**: Any File (Binary / Text)
+- **Primary Output**: Hexadecimal Grid + ASCII Sidebar
+- **Touch Controls**: Yes (Virtual Scroll)
+- **Worker Usage**: Direct Main Thread
+- **Description**: High-performance virtualized hex viewer displaying byte offsets, hex representations (`0x00`–`0xFF`), and printable ASCII sidebar. Supports searching for byte patterns or magic numbers (PNG, ZIP, PDF headers).
 
 ---
 
 ## 4. File Conversion Category
 
-| Tool Name | Tool ID | Primary Input | Primary Output | Technology | Worker Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Image Format Transcoder** | `convert-image-transcoder` | Image File (PNG, JPEG, WebP, GIF) | Converted Image Download (WebP/AVIF) | HTML5 Canvas / WASM | Plugin Worker (OffscreenCanvas/WASM) |
-| **Data Converter (CSV/JSON/XML)** | `convert-data-converter` | CSV / JSON / XML File | Transformed Data File + Monaco Editor | Fast Parser | Direct Main Thread |
-| **Markdown Document Exporter** | `convert-markdown-exporter` | Markdown Text | Styled PDF / HTML File | HTML5 Print / Canvas | Direct Main Thread |
+### Image Format Transcoder
 
-### Key Tool Specifications
+- **Tool ID**: `convert-image-transcoder`
+- **Primary Input**: Image File (PNG, JPEG, WebP, GIF)
+- **Primary Output**: Converted Image Download (WebP / AVIF / PNG / JPEG)
+- **Technology**: HTML5 Canvas / WebAssembly
+- **Worker Usage**: Plugin Worker (OffscreenCanvas / WASM)
+- **Description**: Converts images locally between PNG, JPEG, WebP, and AVIF formats with quality adjustment sliders (0% to 100%), dimension resizing, and visual comparison previews. Uses an internal Web Worker with `OffscreenCanvas` or WebAssembly for zero-copy array buffer transfers.
 
-#### A. Image Format Transcoder (`convert-image-transcoder`)
+### Data Converter (CSV / JSON / XML)
 
-- **Features**: Converts images locally between PNG, JPEG, WebP, and AVIF formats with quality adjustment slider (0% to 100%), dimension resizing, and side-by-side visual comparison preview.
+- **Tool ID**: `convert-data-converter`
+- **Primary Input**: CSV / JSON / XML File
+- **Primary Output**: Transformed Data File + Monaco Editor Output
+- **Technology**: Fast Parser
+- **Worker Usage**: Direct Main Thread
+- **Description**: Two-way data format converter supporting CSV, JSON, and XML. Includes custom delimiter selection (comma, tab, pipe, semicolon), automatic header detection, JSON array flattening, and XML node structure parsing.
 
-- **Worker Encapsulation**: The plugin creates an internal Web Worker utilizing `OffscreenCanvas` or WebAssembly for zero-copy array buffer transfers and non-blocking image transcoding.
+### Markdown Document Exporter
 
-#### B. Data Converter (CSV <-> JSON <-> XML) (`convert-data-converter`)
-
-- **Features**: Custom delimiter selection (comma, tab, pipe, semicolon), auto-detect headers, JSON array flattening, XML node parsing. Monaco Editor outputs converted structure for instant copying or file download.
+- **Tool ID**: `convert-markdown-exporter`
+- **Primary Input**: Markdown Text
+- **Primary Output**: Styled PDF / HTML File
+- **Technology**: HTML5 Print / Canvas
+- **Worker Usage**: Direct Main Thread
+- **Description**: Converts Markdown documents into beautifully styled HTML or printable PDF documents. Supports custom CSS themes, code block syntax highlighting, and embedded images.
