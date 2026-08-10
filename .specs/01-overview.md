@@ -53,7 +53,9 @@ Detailed specifications are split across dedicated documents in `.specs/`:
 
 ### 1. Mobile-First and Desktop Adaptive UI
 
-- **Mobile Mode**: Single active pane view with bottom navigation tab bar (`Input`, `Config`, `Output`, `History`). Quick swipe/toggle between input and output.
+- **Mobile Mode**: Dual layout options with quick toggle control:
+  - **Single Pane Layout**: Displays a single active pane (`Input`, `Config`, `Output`, `History`) with navigation tabs for maximum editing real estate on small screens.
+  - **Stacked Layout (Up/Down)**: Displays `Input` and `Output` panels simultaneously in a vertical split view (up/down) for live side-by-side editing and previewing without toggling tabs.
 
 - **Tablet / Desktop Mode**: Side-by-side split screen with draggable resize handles, live auto-recalculation, and dual Monaco Editors.
 

@@ -13,11 +13,28 @@ Mobile devices account for a significant portion of developer on-the-go quick ch
 ```mermaid
 flowchart TD
     subgraph Mobile["Mobile Viewport (<768px)"]
-        MHeader["Header: Menu & Search"]
-        MTabs["Tab Bar: Input | Options | Output"]
-        MPane["Active Single Pane View"]
+        MHeader["Header: Menu & Layout Switch"]
+        MSwitch{"Mobile Mode"}
+        
+        subgraph SingleMode["Single Pane Mode"]
+            STabs["Tab Bar: Input | Options | Output"]
+            SPane["Active Single Pane View"]
+            STabs --> SPane
+        end
+
+        subgraph StackedMode["Stacked (Up/Down) Mode"]
+            TopPane["Input Panel (Top)"]
+            BottomPane["Output Panel (Bottom)"]
+            TopPane --- BottomPane
+        end
+
         MAction["Bottom Action Drawer"]
-        MHeader --> MTabs --> MPane --> MAction
+
+        MHeader --> MSwitch
+        MSwitch -->|Single| SingleMode
+        MSwitch -->|Stacked| StackedMode
+        SingleMode --> MAction
+        StackedMode --> MAction
     end
 
     subgraph Desktop["Desktop Viewport (>=768px)"]
@@ -35,9 +52,13 @@ flowchart TD
 
 #### A. Mobile Viewport Layout (<768px)
 
-- **Single Pane Navigation**: Only one pane is visible at a time (`Input`, `Config`, or `Output`). Users toggle via an accessible top segmented control tab bar or bottom navigation bar.
+- **Layout Toggle Switch**: Users can toggle between **Single Pane Mode** and **Stacked (Up/Down) Mode** via a prominent layout mode icon button in the header toolbar or tab bar. User preference persists in local storage.
 
-- **Auto-Switch to Output**: When an action is executed (or auto-recalculated), a subtle notification badge appears on the `Output` tab, with optional auto-switch if triggered manually.
+- **Single Pane Navigation**: Maximize editing area on small screens. Only one pane is visible at a time (`Input`, `Config`, or `Output`), toggled via an accessible top segmented control tab bar or bottom navigation bar.
+
+- **Stacked (Up/Down) Layout**: Displays `Input` (top) and `Output` (bottom) panels simultaneously in a vertical split view. Ideal for real-time text transformations or code formatting where live visual feedback is needed while typing. A subtle horizontal splitter handle allows adjusting vertical proportions.
+
+- **Auto-Switch & Badging**: In Single Pane Mode, when an action is executed (or auto-recalculated), a subtle notification badge appears on the `Output` tab, with optional auto-switch if triggered manually. In Stacked Mode, the output panel updates live in real time.
 
 - **Touch Targets**: All buttons, select inputs, and interactive controls have a minimum touch target size of `44px x 44px`.
 
