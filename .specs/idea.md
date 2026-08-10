@@ -1,0 +1,54 @@
+# Microtools Platform Specification
+
+**Microtools** is a mobile-first, privacy-focused, offline-capable PWA micro-utility suite and developer framework. Built with Angular 22, Signals, Monaco Editor, and an Nx monorepo architecture, Microtools provides developer utilities (text manipulation, web development, file previewing, and file conversion) with zero server latency and total local privacy.
+
+---
+
+## 🎯 Vision & Core Principles
+
+1. **Mobile-First UX**: Designed primarily for phone and tablet viewports, adapting seamlessly to desktop. Touch-friendly UI elements, collapsible pane tabs, bottom sheets, and responsive Monaco Editor fallbacks.
+2. **Privacy-First (100% Client-Side)**: All text processing, binary transformations, and file conversions occur locally in the user's browser using Web APIs, HTML5 Canvas, WebAssembly, and Web Workers. No user data touches a remote server.
+3. **Offline & PWA Ready**: Installable on iOS, Android, macOS, Windows, and Linux. Fully functional offline via Angular Service Workers and IndexedDB local caching.
+4. **Developer-Centric Editing**: Deep integration with **Monaco Editor** for code/text inputs and outputs, complete with syntax highlighting, auto-formatting, diff viewers, and command palette (`Cmd+K`).
+5. **Developer Plugin Architecture**: Standardized, modular plugin model where developers author tools that register metadata with the central `ToolRegistryService`. Plugins self-encapsulate any required Web Workers or WebAssembly (WASM) for heavy background computation.
+
+---
+
+## 🛠️ Tech Stack Overview
+
+- **Framework**: [Angular 22](https://angular.dev) (SSR, Signal Forms, Signals state primitives, Hydration)
+- **Code Editor**: [Monaco Editor](https://microsoft.github.io/monaco-editor/) with web worker language services
+- **Monorepo**: [Nx Monorepo](https://nx.dev) for modular library architecture
+- **Offline / PWA**: [Angular Service Worker](https://angular.dev/guides/service-worker) + [Dexie.js / IndexedDB](https://dexie.org)
+- **Styling**: Vanilla CSS with modern CSS Custom Properties, Container Queries, Mobile-First Flex/Grid, Glassmorphic Dark UI
+- **Assembly / Heavy Ops**: WebAssembly (WASM) & Web Workers for compute-intensive tasks (image transcoding, FFmpeg audio/video processing), managed internally by individual plugins.
+
+---
+
+## 📂 Documentation Index
+
+Detailed specifications are split across dedicated documents in `.specs/`:
+
+- **[Architecture & Mobile-First UX Spec](file:///home/jp/projects/microtools/.specs/architecture.md)**
+  - Mobile-First design system, responsive pane layouts, Monaco Editor integration strategy, and Nx monorepo structure.
+- **[Plugin Architecture & Registry Spec](file:///home/jp/projects/microtools/.specs/plugin-architecture.md)**
+  - Developer plugin definition, metadata registration with `ToolRegistryService`, and self-contained Web Worker/WASM integration patterns.
+- **[Microtools Catalog Spec](file:///home/jp/projects/microtools/.specs/tool-catalog.md)**
+  - Complete breakdown of built-in tools across Text Manipulation, Web Development, File Previewing, and File Conversion categories.
+
+---
+
+## 🚀 Key Feature Areas
+
+### 1. Mobile-First & Desktop Adaptive UI
+- **Mobile Mode**: Single active pane view with bottom navigation tab bar (`Input`, `Config`, `Output`, `History`). Quick swipe/toggle between input and output.
+- **Tablet / Desktop Mode**: Side-by-side split screen with draggable resize handles, live auto-recalculation, and dual Monaco Editors.
+- **Command Palette (`Cmd + K` / `Ctrl + K`)**: Instant search across all tools, recent history, favorites, and quick actions accessible via mobile header search button or shortcut.
+
+### 2. Rich Input & Output System
+- **Monaco Code Editor**: Full IDE-grade editing with line numbers, code folding, JSON/XML validation, diff viewing, and code completion.
+- **Smart Components**: Drag-and-drop file dropzones, hex viewers, canvas previews, copy-to-clipboard buttons, and format stats (byte count, line count, execution time).
+
+### 3. State & History Management
+- **Local Persistence**: Save recent inputs, user preferences, and pin favorite tools locally in IndexedDB.
+- **Shareable Micro-URLs**: Compress tool inputs into URL hash payloads (using LZ-string compression) for instant, serverless sharing.
