@@ -1,6 +1,6 @@
 # Microtools Platform Specification
 
-**Microtools** is a mobile-first, privacy-focused, offline-capable PWA micro-utility suite and developer framework. Built with Angular 22, Signals, Monaco Editor, and an Nx monorepo architecture, Microtools provides developer utilities (text manipulation, web development, file previewing, and file conversion) with zero server latency and total local privacy.
+**Microtools** is a mobile-first, privacy-focused, offline-capable PWA micro-utility suite and developer framework. Built with Angular 22, Signals, Monaco Editor, and an Nx monorepo architecture, Microtools provides developer utilities (text manipulation, web development, and media/file processing) with zero server latency and total local privacy.
 
 ---
 

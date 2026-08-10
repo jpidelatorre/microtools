@@ -21,7 +21,7 @@ This document details the developer plugin architecture, metadata registration s
 Every tool implements the `MicrotoolDefinition` interface to declare its identity, parameters, and execution logic.
 
 ```typescript
-export type ToolCategory = 'text' | 'web' | 'preview' | 'conversion';
+export type ToolCategory = 'text' | 'web' | 'media';
 
 export interface MicrotoolInputParam<T = any> {
   id: string;

@@ -199,8 +199,7 @@ microtools/
 │   │   ├── extensions/              # Tool extension registries (StringTransformer, DataFormat, Markdown, TokenDecoder)
 │   │   └── helpers/                 # Worker bridge helpers & transferable utilities
 │   └── tools/                       # Developer Tool Libraries
-│       ├── text/                    # JSON Studio, Regex, Base64/JWT, Case Transformer, Diff
-│       ├── web/                     # Flex/Grid Generator, SVG Optimizer (Worker), Color, Cron
-│       ├── preview/                 # EXIF Inspector (Worker), Audio Waveform (Worker), Hex
-│       └── conversion/              # Image Transcoder (WASM Worker), Markdown -> HTML, CSV <-> JSON
+│       ├── text/                    # Data Format Studio, Markdown Studio/Exporter, Text Transformer/Decoder, Regex, Diff
+│       ├── web/                     # Flex/Grid Generator, SVG Optimizer (Worker), Color Palette, Cron, HTTP Lookup
+│       └── media/                   # Image Studio (EXIF+WASM Transcoder), Audio Waveform, PDF Studio, Binary Hex Studio
 ```
