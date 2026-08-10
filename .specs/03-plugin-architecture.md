@@ -12,7 +12,7 @@ This document details the developer plugin architecture, metadata registration s
 
 3. **Encapsulated Web Worker Ownership**: Web Workers are used **exclusively for heavy compute operations and WebAssembly (WASM)**. Each plugin is responsible for instantiating, communicating with, and disposing of its own Web Worker internally.
 
-4. **Internal Tool Extensibility**: Microtools ("studios", "playgrounds", "transformers", "converters") are designed around internal **Extension Registries**. Developers can easily register new string transformation cases, data format providers, markdown syntax plugins, token payload decoders, or regex presets without modifying core view components.
+4. **Default Features Implemented as Extensions**: All standard, out-of-the-box capabilities (e.g. JSON, YAML, TOML, CSV, and XML parsing in Data Format Studio, or camelCase and Base64 in Text Transformer) are implemented as **built-in extension modules** registered to the tool's extension registry. Tool UI components contain zero hardcoded format logic, treating default features and custom developer extensions identically.
 
 ---
 
@@ -125,66 +125,35 @@ export class ToolRegistryService {
 
 ## 3. Extensible Tool Framework (`libs/plugin-sdk/extensions`)
 
-Individual microtools are designed to be internally extensible so developers can add new transformation rules, format providers, syntax plugins, decoders, or visual generators without modifying core tool components.
+Individual microtools are designed to be internally extensible. **Default features are implemented as extensions**, ensuring tool UI components remain pure renderers that query their respective extension registries.
 
 ```mermaid
 flowchart TD
-    subgraph Studio["JSON / Data Studio"]
-        JSON["JSON Provider"] --> DataReg["Data Format Registry"]
-        YAML["YAML Provider"] --> DataReg
-        TOML["TOML Provider"] --> DataReg
-        XML["Custom XML Provider"] --> DataReg
-        DataReg --> StudioUI["Data Studio UI (Dynamic Format Select)"]
+    subgraph BuiltIn["Built-in Default Extensions"]
+        JSON["JSON Provider (Built-in)"]
+        YAML["YAML Provider (Built-in)"]
+        TOML["TOML Provider (Built-in)"]
     end
 
-    subgraph Transformer["String Transformer"]
-        Case["Case Handlers"] --> StrReg["String Transformer Registry"]
-        Enc["Encode/Decode Handlers"] --> StrReg
-        Clean["Custom Regex Cleaners"] --> StrReg
-        StrReg --> TransUI["Transformer UI (Dynamic Options & Output)"]
+    subgraph Custom["Developer Extensions"]
+        XML["XML Provider (Custom)"]
+        HCL["HCL Provider (Custom)"]
     end
+
+    JSON --> DataReg["DataFormatRegistry"]
+    YAML --> DataReg
+    TOML --> DataReg
+    XML --> DataReg
+    HCL --> DataReg
+
+    DataReg --> StudioUI["Data Studio UI (Queries Registered Format Providers)"]
 ```
 
-### Extensibility Patterns & Registries
+### Extensibility Registries & Default Extension Registrations
 
-#### A. Extensible String Transformer (`text-case-transformer`)
+#### A. Data Format Registry & Built-in Providers (`text-data-studio`)
 
-```typescript
-export interface StringTransformationHandler {
-  id: string;
-  name: string;
-  group: 'case' | 'encode' | 'format' | 'clean' | 'custom';
-  transform: (input: string) => string;
-}
-
-export class StringTransformerRegistry {
-  private static handlers = new Map<string, StringTransformationHandler>();
-
-  static register(handler: StringTransformationHandler): void {
-    this.handlers.set(handler.id, handler);
-  }
-
-  static get(id: string): StringTransformationHandler | undefined {
-    return this.handlers.get(id);
-  }
-
-  static getAll(): StringTransformationHandler[] {
-    return Array.from(this.handlers.values());
-  }
-}
-
-// Built-in registration example
-StringTransformerRegistry.register({
-  id: 'camel-case',
-  name: 'camelCase',
-  group: 'case',
-  transform: (str) => str.replace(/(?:^\w|[A-Z]|\b\w|\s+)/g, (match, index) =>
-    +match === 0 ? '' : index === 0 ? match.toLowerCase() : match.toUpperCase()
-  )
-});
-```
-
-#### B. Extensible Data Format Provider (`text-json-studio` & `convert-data-converter`)
+The Data Format Studio relies on `DataFormatRegistry`. Out-of-the-box support for JSON, YAML, TOML, CSV, and XML is registered via default extension modules at app startup:
 
 ```typescript
 export interface DataFormatProvider {
@@ -211,9 +180,88 @@ export class DataFormatRegistry {
     return Array.from(this.formats.values());
   }
 }
+
+// Built-in Default Extension 1: JSON Format Provider
+DataFormatRegistry.register({
+  id: 'json',
+  label: 'JSON',
+  fileExtensions: ['.json'],
+  monacoLanguage: 'json',
+  parse: (content) => JSON.parse(content),
+  stringify: (data, opts) => JSON.stringify(data, null, opts?.['indent'] || 2)
+});
+
+// Built-in Default Extension 2: YAML Format Provider
+DataFormatRegistry.register({
+  id: 'yaml',
+  label: 'YAML',
+  fileExtensions: ['.yaml', '.yml'],
+  monacoLanguage: 'yaml',
+  parse: (content) => yamlParse(content),
+  stringify: (data, opts) => yamlStringify(data, opts)
+});
+
+// Built-in Default Extension 3: TOML Format Provider
+DataFormatRegistry.register({
+  id: 'toml',
+  label: 'TOML',
+  fileExtensions: ['.toml'],
+  monacoLanguage: 'toml',
+  parse: (content) => tomlParse(content),
+  stringify: (data) => tomlStringify(data)
+});
 ```
 
-#### C. Extensible Markdown Syntax & Renderer (`text-markdown-studio`)
+#### B. String Transformer Registry & Built-in Handlers (`text-transformer-studio`)
+
+Default string transformers (camelCase, snake_case, kebab-case, Base64, ROT13) register as default extensions:
+
+```typescript
+export interface StringTransformationHandler {
+  id: string;
+  name: string;
+  group: 'case' | 'encode' | 'format' | 'clean' | 'custom';
+  transform: (input: string) => string;
+}
+
+export class StringTransformerRegistry {
+  private static handlers = new Map<string, StringTransformationHandler>();
+
+  static register(handler: StringTransformationHandler): void {
+    this.handlers.set(handler.id, handler);
+  }
+
+  static get(id: string): StringTransformationHandler | undefined {
+    return this.handlers.get(id);
+  }
+
+  static getAll(): StringTransformationHandler[] {
+    return Array.from(this.handlers.values());
+  }
+}
+
+// Built-in Default Extension: camelCase
+StringTransformerRegistry.register({
+  id: 'camel-case',
+  name: 'camelCase',
+  group: 'case',
+  transform: (str) => str.replace(/(?:^\w|[A-Z]|\b\w|\s+)/g, (match, index) =>
+    +match === 0 ? '' : index === 0 ? match.toLowerCase() : match.toUpperCase()
+  )
+});
+
+// Built-in Default Extension: Base64 Encode
+StringTransformerRegistry.register({
+  id: 'base64-encode',
+  name: 'Base64 Encode',
+  group: 'encode',
+  transform: (str) => btoa(str)
+});
+```
+
+#### C. Markdown Plugin Registry & Built-in Extensions (`text-markdown-studio`)
+
+Default Markdown capabilities (GFM tables, KaTeX math, Mermaid diagrams) register as default syntax extensions:
 
 ```typescript
 export interface MarkdownSyntaxPlugin {
@@ -370,7 +418,7 @@ sequenceDiagram
     participant Exec as Execution Engine
 
     Dev->>Tool: Author tool in libs/tools/<category>/
-    Dev->>Tool: (Optional) Register Tool Extensions (Format/Transformation)
+    Dev->>Tool: Register Default Extensions (e.g. JSON/YAML/TOML Providers)
     AppInit->>Reg: ToolRegistryService.registerTool(plugin)
     Reg->>Shell: Register route & add to Cmd+K index
     User->>Shell: Select Tool & Provide Inputs

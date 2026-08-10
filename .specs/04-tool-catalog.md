@@ -2,7 +2,7 @@
 
 This document provides a detailed breakdown of the consolidated microtools catalog organized across three primary domain categories: **Text Manipulation**, **Web Development**, and **Media and File Studio**.
 
-All tools implement `MicrotoolDefinition`, register their metadata with `ToolRegistryService`, and utilize **Internal Extensibility Registries** so developers can add new format providers, transformation handlers, syntax plugins, decoders, presets, and codecs without altering core view components.
+All tools implement `MicrotoolDefinition`, register their metadata with `ToolRegistryService`, and utilize **Internal Extensibility Registries**. Crucially, **all default features** (such as JSON, YAML, TOML, CSV, and XML parsing in Data Format Studio, or camelCase, Base64, and JWT decoding in Text Transformer Studio) are implemented as **built-in extension modules** registered to their respective tool registries at application startup.
 
 ---
 
@@ -15,7 +15,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Formatted Code / Structural Tree / Converted Data Output
 - **Monaco Integration**: Yes (Validation, Formatting, Syntax Highlighting)
 - **Worker Usage**: Direct Main Thread (Optional Worker for large files)
-- **Extensibility Point**: `DataFormatRegistry` & `DataConverterRegistry` (Allows registering custom format providers and parsers like HCL, INI, BSON, CBOR, MessagePack, Protobuf, and JSON-Lines).
+- **Extensibility Point**: `DataFormatRegistry` & `DataConverterRegistry`. Default formats (JSON, YAML, TOML, CSV, XML) are implemented as built-in extensions. Allows registering custom format providers like HCL, INI, BSON, CBOR, MessagePack, Protobuf, and JSON-Lines.
 - **Consolidated Features**: Combines JSON/YAML/TOML formatting, minification, syntax error detection, structural tree inspection, and two-way cross-format conversion with CSV and XML. Includes custom CSV delimiter options, auto-header detection, and array flattening.
 
 ### Markdown Studio and Exporter
@@ -25,7 +25,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Live Rendered HTML / Monaco HTML / Downloadable PDF & HTML
 - **Monaco Integration**: Yes (Markdown & HTML Editors)
 - **Worker Usage**: Direct Main Thread (HTML Print/Canvas rendering)
-- **Extensibility Point**: `MarkdownPluginRegistry` & `MarkdownThemeRegistry` (Allows registering custom Markdown syntax extensions, KaTeX math rendering, Mermaid diagram rendering, custom CSS themes, callouts, and PDF print stylesheets).
+- **Extensibility Point**: `MarkdownPluginRegistry` & `MarkdownThemeRegistry`. Default rendering plugins (GFM tables, KaTeX math, Mermaid diagrams) are implemented as built-in extensions. Allows registering custom syntax plugins, CSS themes, callouts, and PDF print stylesheets.
 - **Consolidated Features**: Combines a feature-rich Markdown editor with GitHub Flavored Markdown (GFM) live HTML preview, table generation tools, and document export capabilities for generating styled HTML or printable PDF documents.
 
 ### Text Transformer and Decoder Studio
@@ -35,7 +35,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Transformed Text Cards / Decoded Payload / Expiry Status
 - **Monaco Integration**: Yes (JSON Payload View)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `StringTransformerRegistry` & `TokenDecoderRegistry` (Allows registering custom string transformation handlers like ROT13, Morse Code, HTML Entity escaping, Base64/Hex encoding, and token decoders for SAML, OAuth2, PASETO, or CBOR CWT).
+- **Extensibility Point**: `StringTransformerRegistry` & `TokenDecoderRegistry`. Default transformers (camelCase, snake_case, Base64, URL, Hex) and payload decoders (JWT) are implemented as built-in extensions. Allows registering custom string handlers like ROT13, Morse Code, or token decoders for SAML, OAuth2, PASETO, or CBOR CWT.
 - **Consolidated Features**: Unified studio for batch text casing (camelCase, snake_case, kebab-case, Title Case, Slugifier, line sorting/deduplication) alongside encoding/decoding utilities (Base64, URL, HTML, Hex) and token payload inspectors (JWT header, payload, signature status, expiration countdown).
 
 ### Regex Playground and Explainer
@@ -45,7 +45,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Live Highlighted Matches + Group Extraction Table
 - **Monaco Integration**: Yes (Matches View)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `RegexPresetRegistry` & `MatchTransformerRegistry` (Allows registering custom regex patterns like Email, IPv4/IPv6, SemVer, UUID, and custom match replacement handlers).
+- **Extensibility Point**: `RegexPresetRegistry` & `MatchTransformerRegistry`. Default regex preset rules (Email, IPv4/IPv6, SemVer, UUID) are implemented as built-in extensions. Allows registering custom pattern presets and match replacement handlers.
 - **Description**: Interactive regular expression tester featuring real-time pattern matching, regex flag controls (global, multiline, case-insensitive), match group extraction, and visual regex explanation breakdown.
 
 ### Code and Text Diff Studio
@@ -55,7 +55,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Monaco Side-by-Side / Unified Diff
 - **Monaco Integration**: Yes (Monaco Diff Editor)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `DiffPreprocessingRegistry` (Allows registering text normalization rules, whitespace ignore filters, and language-specific AST diff preprocessors).
+- **Extensibility Point**: `DiffPreprocessingRegistry`. Default whitespace and line normalization filters are implemented as built-in extensions. Allows registering AST diff preprocessors and custom normalization rules.
 - **Description**: High-performance text and code comparison utility powered by Monaco Diff Editor (`<microtools-monaco-diff>`). Highlights line additions, deletions, modified words, and character-level diffs with left/right input swap actions.
 
 ---
@@ -69,7 +69,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Visual Interactive Preview + CSS Code
 - **Touch Controls**: Yes (Visual Canvas Controls)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `CssLayoutPresetRegistry` (Allows registering custom responsive layout templates, CSS framework exporter snippets like Tailwind/Bootstrap, and layout component presets).
+- **Extensibility Point**: `CssLayoutPresetRegistry`. Default CSS layout templates are implemented as built-in extensions. Allows registering custom framework exporters (Tailwind/Bootstrap) and responsive layout components.
 - **Description**: Visual layout builder with touch-friendly controls for configuring `flex-direction`, `justify-content`, `align-items`, `gap`, and `grid-template-columns`. Generates clean, vendor-prefix-free CSS and HTML code ready for copy/export.
 
 ### SVG Optimizer and Inspector
@@ -79,7 +79,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Optimized SVG Preview + Clean SVG Code
 - **Touch Controls**: Yes (Visual Preview)
 - **Worker Usage**: Plugin Worker (SVGO)
-- **Extensibility Point**: `SvgoPassRegistry` (Allows registering custom SVGO optimization plugins, path cleanup rules, and inline SVG component generators).
+- **Extensibility Point**: `SvgoPassRegistry`. Standard SVGO optimization passes are implemented as built-in extensions. Allows registering custom path cleanup rules and SVG component generators.
 - **Description**: Encapsulates an internal Web Worker running SVGO to strip redundant metadata, hidden elements, empty attributes, and collapsed paths without blocking the UI thread. Provides side-by-side file size reduction statistics.
 
 ### Color Palette and Contrast Checker
@@ -89,7 +89,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: WCAG Score (AA/AAA) + Accessible Shades Palette
 - **Touch Controls**: Yes (Color Pickers)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `ColorHarmoniesRegistry` (Allows registering custom color harmony algorithms like Monochromatic, Analogous, Triadic, Split-Complementary, and custom theme token exports).
+- **Extensibility Point**: `ColorHarmoniesRegistry`. Default color harmony algorithms (Monochromatic, Analogous, Complementary) are implemented as built-in extensions. Allows registering custom palette generators and design token exporters.
 - **Description**: Calculates exact color contrast ratios adhering to WCAG 2.1 standards. Displays clear pass/fail compliance badges for Normal Text (AA/AAA) and Large Text (AA/AAA), along with an accessible shade palette generator.
 
 ### Cron Expression Inspector
@@ -99,7 +99,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Human Explanation + Next 10 Execution Times
 - **Touch Controls**: Yes (Preset Buttons & Sliders)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `CronDialectRegistry` (Allows registering support for non-standard cron dialects such as AWS EventBridge, Quartz Cron, or Jenkins Cron).
+- **Extensibility Point**: `CronDialectRegistry`. Standard 5-part and 6-part Unix cron dialects are implemented as built-in extensions. Allows registering support for AWS EventBridge, Quartz, or Jenkins cron syntaxes.
 - **Description**: Parses 5-part and 6-part cron expressions into plain English descriptions. Displays a preview grid of the next 10 scheduled execution timestamps alongside an interactive visual cron expression builder.
 
 ### HTTP Headers and Status Guide
@@ -109,7 +109,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Comprehensive Spec Guide + Example Header Format
 - **Touch Controls**: Yes (Search List)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `HttpSpecRegistry` (Allows registering custom header specs, security policy templates like CSP/HSTS, or API framework mock response snippets).
+- **Extensibility Point**: `HttpSpecRegistry`. Standard IANA HTTP status codes and RFC response headers are implemented as built-in extensions. Allows registering security policy templates (CSP/HSTS) or API mock response templates.
 - **Description**: Fast reference utility for HTTP response status codes (1xx, 2xx, 3xx, 4xx, 5xx) and standard request/response HTTP headers. Includes search indexing, specs summary, and header builder templates.
 
 ---
@@ -123,7 +123,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: EXIF Metadata Cards + Converted Download (WebP / AVIF / PNG / JPEG)
 - **Touch Controls**: Yes (Pinch Zoom & Drag-and-Drop Dropzone)
 - **Worker Usage**: Plugin Worker (EXIF Parser & OffscreenCanvas/WASM Transcoder)
-- **Extensibility Point**: `ImageCodecRegistry` & `MetadataTagParserRegistry` (Allows registering WebAssembly image codecs such as JPEG-XL, HEIC, TIFF, or WebP2, and metadata tag parsers for IPTC/XMP).
+- **Extensibility Point**: `ImageCodecRegistry` & `MetadataTagParserRegistry`. Default image codecs (PNG, JPEG, WebP, AVIF) and EXIF parsers are implemented as built-in extensions. Allows registering WebAssembly codecs (JPEG-XL, HEIC, TIFF) and metadata tag parsers (IPTC/XMP).
 - **Consolidated Features**: Unified studio for inspecting camera EXIF metadata (lens, ISO, GPS map link, color profile) AND transcoding image formats (PNG, JPEG, WebP, AVIF) with quality adjustment sliders, dimension resizing, and visual comparison previews.
 
 ### Audio Waveform and Tag Inspector
@@ -133,7 +133,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Dynamic Canvas Waveform + ID3 Metadata
 - **Touch Controls**: Yes (Touch Scrubber)
 - **Worker Usage**: Plugin Worker (Audio Decode)
-- **Extensibility Point**: `WaveformRendererRegistry` (Allows registering custom audio visualization renderers such as Spectrogram, Frequency Bars, Oscilloscope, or Circular visualizers).
+- **Extensibility Point**: `WaveformRendererRegistry`. Default waveform canvas renderers and ID3 v1/v2 tag decoders are implemented as built-in extensions. Allows registering Spectrogram, Oscilloscope, or Circular visualizer extensions.
 - **Description**: Local audio file inspector that decodes audio buffers in a background Web Worker, renders an interactive dynamic canvas waveform, and extracts ID3 metadata tags (artist, album, title, year, cover art).
 
 ### PDF Studio and Extractor
@@ -143,7 +143,7 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Page Thumbnail Grid + Metadata Breakdown + Page Extraction
 - **Touch Controls**: Yes (Page Swiper)
 - **Worker Usage**: Plugin Worker (PDF.js)
-- **Extensibility Point**: `PdfProcessorRegistry` (Allows registering PDF annotation extractors, font inspectors, page rotation handlers, or text search indexers).
+- **Extensibility Point**: `PdfProcessorRegistry`. Standard page rendering and thumbnail generators are implemented as built-in extensions. Allows registering annotation extractors, font inspectors, page rotators, or text indexers.
 - **Description**: Client-side PDF studio powered by an internal PDF.js Web Worker. Displays page thumbnail previews, page count, document title/author metadata, and enables individual page extraction and page reordering.
 
 ### Binary Hex and Inspection Studio
@@ -153,5 +153,5 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Primary Output**: Hexadecimal Grid + ASCII Sidebar
 - **Touch Controls**: Yes (Virtual Scroll)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `BinaryMagicNumberRegistry` (Allows registering custom binary file magic numbers and structural file template decoders).
+- **Extensibility Point**: `BinaryMagicNumberRegistry`. Standard file signature magic numbers (PNG, ZIP, PDF, ELF, PE) are implemented as built-in extensions. Allows registering custom file signature decoders and binary template inspectors.
 - **Description**: High-performance virtualized hex viewer displaying byte offsets, hex representations (`0x00`–`0xFF`), and printable ASCII sidebar. Supports searching for byte patterns or magic numbers (PNG, ZIP, PDF headers).

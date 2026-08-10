@@ -14,7 +14,7 @@
 
 4. **Developer-Centric Editing**: Deep integration with **Monaco Editor** for code/text inputs and outputs, complete with syntax highlighting, auto-formatting, diff viewers, and command palette (`Cmd+K`).
 
-5. **Developer Plugin Architecture**: Standardized, modular plugin model where developers author tools that register metadata with the central `ToolRegistryService`. Plugins self-encapsulate any required Web Workers or WebAssembly (WASM) for heavy background computation.
+5. **Developer Plugin Architecture & Extensibility**: Standardized, modular plugin model where developers author tools that register metadata with `ToolRegistryService`. All default out-of-the-box features (such as JSON/YAML/TOML parsing or text transformers) are themselves implemented as built-in extensions registered at startup. Plugins self-encapsulate any required Web Workers or WebAssembly (WASM) for heavy background computation.
 
 ---
 
