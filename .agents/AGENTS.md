@@ -2,7 +2,7 @@
 
 ## Git Workflow
 
-- Always create commits of any uncommitted changes before starting any new work.
+- Create commits of uncommitted changes before starting new work unless user asked not to.
 
 ## Markdown Guidelines
 
