@@ -1,0 +1,13 @@
+dist
+tmp
+.DS_Store
+Thumbs.db
+*.log
+*.lock
+*.cache
+*.tmp
+*.tmp.*
+*.swp
+*.swo
+*.orig
+*.rej
