@@ -319,6 +319,6 @@ microtools/
 │   │   └── helpers/                 # Worker bridge helpers & transferable utilities
 │   └── tools/                       # Developer Tool Libraries
 │       ├── text/                    # Data Format Studio, Markdown Studio/Exporter, Text Transformer/Decoder, Regex, Diff
-│       ├── web/                     # Flex/Grid Generator, SVG Optimizer (Worker), Color Palette, Cron, HTTP Lookup
+│       ├── web/                     # Flex/Grid Generator, SVG Optimizer (Worker), Color Lab, Cron Inspector, HTTP Headers Workbench
 │       └── media/                   # Image Studio (EXIF+WASM Transcoder), Audio Waveform, PDF Studio, Binary Hex Studio
 ```

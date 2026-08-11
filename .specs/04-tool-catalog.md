@@ -82,15 +82,15 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Extensibility Point**: `SvgoPassRegistry`. Standard SVGO optimization passes are implemented as built-in extensions. Allows registering custom path cleanup rules and SVG component generators.
 - **Description**: Encapsulates an internal Web Worker running SVGO to strip redundant metadata, hidden elements, empty attributes, and collapsed paths without blocking the UI thread. Provides side-by-side file size reduction statistics.
 
-### Color Palette and Contrast Checker
+### Color Lab
 
-- **Tool ID**: `web-color-palette`
-- **Primary Input**: Foreground & Background Color
-- **Primary Output**: WCAG Score (AA/AAA) + Accessible Shades Palette
-- **Touch Controls**: Yes (Color Pickers)
+- **Tool ID**: `web-color-lab`
+- **Primary Input**: Color Picker / HEX / RGB / HSL / OKLCH notation string
+- **Primary Output**: 360° Interactive Color Wheel + Color Spaces Grid + Vision Deficiency Simulator Cards + WCAG Contrast Matrix
+- **Touch Controls**: Yes (Touch-enabled Color Wheel & Swatch Pickers)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `ColorHarmoniesRegistry`. Default color harmony algorithms (Monochromatic, Analogous, Complementary) are implemented as built-in extensions. Allows registering custom palette generators and design token exporters.
-- **Description**: Calculates exact color contrast ratios adhering to WCAG 2.1 standards. Displays clear pass/fail compliance badges for Normal Text (AA/AAA) and Large Text (AA/AAA), along with an accessible shade palette generator.
+- **Extensibility Point**: `ColorSpaceRegistry`, `ColorBlindnessFilterRegistry`, & `ColorHarmoniesRegistry`. Default color spaces (RGB, HSL, HSV, HWB, LAB, LCH, OKLAB, OKLCH, CMYK), color vision deficiency matrices (Protanopia, Deuteranopia, Tritanopia, Achromatopsia), and color harmonies (Monochromatic, Analogous, Complementary, Triadic, Tetradic) are implemented as built-in extensions.
+- **Consolidated Features**: Comprehensive color engineering studio merging an interactive 360° color wheel with multi-space color notation converters (HEX, RGB, HSL, HSV, HWB, OKLCH, CMYK), color vision deficiency (color blindness) simulation previews, WCAG 2.1 AA/AAA contrast ratio scoring (normal text vs large text pass/fail badges), and accessible palette design token generation.
 
 ### Cron Expression Inspector
 
@@ -102,15 +102,15 @@ All tools implement `MicrotoolDefinition`, register their metadata with `ToolReg
 - **Extensibility Point**: `CronDialectRegistry`. Standard 5-part and 6-part Unix cron dialects are implemented as built-in extensions. Allows registering support for AWS EventBridge, Quartz, or Jenkins cron syntaxes.
 - **Description**: Parses 5-part and 6-part cron expressions into plain English descriptions. Displays a preview grid of the next 10 scheduled execution timestamps alongside an interactive visual cron expression builder.
 
-### HTTP Headers and Status Guide
+### HTTP Headers Workbench
 
-- **Tool ID**: `web-http-lookup`
-- **Primary Input**: Status Code / Header Name
-- **Primary Output**: Comprehensive Spec Guide + Example Header Format
-- **Touch Controls**: Yes (Search List)
+- **Tool ID**: `web-http-workbench`
+- **Primary Input**: HTTP Header String / Raw User-Agent / Security Policy String / File Byte Count
+- **Primary Output**: Interactive Security Policy Tree + User-Agent Engine Breakdown + MIME Type Directory + Human-Readable Size Cards + Header Spec Reference
+- **Touch Controls**: Yes (Category Tabs & Spec Search Filters)
 - **Worker Usage**: Direct Main Thread
-- **Extensibility Point**: `HttpSpecRegistry`. Standard IANA HTTP status codes and RFC response headers are implemented as built-in extensions. Allows registering security policy templates (CSP/HSTS) or API mock response templates.
-- **Description**: Fast reference utility for HTTP response status codes (1xx, 2xx, 3xx, 4xx, 5xx) and standard request/response HTTP headers. Includes search indexing, specs summary, and header builder templates.
+- **Extensibility Point**: `HttpHeaderDocRegistry`, `UserAgentParserRegistry`, `MimeTypeRegistry`, & `SecurityPolicyParserRegistry`. Default header documentation (Authentication, CORS, Caching, Security), UA engine parsers, MIME type mappings, and security policies (CSP, HSTS, Referrer-Policy, Permissions-Policy) are implemented as built-in extensions.
+- **Consolidated Features**: All-in-one HTTP developer workbench containing documentation and specification references for well-known HTTP headers (Authentication, CORS, Caching, Security), a client-side User-Agent parser (detecting browser, OS version, device model, engine, bot flags), searchable MIME types reference table with file extension links, human-readable file size calculator (converting between Bytes, KB, MB, GB, TB with SI decimal vs IEC binary byte options), and an interactive Content Security Policy (CSP) & HSTS security policy parser and generator.
 
 ---
 
