@@ -11,11 +11,11 @@ Mobile devices account for a significant portion of developer on-the-go quick ch
 ### 1. Viewport Adaptation Modes
 
 ```mermaid
-flowchart TD
+flowchart LR
     subgraph Mobile["Mobile Viewport (<768px)"]
         MHeader["Header: Menu & Layout Switch"]
         MSwitch{"Mobile Mode"}
-        
+
         subgraph SingleMode["Single Pane Mode"]
             STabs["Tab Bar: Input | Options | Output"]
             SPane["Active Single Pane View"]
@@ -130,10 +130,10 @@ flowchart TD
     A["User Input / Monaco Editor"] -->|Signals| B["Tool Controller (Signal Forms)"]
     B --> C["Debounced Compute (rxResource / Signal)"]
     C --> D["Plugin.execute()"]
-    
+
     D -->|Light Tool| E["Main Thread Execution"]
     D -->|Heavy Compute / WASM| F["Plugin-Owned Web Worker"]
-    
+
     E -->|Signals| G["Read-only Output Signal"]
     F -->|Signals| G
     G --> H["Monaco Output / Visual Preview"]

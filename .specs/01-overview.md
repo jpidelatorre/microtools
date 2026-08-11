@@ -40,13 +40,13 @@
 
 Detailed specifications are split across dedicated documents in `.specs/`:
 
-- **[Architecture & Mobile-First UX Spec](file:///home/jp/projects/microtools/.specs/02-architecture.md)**
+- **[Architecture & Mobile-First UX Spec](./02-architecture.md)**
   - Mobile-First design system, responsive pane layouts, Monaco Editor integration strategy, accessibility standards (ARIA, themes, reduced motion), and Nx monorepo structure.
 
-- **[Plugin Architecture & Registry Spec](file:///home/jp/projects/microtools/.specs/03-plugin-architecture.md)**
+- **[Plugin Architecture & Registry Spec](./03-plugin-architecture.md)**
   - Developer plugin definition, metadata registration with `ToolRegistryService`, and self-contained Web Worker/WASM integration patterns.
 
-- **[Microtools Catalog Spec](file:///home/jp/projects/microtools/.specs/04-tool-catalog.md)**
+- **[Microtools Catalog Spec](./04-tool-catalog.md)**
   - Complete breakdown of built-in tools across Text Manipulation, Web Development, File Previewing, and File Conversion categories.
 
 ---
