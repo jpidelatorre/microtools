@@ -185,11 +185,13 @@ export class JsonFormatterComponent {
 
 ---
 
-## Accessibility, Themes, and Motion Architecture
+## User Settings, Typography, and Theme System Architecture
 
-Microtools implements a comprehensive accessibility (a11y) architecture compliant with **WCAG 2.1 AA** (default & dark modes) and **WCAG 2.1 AAA** (high contrast modes).
+Microtools provides a comprehensive, centralized settings engine (`UserSettingsService`) supporting local state persistence, user layout modes, motion preferences, dynamic Monaco-derived themes, and customizable Google Fonts typography with live previews.
 
-### 1. ARIA Semantics and Screen Reader Architecture
+### 1. ARIA Semantics and Accessibility Standards
+
+Microtools adheres to **WCAG 2.1 AA** (default & dark modes) and **WCAG 2.1 AAA** (high contrast modes):
 
 - **Landmark Semantics**: HTML5 structural elements (`<header>`, `<nav>`, `<main>`, `<footer>`) augmented with explicit ARIA roles:
   - `role="tablist"` for single-pane navigation and bottom mobile tab bars.
@@ -202,31 +204,82 @@ Microtools implements a comprehensive accessibility (a11y) architecture complian
   - `aria-live="polite"` status region for silent output recalculations, character counts, and validation states.
   - `aria-live="assertive"` alert region for error diagnostics and clipboard toast feedback.
 
-- **Keyboard Focus Management**:
-  - Logical focus sequence across all interactive controls with high-visibility outline focus rings (`:focus-visible`).
-  - Keybinding access (`Cmd+K` / `Ctrl+K` for command palette, `Escape` to dismiss drawers/modals, Arrow keys for tab navigation).
+- **Keyboard Focus Management**: Logical focus sequence across all interactive controls with high-visibility outline focus rings (`:focus-visible`) and keybindings (`Cmd+K` / `Ctrl+K`, `Escape`, Arrow keys).
 
-### 2. Color System and Theme Customization
+### 2. Settings Data Model and Local Persistence
 
-Microtools utilizes a CSS Custom Property token design system with automatic OS preference detection (`prefers-color-scheme`, `prefers-contrast`):
+Settings are automatically saved to IndexedDB (`Dexie.js`) / `localStorage` and loaded reactively via Angular 22 Signals:
 
-- **Supported Themes**:
-  - `dark` (Default): Modern glassmorphic dark interface with 4.5:1 minimum contrast ratio.
-  - `light`: Clean light mode for bright ambient environments (4.5:1 minimum contrast ratio).
-  - `high-contrast-dark`: Black background (`#000000`), high-intensity text colors, 7:1 (AAA) contrast ratio.
-  - `high-contrast-light`: Crisp white background (`#ffffff`), pure black text (`#000000`), 7:1 (AAA) contrast ratio.
+```typescript
+export interface UserSettings {
+  // Panel Layout Mode
+  layoutMode: 'side-by-side' | 'top-bottom';
 
-- **Monaco Editor Theme Alignment**: Monaco Editor instances dynamically switch theme presets matching the app theme:
-  - App `dark` -> Monaco `vs-dark`
-  - App `light` -> Monaco `vs`
-  - App `high-contrast-dark` -> Monaco `hc-black`
-  - App `high-contrast-light` -> Monaco `hc-light`
+  // Accessibility & Motion
+  reducedMotion: 'system' | 'enabled' | 'disabled';
 
-### 3. Motion Accessibility and Reduced Motion Preference
+  // Monaco-Derived Theme Selection
+  themeMode: 'system' | string; // 'system' inherits system prefers-color-scheme; or explicit Monaco theme name
 
-- **Native System Preference (`prefers-reduced-motion`)**: When `@media (prefers-reduced-motion: reduce)` is detected, CSS transitions, modal slide-in keyframes, and bottom sheet drawer animations are disabled (`animation-duration: 0.01ms !important`, `transition-duration: 0.01ms !important`).
+  // UI Typography (Google Fonts)
+  uiFont: {
+    family: string;        // e.g. 'Inter', 'Roboto', 'Outfit'
+    size: number;          // Font size in px (12px - 20px)
+    letterSpacing: string; // Letter spacing e.g. '0px', '0.5px', '1px'
+  };
 
-- **In-App Reduced Motion Toggle**: An accessible user preference setting in the app settings panel allows manually enforcing reduced motion regardless of OS-level settings.
+  // Monaco Editor Typography (Google Fonts Monospaced by default)
+  editorFont: {
+    family: string;        // Monospaced font e.g. 'Fira Code', 'JetBrains Mono'
+    size: number;          // Font size in px (10px - 24px)
+    letterSpacing: string; // Letter spacing e.g. '0px', '0.5px'
+  };
+}
+```
+
+### 3. Monaco Theme Discovery and Global UI Theme Engine
+
+- **System Theme Inheritance**: By default (`themeMode === 'system'`), the application automatically detects system light/dark preference via `@media (prefers-color-scheme)` and matches the corresponding default theme (`vs-dark` or `vs`).
+
+- **Dynamic Monaco Theme Inspection**: Available themes are discovered dynamically at runtime via Monaco Editor's theme registry Map (`monaco.editor.getEditors()[0]._themeService._knownThemes`). All registered built-in and extension themes (`vs-dark`, `vs`, `hc-black`, `hc-light`, `dracula`, `monokai`, `github-dark`, `solarized`, etc.) are exposed as selectable options in the Settings UI.
+
+- **Global Shell Styling Engine**: When a theme is selected, `ThemeService` extracts palette token colors (background, surface, foreground/text, border, accent, selection) directly from the Monaco theme definition and injects them into root CSS Custom Properties (`--bg-primary`, `--bg-surface`, `--text-primary`, `--border-color`, `--accent-color`), ensuring the **entire application UI shell** stays perfectly unified with the active Monaco editor theme.
+
+### 4. Google Fonts Integration and Typography Engine
+
+- **Google Fonts Loading Service (`GoogleFontsService`)**: Dynamically injects Google Web Fonts stylesheets (`https://fonts.googleapis.com/css2?...`) for chosen UI and Editor fonts.
+
+- **UI Font Application**: UI font properties are applied globally to the application container via CSS Custom Properties:
+
+```css
+:root {
+  --font-family-ui: 'Inter', sans-serif;
+  --font-size-ui: 14px;
+  --letter-spacing-ui: 0px;
+}
+```
+
+- **Monaco Editor Font Binding**: Editor typography settings map directly to Monaco Editor initialization parameters:
+
+```typescript
+{
+  fontFamily: userSettings.editorFont.family,
+  fontSize: userSettings.editorFont.size,
+  letterSpacing: parseFloat(userSettings.editorFont.letterSpacing)
+}
+```
+
+### 5. Interactive Settings Panel and Live Previews
+
+The Settings page (`/settings`) provides real-time controls with instant visual feedback:
+
+- **Layout Selector**: Visual radio toggle between `Side-by-Side` (left/right split) and `Top-Bottom` (stacked vertical split) layouts.
+
+- **Theme & Motion Selectors**: Dropdown for Monaco-derived themes (with `System Default` option) and `Reduced Motion` toggle.
+
+- **UI Font Control Block**: Dropdown selector for Google Fonts, font size slider (`12px` - `20px`), letter spacing control, and a **Live UI Preview Card** displaying dynamic headings, paragraph text, and action buttons formatted with current UI font settings.
+
+- **Editor Font Control Block**: Dropdown selector for Google Fonts monospaced fonts by default (e.g. `Fira Code`, `JetBrains Mono`, `Roboto Mono`, `Source Code Pro`), font size slider (`10px` - `24px`), letter spacing control, and a **Live Monaco Code Preview Widget** rendering a live code snippet with line numbers and syntax highlighting.
 
 ---
 

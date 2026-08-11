@@ -71,14 +71,16 @@ Detailed specifications are split across dedicated documents in `.specs/`:
 
 ### 3. State and History Management
 
-- **Local Persistence**: Save recent inputs, user preferences, and pin favorite tools locally in IndexedDB.
+- **Local Persistence & User Settings**: Save recent inputs, tool history, pinned favorites, and comprehensive user preferences locally in IndexedDB (`Dexie.js`) and `localStorage`. Settings persist text area layout mode (`side-by-side` vs `top-bottom`), reduced motion preferences, Monaco-derived UI themes, Google Fonts UI typography, and Google Fonts monospaced editor typography.
 
 - **Shareable Micro-URLs**: Compress tool inputs into URL hash payloads (using LZ-string compression) for instant, serverless sharing.
 
-### 4. Accessibility and Theme Customization
+### 4. Accessibility and User Settings Customization
 
 - **Universal Accessibility (a11y)**: Complete ARIA landmark roles (`tablist`, `tabpanel`, `toolbar`, `separator`), screen reader live announcements (`aria-live`), visible keyboard focus indicators, and full keyboard navigation.
 
-- **Theme & High Contrast Options**: Native Dark Mode, Light Mode, and WCAG AAA compliant High Contrast mode support with automatic OS scheme detection (`prefers-color-scheme`, `prefers-contrast`).
+- **Monaco-Derived UI Themes**: Inherits default light/dark theme from system preference (`prefers-color-scheme`) by default. Users can select any available Monaco theme (dynamically discovered via `monaco.editor.getEditors()[0]._themeService._knownThemes`), which extracts palette token colors and applies them across the entire application UI shell.
 
-- **Reduced Motion Support**: Respects system `prefers-reduced-motion: reduce` preference and provides an in-app toggle to disable all non-essential UI transitions and animations.
+- **Reduced Motion Controls**: Respects system `prefers-reduced-motion: reduce` preference with an in-app override toggle to disable UI transitions and animations.
+
+- **Google Fonts Typography Engine & Live Previews**: Configurable UI typography (font family, size, letter spacing) and monospaced Editor typography (font family, size, letter spacing) using Google Fonts, featuring live interactive preview widgets in the Settings panel.
