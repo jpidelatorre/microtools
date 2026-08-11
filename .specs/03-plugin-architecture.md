@@ -300,9 +300,35 @@ flowchart TD
     subgraph Heavy["Heavy Plugin (e.g. Image Transcoder / WASM)"]
         HMain["Main Thread: Plugin.execute()"] --> HWork["Plugin Worker Instance"]
         HWork --> HWASM["Load WASM & Process Off Main Thread"]
+        HWork -->|postMessage Progress/Pause/Cancel| HOpTracker["OperationTrackerService"]
         HWASM -->|postMessage Transferable| HRes["Plugin Receives Output"]
     end
 ```
+
+### Standardized Worker Progress and Job Control Interface
+
+Heavy plugins that utilize Web Workers post standardized progress updates and listen for control messages from `OperationTrackerService`:
+
+```typescript
+export interface WorkerProgressMessage {
+  type: 'PROGRESS' | 'PAUSED' | 'RESUMED' | 'CANCELLED' | 'COMPLETE' | 'ERROR';
+  progressPercent?: number;       // 0 to 100
+  elapsedTimeMs?: number;         // Time elapsed in ms
+  estimatedRemainingMs?: number;   // Estimated time remaining in ms
+  payload?: any;                  // Result buffer or data
+  error?: string;                 // Error message if type === 'ERROR'
+}
+
+export interface WorkerControlMessage {
+  type: 'PAUSE' | 'RESUME' | 'CANCEL';
+}
+```
+
+- **Progress Reporting**: The Web Worker periodically posts `{ type: 'PROGRESS', progressPercent: 45, elapsedTimeMs: 1200, estimatedRemainingMs: 1500 }`.
+- **Job Control Messages**:
+  - `PAUSE`: Web Worker pauses calculation loop or WASM processing steps and emits `{ type: 'PAUSED' }`.
+  - `RESUME`: Web Worker resumes computation loop and emits `{ type: 'RESUMED' }`.
+  - `CANCEL`: Web Worker terminates processing, cleans up allocated WASM memory buffers, and self-terminates (`self.close()`).
 
 ### Example: Heavy Image Transcoder Plugin with Encapsulated Web Worker
 

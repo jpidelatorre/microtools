@@ -283,6 +283,53 @@ The Settings page (`/settings`) provides real-time controls with instant visual 
 
 ---
 
+## Long-Running Operation Notifications and Progress Architecture
+
+Microtools implements a centralized background task management and accessible notification system (`OperationTrackerService` & `NotificationService`) for compute-intensive Web Worker and WebAssembly (WASM) operations (e.g., heavy image transcoding, SVGO optimization, PDF page rendering, large file conversions).
+
+### 1. Operation Tracking Data Model and State Machine
+
+Background jobs are assigned a unique task tracking token (`OperationProgress`) managed reactively via Angular 22 Signals:
+
+```typescript
+export type OperationStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
+
+export interface OperationProgress {
+  id: string;                      // Unique operation GUID
+  toolId: string;                  // Associated tool ID (e.g. 'media-image-studio')
+  toolTitle: string;               // Tool human-readable name
+  toolRoute: string;               // Navigation route with query params
+  taskName: string;                // Active task description (e.g. 'Transcoding AVIF to WebP')
+  status: OperationStatus;         // Current execution state
+  progressPercent: number;        // Completion percentage (0 to 100)
+  startTime: number;               // Timestamp when job started (ms)
+  elapsedTimeMs: number;          // Total elapsed time (ms)
+  estimatedRemainingMs: number;    // Estimated time remaining (ETA in ms)
+  resultData?: any;               // Task output data payload
+  error?: string;                 // Error message if status === 'failed'
+}
+```
+
+### 2. Interactive Job Controls and Context Restoration
+
+- **Pause & Resume Controls**: Users can pause background Web Worker tasks via `pause()` or resume them via `resume()`. When paused, the worker preserves its internal state without dropping compute progress.
+- **Cancel Control**: Users can invoke `cancel()` to terminate a running or paused Web Worker instance immediately, freeing memory and compute threads.
+- **Click-to-Resume Tool Context**: Clicking an in-app notification banner, header progress drawer, or floating notification toast triggers `OperationTrackerService.restoreToolState(operation)`. The router navigates to the associated `toolRoute`, restoring the user's input parameter state, active tab, and computation results.
+
+### 3. Accessible Notification System (`NotificationService`)
+
+Microtools provides a multi-sensory notification system adhering to WCAG 2.1 AA/AAA standards:
+
+- **Audio Chime (Web Audio API)**: Synthesizes a subtle, non-intrusive harmonic audio chime upon task completion or failure. Volume and sound effects can be muted or customized in app settings.
+- **Visual Status Badges**: Displays floating progress notifications, header job counters, and status badges with color-coded states (running = blue, paused = amber, completed = green, error = red).
+- **Subtle Screen Flash**: Triggers an accessible edge highlight ring glow around the active viewport container upon job completion.
+- **Reduced Motion Support**: When `@media (prefers-reduced-motion: reduce)` or the in-app reduced motion setting is active, the screen flash animation and smooth progress bar transitions are automatically disabled (`animation: none !important`, `transition: none !important`).
+- **Dynamic ARIA Live Announcements**:
+  - `aria-live="polite"` status region announces major progress milestones (25%, 50%, 75%, 100%) without interrupting active screen reader focus.
+  - `aria-live="assertive"` alert region immediately announces job completion, cancellation, and execution errors.
+
+---
+
 ## Nx Monorepo Architecture
 
 Microtools uses an **Nx Monorepo** structure to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.
@@ -306,6 +353,7 @@ microtools/
 │   ├── core/                        # Core Engine & Infrastructure Services
 │   │   ├── registry/                # ToolRegistryService (metadata registration & lookup)
 │   │   ├── storage/                 # IndexedDB / Dexie.js Persistence Service
+│   │   ├── notifications/           # OperationTrackerService & NotificationService (Progress, Chime, a11y)
 │   │   └── router/                  # URL Hash State Compressor (LZ-string)
 │   ├── ui/                          # Shared UI Component Library
 │   │   ├── monaco-editor/           # Monaco Editor & Diff wrappers

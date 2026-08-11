@@ -84,3 +84,11 @@ Detailed specifications are split across dedicated documents in `.specs/`:
 - **Reduced Motion Controls**: Respects system `prefers-reduced-motion: reduce` preference with an in-app override toggle to disable UI transitions and animations.
 
 - **Google Fonts Typography Engine & Live Previews**: Configurable UI typography (font family, size, letter spacing) and monospaced Editor typography (font family, size, letter spacing) using Google Fonts, featuring live interactive preview widgets in the Settings panel.
+
+### 5. Long-Running Operations and Notification System
+
+- **Background Job Tracking & Controls**: Real-time progress monitoring for compute-intensive Web Worker and WASM operations with percentage completed (0%–100%), elapsed time, estimated time remaining (ETA), and interactive **Pause**, **Resume**, and **Cancel** controls.
+
+- **Tool Context Restoration**: Clicking an in-app notification banner or toast instantly restores the corresponding tool's route, inputs, parameters, and task state.
+
+- **Accessible Notification System**: Audio chime feedback (via Web Audio API), visual progress badges, subtle screen flash edge highlight, reduced motion overrides, and dynamic `aria-live` status announcements.
