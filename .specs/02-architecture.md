@@ -378,6 +378,37 @@ export class MicrotoolsDatabase extends Dexie {
 
 ---
 
+## Advanced Features Architecture: Command Palette and Shareable Micro-URLs
+
+Microtools provides high-efficiency developer workflows via an IDE-grade Command Palette (`Cmd+K` / `Ctrl+K`) and 100% client-side shareable Micro-URLs.
+
+### 1. Command Palette Architecture (`CommandPaletteComponent` & `CommandPaletteService`)
+
+- **Keybinding & Global Listener**: `CommandPaletteService` binds `@HostListener('window:keydown')` to capture `Cmd+K` (macOS) and `Ctrl+K` (Windows/Linux) globally. `Escape` dismisses the overlay.
+- **Categorized Provider Indexing**: Organizes query results across 4 distinct provider categories:
+  1. **Tools**: Matches registered tools by name, description, and tags via `ToolRegistryService`.
+  2. **Favorites & Pinned**: Quick filter section returning starred (`toolFavorites`) and pinned (`toolPins`) tools.
+  3. **Recent History**: Last used tools with stored input snippets and execution timestamps.
+  4. **Quick Actions**: System commands (Toggle Dark/Light/High-Contrast Theme, Toggle Layout Mode, Toggle Reduced Motion, Clear Local History, Open Settings, Copy Share URL).
+- **Accessibility & Focus Management**: Implements `role="dialog"`, `aria-expanded`, auto-focused input field, arrow-key list navigation (`role="option"` with `aria-selected`), and trap focus within the overlay.
+
+### 2. Shareable Micro-URL Architecture (`UrlCompressorService`)
+
+- **Client-Side Compression Pipeline**: Compresses active tool input parameters into URL hash fragments using **LZ-string** (`LZString.compressToEncodedURIComponent`).
+- **URL Payload Schema**:
+
+```text
+https://microtools.dev/#/tools/{toolId}?state={LZStringCompressedBase64Payload}
+```
+
+- **Decompression & Auto-Hydration Lifecycle**:
+  1. Upon route navigation (`/tools/:toolId`), `UrlCompressorService` checks for the `?state=` query/hash parameter.
+  2. The compressed string is decompressed via `LZString.decompressFromEncodedURIComponent(state)`.
+  3. The decoded JSON object is validated against the tool's input schema and reactively sets the tool's input Signal Forms.
+- **Zero Server Overhead**: 100% serverless, private payload sharing without remote database reliance or data expiration.
+
+---
+
 ## Nx Monorepo Architecture
 
 Microtools uses an **Nx Monorepo** structure to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.

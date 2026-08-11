@@ -100,3 +100,9 @@ Detailed specifications are split across dedicated documents in `.specs/`:
 - **Multi-Attribute Search Indexing**: Fast client-side search across tool **name**, **description**, and **tags** (e.g. `json`, `jwt`, `color`, `wasm`, `mime`) in the Command Palette (`Cmd+K` / `Ctrl+K`) and catalog directory.
 
 - **Per-Tool Local Settings**: Each tool maintains custom parameters (e.g. default indent size, regex flags, image compression quality, default format) persisted independently per tool ID in IndexedDB (`Dexie.js`).
+
+### 7. Advanced Features: Command Palette and Shareable Micro-URLs
+
+- **Command Palette (`Cmd + K` / `Ctrl + K`)**: IDE-grade modal search overlay providing instant keyboard access across all **Tools** (name, description, tags), **Favorites & Pinned**, **Recent History**, and **Quick Actions** (theme toggling, layout switching, clearing history, settings).
+
+- **Shareable Micro-URLs**: Serverless input state sharing using **LZ-string** compression (`compressToEncodedURIComponent`). Compresses tool parameter state into URL hash anchors (`#?state=...`) for instant 1-click URL sharing and automatic client-side parameter hydration on page load with zero server latency or data tracking.
