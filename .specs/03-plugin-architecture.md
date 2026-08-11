@@ -46,7 +46,8 @@ export interface MicrotoolDefinition<TInput = Record<string, any>, TOutput = Rec
   category: ToolCategory;
   description: string;
   icon: string;
-  tags: string[];
+  tags: string[];                        // Search keywords for multi-attribute indexing (e.g. ['json', 'yaml', 'formatter'])
+  defaultSettings?: Record<string, any>; // Default per-tool settings persisted in IndexedDB
   inputs: MicrotoolInputParam[];
   outputs: MicrotoolOutputParam[];
 

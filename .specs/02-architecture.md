@@ -330,6 +330,54 @@ Microtools provides a multi-sensory notification system adhering to WCAG 2.1 AA/
 
 ---
 
+## Advanced Tool Management and Storage Architecture
+
+Microtools implements an advanced tool organization, multi-attribute search, and per-tool local settings system (`ToolFavoritesService`, `ToolRegistryService`, & `PerToolSettingsService`) backed by IndexedDB (`Dexie.js`).
+
+### 1. IndexedDB Database Schema (`libs/core/storage`)
+
+IndexedDB handles persistent local state for tool management:
+
+```typescript
+// Dexie.js Schema Definition
+export class MicrotoolsDatabase extends Dexie {
+  toolFavorites!: Table<{ toolId: string; favoritedAt: number }>;
+  toolPins!: Table<{ toolId: string; pinnedAt: number; order: number }>;
+  toolSettings!: Table<{ toolId: string; settings: Record<string, any>; updatedAt: number }>;
+
+  constructor() {
+    super('MicrotoolsDatabase');
+    this.version(1).stores({
+      toolFavorites: '&toolId, favoritedAt',
+      toolPins: '&toolId, order, pinnedAt',
+      toolSettings: '&toolId, updatedAt'
+    });
+  }
+}
+```
+
+### 2. Favorites and Pinned Tools Engine (`ToolFavoritesService`)
+
+- **Favorites Management**: Users can star/unstar any tool. Starred tools appear at the top of category pages, in the Command Palette (`Cmd+K`) "Favorites" section, and in home dashboard quick links.
+- **Pinned Tools Header Bar**: Users can pin/unpin high-frequency tools (e.g., JSON Formatter, Base64 Decoder, Color Lab). Pinned tools display as quick-access icon shortcuts directly in the main header navigation bar and mobile bottom navigation drawer.
+- **Reactivity via Signals**: `ToolFavoritesService` exposes `favoriteIds = signal<Set<string>>()` and `pinnedTools = signal<MicrotoolDefinition[]>()` updated instantly upon user interaction.
+
+### 3. Multi-Attribute Search Indexing Engine (`ToolRegistryService`)
+
+- **Indexed Metadata Attributes**: Every tool registers structured search attributes:
+  - `name`: Human-readable title (e.g., `"Text Transformer and Decoder Studio"`).
+  - `description`: Detailed feature description.
+  - `tags`: Array of search keywords (e.g., `['jwt', 'base64', 'url', 'hex', 'decode', 'token', 'saml']`).
+- **Search & Filter Algorithm**: Supports multi-term fuzzy matching against `name`, `description`, and `tags`. Typing "jwt" matches `text-transformer-studio` via tags even if "jwt" is not in the primary title. Results rank exact name matches first, tag matches second, and description matches third.
+
+### 4. Per-Tool Settings Engine (`PerToolSettingsService`)
+
+- **Independent Tool Preferences**: Tools can save custom default parameters (e.g., `indentSize: 4` for JSON Formatter, `gfm: true` for Markdown, `format: 'webp'` for Image Studio, `flags: 'gim'` for Regex).
+- **Automatic Context Load & Signal Forms Integration**: When navigating to a tool route, `PerToolSettingsService.getSettings(toolId)` reactively populates the tool's parameter Signal Form.
+- **Toolbar Controls**: Each tool toolbar features a "Save Defaults" button and "Reset to Global Defaults" action.
+
+---
+
 ## Nx Monorepo Architecture
 
 Microtools uses an **Nx Monorepo** structure to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.

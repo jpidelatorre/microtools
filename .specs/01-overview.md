@@ -92,3 +92,11 @@ Detailed specifications are split across dedicated documents in `.specs/`:
 - **Tool Context Restoration**: Clicking an in-app notification banner or toast instantly restores the corresponding tool's route, inputs, parameters, and task state.
 
 - **Accessible Notification System**: Audio chime feedback (via Web Audio API), visual progress badges, subtle screen flash edge highlight, reduced motion overrides, and dynamic `aria-live` status announcements.
+
+### 6. Advanced Tool Management
+
+- **Favorites & Pinned Tools**: Star tools to save them as favorites and pin high-frequency tools directly to the top app header bar and mobile navigation for 1-tap access.
+
+- **Multi-Attribute Search Indexing**: Fast client-side search across tool **name**, **description**, and **tags** (e.g. `json`, `jwt`, `color`, `wasm`, `mime`) in the Command Palette (`Cmd+K` / `Ctrl+K`) and catalog directory.
+
+- **Per-Tool Local Settings**: Each tool maintains custom parameters (e.g. default indent size, regex flags, image compression quality, default format) persisted independently per tool ID in IndexedDB (`Dexie.js`).
