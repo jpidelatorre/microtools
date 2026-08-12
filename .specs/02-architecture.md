@@ -409,6 +409,29 @@ https://microtools.dev/#/tools/{toolId}?state={LZStringCompressedBase64Payload}
 
 ---
 
+## Testing Strategy and Architecture (Vitest & Playwright)
+
+Microtools enforces a robust dual-testing framework leveraging **Vitest** for unit/integration testing and **Playwright** for end-to-end (E2E) cross-browser & mobile viewport testing.
+
+### 1. Unit & Component Testing with Vitest
+
+- **Nx Monorepo Integration**: Every library (`libs/core`, `libs/ui`, `libs/plugin-sdk`, `libs/tools/*`) contains a `vitest.config.ts` configured for instant in-memory test execution (`@analogjs/vitest-angular` / Vitest Angular plugin).
+- **Reactive Signals Testing**: Tests verify Signal Forms state transitions, `computed()` data pipelines, and reactive signal inputs without requiring Zone.js overhead.
+- **Web Worker Mocking**: Vitest worker bridge helpers (`@microtools/plugin-sdk/helpers`) mock background Web Worker `postMessage` event loops for deterministic, fast worker testing.
+- **Code Coverage**: Enforces minimum 85% statement coverage across core services using Vitest v8 coverage (`@vitest/coverage-v8`).
+
+### 2. End-to-End & Viewport Testing with Playwright (`apps/web-app-e2e`)
+
+- **Cross-Browser & Device Matrix**: Playwright test suite executes across Chromium, Firefox, WebKit, Mobile Chrome (Pixel 7), and Mobile Safari (iPhone 14).
+- **Mobile Viewport Test Scenarios (<768px)**:
+  - Validates layout mode switching between **Single Pane Mode** (tab bar navigation) and **Stacked (Up/Down) Mode** (vertical split view).
+  - Verifies touch target sizes (minimum `44px x 44px`) and bottom sheet drawer animations.
+- **PWA & Offline Testing**: Playwright simulates Service Worker offline network modes (`context.setOffline(true)`) verifying IndexedDB local storage and tool execution without network connectivity.
+- **Shareable Micro-URL & LZ-String Hydration**: Automated test specs navigate to encoded `#?state=...` URLs to verify payload decompression and parameter auto-hydration.
+- **Automated Accessibility Auditing**: Integrated `@axe-core/playwright` audits every tool page and modal overlay for WCAG 2.1 AA/AAA compliance, ARIA landmark roles, and contrast ratios.
+
+---
+
 ## Nx Monorepo Architecture
 
 Microtools uses an **Nx Monorepo** structure to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.
@@ -421,13 +444,14 @@ microtools/
 │   ├── 03-plugin-architecture.md    # Plugin SDK, ToolRegistry, and Web Worker spec
 │   └── 04-tool-catalog.md           # Built-in tools catalog spec
 ├── apps/
-│   └── web-app/                     # Main Angular 22 App (PWA, Shell, Command Palette, Router)
-│       ├── src/
-│       │   ├── app/
-│       │   │   ├── components/      # Header, Mobile Navigation, Command Palette Modal
-│       │   │   ├── pages/           # Tool Detail Page, Category List, Settings
-│       │   │   └── app.routes.ts
-│       │   └── assets/              # Monaco worker scripts, PWA icons, manifest
+│   ├── web-app/                     # Main Angular 22 App (PWA, Shell, Command Palette, Router)
+│   │   ├── src/
+│   │   │   ├── app/
+│   │   │   │   ├── components/      # Header, Mobile Navigation, Command Palette Modal
+│   │   │   │   ├── pages/           # Tool Detail Page, Category List, Settings
+│   │   │   │   └── app.routes.ts
+│   │   │   └── assets/              # Monaco worker scripts, PWA icons, manifest
+│   └── web-app-e2e/                 # Playwright E2E Cross-Browser Test Suite (Desktop & Mobile)
 ├── libs/
 │   ├── core/                        # Core Engine & Infrastructure Services
 │   │   ├── registry/                # ToolRegistryService (metadata registration & lookup)

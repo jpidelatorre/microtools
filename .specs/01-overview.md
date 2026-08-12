@@ -34,6 +34,10 @@
 
 - **Assembly / Heavy Ops**: WebAssembly (WASM) & Web Workers for compute-intensive tasks (image transcoding, FFmpeg audio/video processing), managed internally by individual plugins.
 
+- **Unit Testing**: [Vitest](https://vitest.dev) for high-performance Angular Signals unit testing, mock Web Workers, and v8 code coverage across Nx libraries.
+
+- **E2E Testing**: [Playwright](https://playwright.dev) for cross-browser end-to-end testing (Chromium, Firefox, WebKit, Mobile Chrome, Mobile Safari), PWA offline state validation, and `@axe-core/playwright` accessibility audits.
+
 ---
 
 ## Documentation Index
