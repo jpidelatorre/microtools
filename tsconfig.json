@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@microtools/plugin-sdk": ["libs/plugin-sdk/src/index.ts"],
+      "@microtools/core": ["libs/core/src/index.ts"],
+      "@microtools/ui": ["libs/ui/src/index.ts"],
+      "@microtools/tools/text": ["libs/tools/text/src/index.ts"]
+    }
+  },
+  "include": [
+    "apps/**/*",
+    "libs/**/*"
+  ]
+}
