@@ -1,0 +1,36 @@
+<header class="app-header" role="banner">
+  <div class="header-content">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">⚡</span>
+      <h1 class="brand-title">{{ title() }}</h1>
+    </div>
+    <span class="badge" aria-label="Build Mode">MVP Phase 1</span>
+  </div>
+</header>
+
+<main class="app-main" role="main">
+  <section class="tools-directory" aria-labelledby="tools-heading">
+    <h2 id="tools-heading" class="section-title">Discovered Microtools</h2>
+    <div class="tools-grid">
+      @for (tool of tools(); track tool.id) {
+        <article class="tool-card" [attr.data-testid]="'tool-' + tool.id">
+          <div class="tool-card-header">
+            <span class="tool-icon" aria-hidden="true">{{ tool.icon === 'bolt' ? '⚡' : '🛠️' }}</span>
+            <span class="tool-category">{{ tool.category }}</span>
+          </div>
+          <h3 class="tool-name">{{ tool.name }}</h3>
+          <p class="tool-description">{{ tool.description }}</p>
+          <div class="tool-tags" aria-label="Tool tags">
+            @for (tag of tool.tags; track tag) {
+              <span class="tag">#{{ tag }}</span>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="empty-state">No microtools registered.</p>
+      }
+    </div>
+  </section>
+
+  <router-outlet />
+</main>
