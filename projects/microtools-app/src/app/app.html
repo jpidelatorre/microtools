@@ -4,7 +4,29 @@
       <span class="brand-icon" aria-hidden="true">⚡</span>
       <h1 class="brand-title">{{ title() }}</h1>
     </div>
-    <span class="badge" aria-label="Build Mode">MVP Phase 1</span>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="header-action-btn"
+        (click)="shareToolState()"
+        [attr.aria-label]="shareCopied() ? 'Share URL copied to clipboard' : 'Share current tool state via micro-URL'"
+        [title]="shareCopied() ? 'Copied!' : 'Share via Micro-URL'"
+      >
+        <span>{{ shareCopied() ? '✅ Copied!' : '🔗 Share' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="header-action-btn settings-btn"
+        (click)="openSettings()"
+        aria-label="Open Workspace Settings"
+        title="Settings"
+      >
+        <span aria-hidden="true">⚙️</span>
+      </button>
+
+      <span class="badge" aria-label="Build Mode">MVP Phase 1</span>
+    </div>
   </div>
 </header>
 
@@ -87,6 +109,9 @@
       }
     </div>
   </section>
+
+  <!-- Settings Modal Component -->
+  <microtools-settings [(isOpen)]="isSettingsOpen" />
 
   <router-outlet />
 </main>

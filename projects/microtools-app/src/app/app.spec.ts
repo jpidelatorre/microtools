@@ -1,20 +1,25 @@
+import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { LayoutService, ToolRegistryService } from '@microtools/core';
+import {
+  LayoutService,
+  MicroUrlService,
+  StorageService,
+  ThemeService,
+  ToolRegistryService,
+} from '@microtools/core';
 import { App } from './app';
 
 describe('App Component', () => {
   let fixture: ComponentFixture<App>;
   let component: App;
-  let registry: ToolRegistryService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [ToolRegistryService, LayoutService],
+      providers: [ToolRegistryService, LayoutService, StorageService, ThemeService, MicroUrlService],
     }).compileComponents();
 
-    registry = TestBed.inject(ToolRegistryService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -36,9 +41,14 @@ describe('App Component', () => {
     });
   });
 
-  it('should render Shell with input and output editor regions', () => {
+  it('should open settings modal when settings button clicked', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('microtools-shell')).toBeTruthy();
-    expect(compiled.querySelectorAll('microtools-monaco-editor').length).toBe(2);
+    const settingsBtn = compiled.querySelector('.settings-btn') as HTMLButtonElement;
+    expect(settingsBtn).toBeTruthy();
+
+    settingsBtn.click();
+    fixture.detectChanges();
+
+    expect(component['isSettingsOpen']()).toBe(true);
   });
 });

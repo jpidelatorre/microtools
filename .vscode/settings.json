@@ -2,7 +2,13 @@
   "project-actions.activeFileActions": [
     {
       "command": "npm run start",
-      "text": "$(play) Start"
+      "text": "$(play)",
+      "tooltip": "Run server"
+    },
+    {
+      "command": "npm run test",
+      "text": "$(beaker)",
+      "tooltip": "Run tests"
     }
   ]
 }

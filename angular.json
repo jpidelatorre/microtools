@@ -24,7 +24,8 @@
                 "input": "projects/microtools-app/public"
               }
             ],
-            "styles": ["projects/microtools-app/src/styles.css"]
+            "styles": ["projects/microtools-app/src/styles.css"],
+            "allowedCommonJsDependencies": ["lz-string"]
           },
           "configurations": {
             "production": {
