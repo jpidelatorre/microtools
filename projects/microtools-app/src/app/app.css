@@ -152,9 +152,30 @@
   border-radius: 0.375rem;
 }
 
+/* Syntax Error Banner */
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.5rem;
+  color: #fca5a5;
+  font-size: 0.85rem;
+}
+
+.error-icon {
+  font-size: 1.1rem;
+}
+
+.error-content {
+  flex: 1;
+}
+
 .shell-wrapper {
-  min-height: 400px;
-  height: 450px;
+  min-height: 420px;
+  height: 480px;
 }
 
 .pane-fill {
@@ -165,8 +186,44 @@
   flex-direction: column;
 }
 
+/* Options Drawer Controls */
 .options-drawer {
-  padding: 0.5rem;
+  padding: 0.4rem 0.2rem;
+}
+
+.studio-options-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.option-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.studio-select {
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.375rem;
+  font-size: 0.8rem;
+  outline: none;
+  cursor: pointer;
+}
+
+.studio-select:hover,
+.studio-select:focus {
+  border-color: #38bdf8;
+}
+
+.options-hint {
   color: #94a3b8;
   font-size: 0.8rem;
 }

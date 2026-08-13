@@ -1,0 +1,61 @@
+<div class="tree-view-root" role="tree" aria-label="Structural Data Tree">
+  @if (treeNodes().length === 0) {
+    <p class="tree-empty">No structured data to display.</p>
+  } @else {
+    <ul class="tree-list">
+      @for (node of treeNodes(); track node.key) {
+        <ng-container
+          *ngTemplateOutlet="nodeTemplate; context: { $implicit: node, path: node.key }"
+        />
+      }
+    </ul>
+  }
+</div>
+
+<!-- Recursive Node Template -->
+<ng-template #nodeTemplate let-node let-path="path">
+  <li class="tree-node" role="treeitem" [attr.aria-expanded]="node.isExpandable ? !isCollapsed(path) : null">
+    <div class="node-row">
+      @if (node.isExpandable) {
+        <button
+          type="button"
+          class="node-toggle-btn"
+          (click)="toggleCollapse(path)"
+          [attr.aria-label]="isCollapsed(path) ? 'Expand ' + node.key : 'Collapse ' + node.key"
+        >
+          <span class="toggle-icon" [class.rotated]="!isCollapsed(path)">▶</span>
+        </button>
+      } @else {
+        <span class="node-spacer" aria-hidden="true"></span>
+      }
+
+      <span class="node-key">{{ node.key }}:</span>
+
+      @if (!node.isExpandable) {
+        <span class="node-value" [attr.data-type]="node.type">
+          @if (node.type === 'string') {
+            "{{ node.value }}"
+          } @else if (node.type === 'null') {
+            null
+          } @else {
+            {{ node.value }}
+          }
+        </span>
+      } @else {
+        <span class="node-badge" [attr.data-type]="node.type">
+          {{ node.type === 'array' ? '[' + (node.children?.length ?? 0) + ' items]' : '{...}' }}
+        </span>
+      }
+    </div>
+
+    @if (node.isExpandable && node.children) {
+      <ul class="node-children" [class.collapsed]="isCollapsed(path)" [hidden]="isCollapsed(path)">
+        @for (child of node.children; track child.key) {
+          <ng-container
+            *ngTemplateOutlet="nodeTemplate; context: { $implicit: child, path: path + '.' + child.key }"
+          />
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

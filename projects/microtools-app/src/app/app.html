@@ -36,7 +36,7 @@
     <section class="active-tool-workspace" aria-labelledby="active-tool-title">
       <div class="tool-meta-header">
         <div class="tool-meta-info">
-          <span class="tool-meta-icon" aria-hidden="true">{{ tool.icon === 'bolt' ? '⚡' : '🛠️' }}</span>
+          <span class="tool-meta-icon" aria-hidden="true">{{ tool.icon === 'file-code' ? '📄' : '⚡' }}</span>
           <div>
             <h2 id="active-tool-title" class="active-tool-name">{{ tool.name }}</h2>
             <p class="active-tool-desc">{{ tool.description }}</p>
@@ -47,6 +47,16 @@
         </div>
       </div>
 
+      <!-- Syntax Error Diagnostics Banner -->
+      @if (hasError()) {
+        <div class="error-banner" role="alert" aria-live="assertive">
+          <span class="error-icon" aria-hidden="true">⚠️</span>
+          <div class="error-content">
+            <strong>Syntax Error:</strong> {{ errorMessage() }}
+          </div>
+        </div>
+      }
+
       <!-- Responsive Shell Component -->
       <div class="shell-wrapper">
         <microtools-shell>
@@ -54,23 +64,95 @@
           <div slot="input" class="pane-fill">
             <microtools-monaco-editor
               [(value)]="inputText"
-              language="plaintext"
-              placeholder="Enter input to transform..."
+              [language]="sourceFormat()"
+              placeholder="Paste or type data here..."
             />
           </div>
 
           <!-- Options Slot -->
           <div slot="options" class="options-drawer">
-            <span class="options-hint">Live transformation active</span>
+            @if (tool.id === 'text-data-studio') {
+              <div class="studio-options-grid">
+                <label class="option-control">
+                  <span>Source Format</span>
+                  <select
+                    class="studio-select"
+                    [value]="sourceFormat()"
+                    (change)="sourceFormat.set($any($event.target).value)"
+                    aria-label="Source Format"
+                  >
+                    <option value="json">JSON</option>
+                    <option value="yaml">YAML</option>
+                    <option value="toml">TOML</option>
+                    <option value="csv">CSV</option>
+                    <option value="xml">XML</option>
+                  </select>
+                </label>
+
+                <label class="option-control">
+                  <span>Operation</span>
+                  <select
+                    class="studio-select"
+                    [value]="operation()"
+                    (change)="operation.set($any($event.target).value)"
+                    aria-label="Data Operation"
+                  >
+                    <option value="format">Beautify / Format</option>
+                    <option value="minify">Minify / Compact</option>
+                    <option value="convert">Convert Format</option>
+                    <option value="tree">Tree View</option>
+                  </select>
+                </label>
+
+                @if (operation() === 'convert') {
+                  <label class="option-control">
+                    <span>Target Format</span>
+                    <select
+                      class="studio-select"
+                      [value]="targetFormat()"
+                      (change)="targetFormat.set($any($event.target).value)"
+                      aria-label="Target Format"
+                    >
+                      <option value="json">JSON</option>
+                      <option value="yaml">YAML</option>
+                      <option value="toml">TOML</option>
+                      <option value="csv">CSV</option>
+                      <option value="xml">XML</option>
+                    </select>
+                  </label>
+                }
+
+                @if (operation() === 'format' || operation() === 'convert') {
+                  <label class="option-control">
+                    <span>Indent Spaces</span>
+                    <select
+                      class="studio-select"
+                      [value]="indentSize()"
+                      (change)="indentSize.set(+$any($event.target).value)"
+                      aria-label="Indent Spaces"
+                    >
+                      <option [value]="2">2 Spaces</option>
+                      <option [value]="4">4 Spaces</option>
+                    </select>
+                  </label>
+                }
+              </div>
+            } @else {
+              <span class="options-hint">Live transformation active</span>
+            }
           </div>
 
           <!-- Output Slot -->
           <div slot="output" class="pane-fill">
-            <microtools-monaco-editor
-              [value]="outputText()"
-              language="json"
-              [readOnly]="true"
-            />
+            @if (operation() === 'tree') {
+              <microtools-tree-view [data]="parsedData()" />
+            } @else {
+              <microtools-monaco-editor
+                [value]="outputText()"
+                [language]="outputLanguage()"
+                [readOnly]="true"
+              />
+            }
           </div>
         </microtools-shell>
       </div>
@@ -93,7 +175,7 @@
           [attr.aria-pressed]="activeTool()?.id === tool.id"
         >
           <div class="tool-card-header">
-            <span class="tool-icon" aria-hidden="true">{{ tool.icon === 'bolt' ? '⚡' : '🛠️' }}</span>
+            <span class="tool-icon" aria-hidden="true">{{ tool.icon === 'file-code' ? '📄' : '⚡' }}</span>
             <span class="tool-category">{{ tool.category }}</span>
           </div>
           <h3 class="tool-name">{{ tool.name }}</h3>

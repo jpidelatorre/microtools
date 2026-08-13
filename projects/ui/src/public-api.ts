@@ -7,3 +7,4 @@ export * from './lib/monaco/monaco-config';
 export * from './lib/monaco/monaco-editor.component';
 export * from './lib/monaco/monaco-diff.component';
 export * from './lib/settings/settings';
+export * from './lib/tree-view/tree-view';

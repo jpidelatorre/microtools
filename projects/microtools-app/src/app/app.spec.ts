@@ -25,30 +25,49 @@ describe('App Component', () => {
     fixture.detectChanges();
   });
 
-  it('should create the app and automatically select default tracer tool', () => {
+  it('should create the app and automatically select Data Format Studio by default', () => {
     expect(component).toBeTruthy();
-    expect(component['activeTool']()?.id).toBe('tracer-text-tool');
+    expect(component['activeTool']()?.id).toBe('text-data-studio');
   });
 
-  it('should calculate transformed output reactively', () => {
-    component['inputText'].set('testing input');
+  it('should format JSON input and produce valid beautified output', () => {
+    component['inputText'].set('{"app":"microtools","version":1}');
+    component['sourceFormat'].set('json');
+    component['operation'].set('format');
     fixture.detectChanges();
 
-    const output = JSON.parse(component['outputText']());
-    expect(output).toEqual({
-      uppercase: 'TESTING INPUT',
-      length: 13,
-    });
+    expect(component['hasError']()).toBe(false);
+    expect(component['outputText']()).toContain('  "app": "microtools"');
   });
 
-  it('should open settings modal when settings button clicked', () => {
+  it('should convert JSON to YAML reactively', () => {
+    component['inputText'].set('{"app":"microtools"}');
+    component['sourceFormat'].set('json');
+    component['targetFormat'].set('yaml');
+    component['operation'].set('convert');
+    fixture.detectChanges();
+
+    expect(component['hasError']()).toBe(false);
+    expect(component['outputText']()).toContain('app: microtools');
+  });
+
+  it('should display error banner on invalid input syntax', () => {
+    component['inputText'].set('{not valid json}');
+    component['sourceFormat'].set('json');
+    component['operation'].set('format');
+    fixture.detectChanges();
+
+    expect(component['hasError']()).toBe(true);
+    expect(component['errorMessage']()).toBeTruthy();
+  });
+
+  it('should render TreeView when operation is tree', () => {
+    component['inputText'].set('{"app":"microtools"}');
+    component['sourceFormat'].set('json');
+    component['operation'].set('tree');
+    fixture.detectChanges();
+
     const compiled = fixture.nativeElement as HTMLElement;
-    const settingsBtn = compiled.querySelector('.settings-btn') as HTMLButtonElement;
-    expect(settingsBtn).toBeTruthy();
-
-    settingsBtn.click();
-    fixture.detectChanges();
-
-    expect(component['isSettingsOpen']()).toBe(true);
+    expect(compiled.querySelector('microtools-tree-view')).toBeTruthy();
   });
 });
