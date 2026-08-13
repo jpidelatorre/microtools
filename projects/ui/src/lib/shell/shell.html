@@ -1,0 +1,121 @@
+<div class="shell-container" [attr.data-layout]="effectiveLayout()">
+  @if (isMobile()) {
+    <!-- Mobile Controls Bar: Tab Navigation & Mode Switcher -->
+    <div class="mobile-controls-bar">
+      @if (effectiveLayout() === 'single') {
+        <nav class="tab-bar" role="tablist" aria-label="Tool views">
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.active]="activeTab() === 'input'"
+            [attr.aria-selected]="activeTab() === 'input'"
+            data-tab="input"
+            (click)="setTab('input')"
+          >
+            Input
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.active]="activeTab() === 'options'"
+            [attr.aria-selected]="activeTab() === 'options'"
+            data-tab="options"
+            (click)="setTab('options')"
+          >
+            Options
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab-btn"
+            [class.active]="activeTab() === 'output'"
+            [attr.aria-selected]="activeTab() === 'output'"
+            data-tab="output"
+            (click)="setTab('output')"
+          >
+            Output
+          </button>
+        </nav>
+      }
+
+      <button
+        type="button"
+        class="mode-switch-btn"
+        (click)="toggleMobileMode()"
+        [attr.aria-label]="
+          effectiveLayout() === 'single' ? 'Switch to Stacked View' : 'Switch to Single Pane View'
+        "
+      >
+        <span aria-hidden="true">{{ effectiveLayout() === 'single' ? '⬍ Stacked' : '⧉ Single' }}</span>
+      </button>
+    </div>
+  }
+
+  <!-- Unified Shell Layout -->
+  <div
+    class="shell-content"
+    [class.layout-single]="effectiveLayout() === 'single'"
+    [class.layout-stacked]="effectiveLayout() === 'stacked'"
+    [class.layout-side-by-side]="effectiveLayout() === 'side-by-side'"
+  >
+    <!-- Input Pane -->
+    <section
+      class="pane pane-input"
+      [class.active]="effectiveLayout() !== 'single' || activeTab() === 'input'"
+      [style.width.%]="effectiveLayout() === 'side-by-side' ? splitPercent() : null"
+      role="region"
+      aria-label="Input Panel"
+    >
+      <div class="pane-header">Input</div>
+      <div class="pane-body">
+        <ng-content select="[slot=input]" />
+      </div>
+    </section>
+
+    <!-- Options Pane -->
+    <section
+      class="pane pane-options"
+      [class.active]="effectiveLayout() !== 'single' || activeTab() === 'options'"
+      role="region"
+      aria-label="Options Panel"
+    >
+      <div class="pane-header">Options</div>
+      <div class="pane-body">
+        <ng-content select="[slot=options]" />
+      </div>
+    </section>
+
+    <!-- Splitter Handle (Desktop Side-by-Side) -->
+    @if (effectiveLayout() === 'side-by-side') {
+      <div
+        class="splitter"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        [attr.aria-valuenow]="splitPercent()"
+        aria-valuemin="20"
+        aria-valuemax="80"
+        aria-label="Resize panels"
+        (keydown)="onSplitterKeydown($event)"
+      >
+        <div class="splitter-handle" aria-hidden="true"></div>
+      </div>
+    }
+
+    <!-- Output Pane -->
+    <section
+      class="pane pane-output"
+      [class.active]="effectiveLayout() !== 'single' || activeTab() === 'output'"
+      [style.width.%]="effectiveLayout() === 'side-by-side' ? 100 - splitPercent() : null"
+      role="region"
+      aria-label="Output Panel"
+    >
+      <div class="pane-header">Output</div>
+      <div class="pane-body">
+        <ng-content select="[slot=output]" />
+      </div>
+    </section>
+  </div>
+</div>

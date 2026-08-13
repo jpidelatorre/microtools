@@ -61,8 +61,82 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
 }
 
+/* Active Tool Workspace */
+.active-tool-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.tool-meta-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.tool-meta-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tool-meta-icon {
+  font-size: 1.75rem;
+}
+
+.active-tool-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0;
+}
+
+.active-tool-desc {
+  font-size: 0.875rem;
+  color: #94a3b8;
+  margin: 0.2rem 0 0 0;
+}
+
+.tool-category-badge {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.15);
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.375rem;
+}
+
+.shell-wrapper {
+  min-height: 400px;
+  height: 450px;
+}
+
+.pane-fill {
+  width: 100%;
+  height: 100%;
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+}
+
+.options-drawer {
+  padding: 0.5rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+/* Tools Directory */
 .section-title {
   font-size: 1.125rem;
   font-weight: 600;
@@ -87,13 +161,21 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0.75rem;
   padding: 1.25rem;
+  cursor: pointer;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
 }
 
-.tool-card:hover {
+.tool-card:hover,
+.tool-card:focus-visible {
   transform: translateY(-2px);
   border-color: rgba(56, 189, 248, 0.4);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+.tool-card.selected {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
 }
 
 .tool-card-header {

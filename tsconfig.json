@@ -12,10 +12,10 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "paths": {
-      "@microtools/plugin-sdk": ["./dist/plugin-sdk", "./projects/plugin-sdk/src/public-api.ts"],
-      "@microtools/core": ["./dist/core", "./projects/core/src/public-api.ts"],
-      "@microtools/ui": ["./dist/ui", "./projects/ui/src/public-api.ts"],
-      "@microtools/tools": ["./dist/tools", "./projects/tools/src/public-api.ts"]
+      "@microtools/plugin-sdk": ["./projects/plugin-sdk/src/public-api.ts", "./dist/plugin-sdk"],
+      "@microtools/core": ["./projects/core/src/public-api.ts", "./dist/core"],
+      "@microtools/ui": ["./projects/ui/src/public-api.ts", "./dist/ui"],
+      "@microtools/tools": ["./projects/tools/src/public-api.ts", "./dist/tools"]
     },
     "target": "ES2022",
     "module": "preserve"

@@ -9,11 +9,67 @@
 </header>
 
 <main class="app-main" role="main">
+  @if (activeTool(); as tool) {
+    <!-- Active Tool Workspace -->
+    <section class="active-tool-workspace" aria-labelledby="active-tool-title">
+      <div class="tool-meta-header">
+        <div class="tool-meta-info">
+          <span class="tool-meta-icon" aria-hidden="true">{{ tool.icon === 'bolt' ? '⚡' : '🛠️' }}</span>
+          <div>
+            <h2 id="active-tool-title" class="active-tool-name">{{ tool.name }}</h2>
+            <p class="active-tool-desc">{{ tool.description }}</p>
+          </div>
+        </div>
+        <div class="tool-meta-badges">
+          <span class="tool-category-badge">{{ tool.category }}</span>
+        </div>
+      </div>
+
+      <!-- Responsive Shell Component -->
+      <div class="shell-wrapper">
+        <microtools-shell>
+          <!-- Input Slot -->
+          <div slot="input" class="pane-fill">
+            <microtools-monaco-editor
+              [(value)]="inputText"
+              language="plaintext"
+              placeholder="Enter input to transform..."
+            />
+          </div>
+
+          <!-- Options Slot -->
+          <div slot="options" class="options-drawer">
+            <span class="options-hint">Live transformation active</span>
+          </div>
+
+          <!-- Output Slot -->
+          <div slot="output" class="pane-fill">
+            <microtools-monaco-editor
+              [value]="outputText()"
+              language="json"
+              [readOnly]="true"
+            />
+          </div>
+        </microtools-shell>
+      </div>
+    </section>
+  }
+
+  <!-- Tool Catalog Directory -->
   <section class="tools-directory" aria-labelledby="tools-heading">
     <h2 id="tools-heading" class="section-title">Discovered Microtools</h2>
     <div class="tools-grid">
       @for (tool of tools(); track tool.id) {
-        <article class="tool-card" [attr.data-testid]="'tool-' + tool.id">
+        <article
+          class="tool-card"
+          [class.selected]="activeTool()?.id === tool.id"
+          [attr.data-testid]="'tool-' + tool.id"
+          (click)="selectTool(tool.id)"
+          tabindex="0"
+          role="button"
+          (keydown.enter)="selectTool(tool.id)"
+          [attr.aria-pressed]="activeTool()?.id === tool.id"
+        >
           <div class="tool-card-header">
             <span class="tool-icon" aria-hidden="true">{{ tool.icon === 'bolt' ? '⚡' : '🛠️' }}</span>
             <span class="tool-category">{{ tool.category }}</span>

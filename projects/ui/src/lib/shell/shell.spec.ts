@@ -1,0 +1,92 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { LayoutService } from '@microtools/core';
+import { Shell } from './shell';
+
+@Component({
+  imports: [Shell],
+  template: `
+    <microtools-shell>
+      <div slot="input" data-testid="input-pane">Input Content</div>
+      <div slot="options" data-testid="options-pane">Options Content</div>
+      <div slot="output" data-testid="output-pane">Output Content</div>
+    </microtools-shell>
+  `,
+})
+class TestHostComponent {}
+
+describe('Shell Component', () => {
+  let fixture: ComponentFixture<TestHostComponent>;
+  let layoutService: LayoutService;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TestHostComponent],
+      providers: [LayoutService],
+    }).compileComponents();
+
+    layoutService = TestBed.inject(LayoutService);
+    fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+  });
+
+  it('should render tab bar and only active tab in single pane mode', () => {
+    layoutService.setIsMobile(true);
+    layoutService.setMobileMode('single');
+    layoutService.setActiveTab('input');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[role="tablist"]')).toBeTruthy();
+
+    const inputSection = compiled.querySelector('.pane-input');
+    const outputSection = compiled.querySelector('.pane-output');
+
+    expect(inputSection?.classList.contains('active')).toBe(true);
+    expect(outputSection?.classList.contains('active')).toBe(false);
+  });
+
+  it('should switch tabs when clicking tab buttons', () => {
+    layoutService.setIsMobile(true);
+    layoutService.setMobileMode('single');
+    layoutService.setActiveTab('input');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const outputTabBtn = compiled.querySelector('[data-tab="output"]') as HTMLButtonElement;
+    expect(outputTabBtn).toBeTruthy();
+
+    outputTabBtn.click();
+    fixture.detectChanges();
+
+    expect(layoutService.activeTab()).toBe('output');
+  });
+
+  it('should render both input and output simultaneously in stacked mode', () => {
+    layoutService.setIsMobile(true);
+    layoutService.setMobileMode('stacked');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const stackedContainer = compiled.querySelector('.layout-stacked');
+    expect(stackedContainer).toBeTruthy();
+
+    const inputPane = compiled.querySelector('[data-testid="input-pane"]');
+    const outputPane = compiled.querySelector('[data-testid="output-pane"]');
+    expect(inputPane).toBeTruthy();
+    expect(outputPane).toBeTruthy();
+  });
+
+  it('should render side-by-side layout with draggable splitter on desktop', () => {
+    layoutService.setIsMobile(false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sideBySideContainer = compiled.querySelector('.layout-side-by-side');
+    const splitter = compiled.querySelector('[role="separator"]');
+
+    expect(sideBySideContainer).toBeTruthy();
+    expect(splitter).toBeTruthy();
+  });
+});

@@ -6,7 +6,11 @@
     "outDir": "../../out-tsc/lib",
     "declaration": true,
     "declarationMap": true,
-    "types": []
+    "types": [],
+    "paths": {
+      "@microtools/plugin-sdk": ["../../dist/plugin-sdk"],
+      "@microtools/core": ["../../dist/core"]
+    }
   },
   "include": ["src/**/*.ts"],
   "exclude": ["**/*.spec.ts"]

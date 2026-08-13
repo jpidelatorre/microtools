@@ -2,4 +2,7 @@
  * Public API Surface of ui
  */
 
-export const UI_VERSION = '0.0.1';
+export * from './lib/shell/shell';
+export * from './lib/monaco/monaco-config';
+export * from './lib/monaco/monaco-editor.component';
+export * from './lib/monaco/monaco-diff.component';

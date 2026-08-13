@@ -1,0 +1,8 @@
+{
+  "project-actions.activeFileActions": [
+    {
+      "command": "npm run start",
+      "text": "$(play) Start"
+    }
+  ]
+}
