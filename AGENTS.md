@@ -14,3 +14,14 @@
   - Always use Mermaid diagrams (` ```mermaid `) for diagrams, workflows, and system architectures instead of plain text/ASCII art diagrams.
 - **Headings**:
   - Avoid emojis in headings. Keep all headings text-only.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context repo documentation layout. See `docs/agents/domain.md`.
+
