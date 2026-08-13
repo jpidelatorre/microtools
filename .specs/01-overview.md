@@ -1,6 +1,6 @@
 # Microtools Platform Specification
 
-**Microtools** is a mobile-first, privacy-focused, offline-capable PWA micro-utility suite and developer framework. Built with Angular 22, Signals, Monaco Editor, and an Nx monorepo architecture, Microtools provides developer utilities (text manipulation, web development, and media/file processing) with zero server latency and total local privacy.
+**Microtools** is a mobile-first, privacy-focused, offline-capable PWA micro-utility suite and developer framework. Built with Angular 22, Signals, Monaco Editor, and an Angular Workspace architecture, Microtools provides developer utilities (text manipulation, web development, and media/file processing) with zero server latency and total local privacy.
 
 ---
 
@@ -26,7 +26,9 @@
 
 - **Code Editor**: [Monaco Editor](https://microsoft.github.io/monaco-editor/) with web worker language services
 
-- **Monorepo**: [Nx Monorepo](https://nx.dev) for modular library architecture
+- **Workspace Structure**: [Angular Workspace](https://angular.dev/tools/cli) for multi-project/library modular architecture (`angular.json`)
+
+- **Code Generation / Tooling**: [Angular CLI MCP Server](https://angular.dev) (`.antigravity/mcp.json` running `npx -y @angular/cli mcp`) for AI-driven Angular code generation
 
 - **Offline / PWA**: [Angular Service Worker](https://angular.dev/guides/service-worker) + [Dexie.js / IndexedDB](https://dexie.org)
 
@@ -34,7 +36,7 @@
 
 - **Assembly / Heavy Ops**: WebAssembly (WASM) & Web Workers for compute-intensive tasks (image transcoding, FFmpeg audio/video processing), managed internally by individual plugins.
 
-- **Unit Testing**: [Vitest](https://vitest.dev) for high-performance Angular Signals unit testing, mock Web Workers, and v8 code coverage across Nx libraries.
+- **Unit Testing**: [Vitest](https://vitest.dev) for high-performance Angular Signals unit testing, mock Web Workers, and v8 code coverage across Angular Workspace libraries.
 
 - **E2E Testing**: [Playwright](https://playwright.dev) for cross-browser end-to-end testing (Chromium, Firefox, WebKit, Mobile Chrome, Mobile Safari), PWA offline state validation, and `@axe-core/playwright` accessibility audits.
 
@@ -45,7 +47,7 @@
 Detailed specifications are split across dedicated documents in `.specs/`:
 
 - **[Architecture & Mobile-First UX Spec](./02-architecture.md)**
-  - Mobile-First design system, responsive pane layouts, Monaco Editor integration strategy, accessibility standards (ARIA, themes, reduced motion), and Nx monorepo structure.
+  - Mobile-First design system, responsive pane layouts, Monaco Editor integration strategy, accessibility standards (ARIA, themes, reduced motion), and Angular Workspace structure.
 
 - **[Plugin Architecture & Registry Spec](./03-plugin-architecture.md)**
   - Developer plugin definition, metadata registration with `ToolRegistryService`, and self-contained Web Worker/WASM integration patterns.

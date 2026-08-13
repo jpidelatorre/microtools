@@ -415,7 +415,7 @@ Microtools enforces a robust dual-testing framework leveraging **Vitest** for un
 
 ### 1. Unit & Component Testing with Vitest
 
-- **Nx Monorepo Integration**: Every library (`libs/core`, `libs/ui`, `libs/plugin-sdk`, `libs/tools/*`) contains a `vitest.config.ts` configured for instant in-memory test execution (`@analogjs/vitest-angular` / Vitest Angular plugin).
+- **Angular Workspace Integration**: Every library (`libs/core`, `libs/ui`, `libs/plugin-sdk`, `libs/tools/*`) contains a `vitest.config.ts` configured for instant in-memory test execution (`@analogjs/vitest-angular` / Vitest Angular plugin).
 - **Reactive Signals Testing**: Tests verify Signal Forms state transitions, `computed()` data pipelines, and reactive signal inputs without requiring Zone.js overhead.
 - **Web Worker Mocking**: Vitest worker bridge helpers (`@microtools/plugin-sdk/helpers`) mock background Web Worker `postMessage` event loops for deterministic, fast worker testing.
 - **Code Coverage**: Enforces minimum 85% statement coverage across core services using Vitest v8 coverage (`@vitest/coverage-v8`).
@@ -430,19 +430,41 @@ Microtools enforces a robust dual-testing framework leveraging **Vitest** for un
 - **Shareable Micro-URL & LZ-String Hydration**: Automated test specs navigate to encoded `#?state=...` URLs to verify payload decompression and parameter auto-hydration.
 - **Automated Accessibility Auditing**: Integrated `@axe-core/playwright` audits every tool page and modal overlay for WCAG 2.1 AA/AAA compliance, ARIA landmark roles, and contrast ratios.
 
+### 3. Angular CLI Model Context Protocol (MCP) Server Integration
+
+Microtools integrates the Angular CLI MCP Server to enable automated, AI-driven code generation, schematics execution, and project maintenance.
+
+- **MCP Configuration (`.antigravity/mcp.json`)**:
+
+```json
+{
+  "mcpServers": {
+    "angular-cli": {
+      "command": "npx",
+      "args": ["-y", "@angular/cli", "mcp"]
+    }
+  }
+}
+```
+
+- **Capabilities**: Enables automatic generation of Angular standalone components, services, pipes, directives, and library packages using official `@angular/cli` schematics directly within the AI assistant workflow.
+
 ---
 
-## Nx Monorepo Architecture
+## Angular Workspace Architecture
 
-Microtools uses an **Nx Monorepo** structure to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.
+Microtools uses an **Angular Workspace** structure (`angular.json`) to separate framework infrastructure, shared UI elements, plugin SDKs, and modular developer tool suites.
 
 ```text
 microtools/
+├── .antigravity/                    # AI Agent configuration
+│   └── mcp.json                     # Angular CLI MCP Server configuration
 ├── .specs/                          # Project specifications & architecture blueprints
 │   ├── 01-overview.md               # Master spec & vision
 │   ├── 02-architecture.md           # Technical architecture & UI layout spec
 │   ├── 03-plugin-architecture.md    # Plugin SDK, ToolRegistry, and Web Worker spec
 │   └── 04-tool-catalog.md           # Built-in tools catalog spec
+├── angular.json                     # Angular Workspace configuration
 ├── apps/
 │   ├── web-app/                     # Main Angular 22 App (PWA, Shell, Command Palette, Router)
 │   │   ├── src/
