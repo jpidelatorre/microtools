@@ -2,7 +2,7 @@
 
 ## Git Workflow
 
-- Create commits of uncommitted changes before starting new work unless explicitly asked otherwise. Use Conventional Commits. Leave the changes of the current turn as uncommitted changes to be included in the next commit.
+- Create commits of uncommitted changes before starting new work unless explicitly asked otherwise. Use Conventional Commits.
 
 ## Markdown Guidelines
 
