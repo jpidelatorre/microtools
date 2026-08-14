@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { DataFormatRegistry } from './format-registry';
+import { DataFormatRegistry, detectFormat } from './format-registry';
 
 describe('DataFormatRegistry and Built-in Providers', () => {
   let registry: DataFormatRegistry;
@@ -27,6 +27,36 @@ describe('DataFormatRegistry and Built-in Providers', () => {
     expect(formats).toContain('toml');
     expect(formats).toContain('csv');
     expect(formats).toContain('xml');
+  });
+
+  describe('Format Auto-Detection (detectFormat)', () => {
+    it('should default to json for empty or blank text', () => {
+      expect(detectFormat('')).toBe('json');
+      expect(detectFormat('   \n  \t')).toBe('json');
+    });
+
+    it('should detect JSON objects and arrays', () => {
+      expect(detectFormat('{"key": "value"}')).toBe('json');
+      expect(detectFormat('[1, 2, 3]')).toBe('json');
+    });
+
+    it('should detect XML documents and fragments', () => {
+      expect(detectFormat('<?xml version="1.0"?><note><to>User</to></note>')).toBe('xml');
+      expect(detectFormat('<root><item>Hello</item></root>')).toBe('xml');
+    });
+
+    it('should detect TOML configurations', () => {
+      expect(detectFormat('[owner]\nname = "Tom"')).toBe('toml');
+      expect(detectFormat('title = "TOML Example"\n[database]\nserver = "192.168.1.1"')).toBe('toml');
+    });
+
+    it('should detect CSV tabular text', () => {
+      expect(detectFormat('name,age,city\nAlice,30,London\nBob,25,Paris')).toBe('csv');
+    });
+
+    it('should detect YAML mappings and lists', () => {
+      expect(detectFormat('name: Microtools\nversion: 1.0.0\nfeatures:\n  - fast\n  - offline')).toBe('yaml');
+    });
   });
 
   describe('JSON Provider', () => {

@@ -14,9 +14,11 @@ import {
   CodecType,
   dataFormatStudio,
   DataOperation,
+  detectFormat,
   diffStudio,
   DiffStudioStats,
   FormatType,
+  SourceFormatOption,
   textTransformerStudio,
   tracerTool,
   TransformCategory,
@@ -62,8 +64,8 @@ export class App implements OnInit {
   protected readonly modifiedText = signal<string>('');
 
   /** Data Studio specific options */
-  protected readonly sourceFormat = signal<FormatType>('json');
-  protected readonly targetFormat = signal<FormatType>('yaml');
+  protected readonly sourceFormat = signal<SourceFormatOption>('auto');
+  protected readonly targetFormat = signal<FormatType>('json');
   protected readonly operation = signal<DataOperation>('format');
   protected readonly indentSize = signal<number>(2);
 
@@ -85,6 +87,17 @@ export class App implements OnInit {
   /** Copy URL share feedback */
   protected readonly shareCopied = signal<boolean>(false);
 
+  /** Live detected format for Data Format Studio */
+  protected readonly detectedFormat = computed<FormatType>(() => {
+    return detectFormat(this.inputText());
+  });
+
+  /** Effective source format */
+  protected readonly effectiveSourceFormat = computed<FormatType>(() => {
+    const src = this.sourceFormat();
+    return src === 'auto' ? this.detectedFormat() : src;
+  });
+
   /** Active execution result */
   protected readonly executionResult = computed(() => {
     const tool = this.activeTool();
@@ -104,6 +117,7 @@ export class App implements OnInit {
         }) as {
           output: string;
           parsedData: unknown;
+          detectedFormat?: FormatType;
           isValid: boolean;
           error?: string;
         };
@@ -179,15 +193,20 @@ export class App implements OnInit {
     () => this.executionResult().error
   );
 
-  /** Output editor language based on active format / operation */
+  /** Input editor Monaco syntax language */
+  protected readonly inputLanguage = computed<string>(() => {
+    if (this.activeTool()?.id === 'text-data-studio') {
+      const src = this.effectiveSourceFormat();
+      return src === 'toml' ? 'ini' : src;
+    }
+    return 'plaintext';
+  });
+
+  /** Output editor Monaco syntax language */
   protected readonly outputLanguage = computed<string>(() => {
     if (this.activeTool()?.id === 'text-data-studio') {
-      if (this.operation() === 'convert') {
-        const tgt = this.targetFormat();
-        return tgt === 'toml' ? 'ini' : tgt;
-      }
-      const src = this.sourceFormat();
-      return src === 'toml' ? 'ini' : src;
+      const tgt = this.targetFormat();
+      return tgt === 'toml' ? 'ini' : tgt;
     }
     if (this.activeTool()?.id === 'text-transformer-studio') {
       return this.transformCategory() === 'jwt' ? 'json' : 'plaintext';
@@ -248,7 +267,7 @@ export class App implements OnInit {
           this.modifiedText.set(restored.inputs['modifiedText']);
         }
         if (restored.inputs['sourceFormat']) {
-          this.sourceFormat.set(restored.inputs['sourceFormat'] as FormatType);
+          this.sourceFormat.set(restored.inputs['sourceFormat'] as SourceFormatOption);
         }
         if (restored.inputs['targetFormat']) {
           this.targetFormat.set(restored.inputs['targetFormat'] as FormatType);

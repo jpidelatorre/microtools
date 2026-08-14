@@ -43,6 +43,29 @@ describe('App Component (Phase 1 MVP Suite)', () => {
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
   });
 
+  it('should auto-detect XML input format and update detectedFormat badge', () => {
+    component.selectTool('text-data-studio');
+    component['inputText'].set('<catalog><book id="1"><title>Angular 22</title></book></catalog>');
+    fixture.detectChanges();
+
+    expect(component['detectedFormat']()).toBe('xml');
+    expect(component['inputLanguage']()).toBe('xml');
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Detected: XML');
+  });
+
+  it('should allow changing output format directly in Data Format Studio', () => {
+    component.selectTool('text-data-studio');
+    component['inputText'].set('{"app":"microtools","fast":true}');
+    component['targetFormat'].set('yaml');
+    fixture.detectChanges();
+
+    const output = component['outputText']();
+    expect(output).toContain('app: microtools');
+    expect(output).toContain('fast: true');
+  });
+
   it('should render semantic ARIA landmarks header, main, and footer', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('header[role="banner"]')).toBeTruthy();

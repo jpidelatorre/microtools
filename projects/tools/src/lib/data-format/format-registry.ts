@@ -3,6 +3,8 @@ import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import Papa from 'papaparse';
 import { XMLParser, XMLBuilder, XMLValidator } from 'fast-xml-parser';
 
+export type FormatType = 'json' | 'yaml' | 'toml' | 'csv' | 'xml';
+
 export interface FormatValidationResult {
   valid: boolean;
   error?: string;
@@ -65,7 +67,6 @@ export class YamlFormatProvider implements DataFormatProvider {
   }
 
   minify(data: unknown): string {
-    // Flow/compact style in YAML
     return YAML.stringify(data, { flowCollectionPadding: false });
   }
 
@@ -94,7 +95,6 @@ export class TomlFormatProvider implements DataFormatProvider {
 
   format(data: unknown): string {
     if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-      // TOML requires top-level table
       return stringifyToml({ data });
     }
     return stringifyToml(data as Record<string, unknown>);
@@ -186,7 +186,6 @@ export class XmlFormatProvider implements DataFormatProvider {
       format: true,
       indentBy: ' '.repeat(indent),
     });
-    // Ensure top-level element if object does not have single root
     const xmlObj =
       typeof data === 'object' && data !== null && !Array.isArray(data) && Object.keys(data).length === 1
         ? data
@@ -218,6 +217,71 @@ export class XmlFormatProvider implements DataFormatProvider {
       line: typeof validation === 'object' ? validation.err.line : undefined,
     };
   }
+}
+
+/** Detects format of input text, defaulting to JSON */
+export function detectFormat(text: string): FormatType {
+  const trimmed = (text ?? '').trim();
+  if (!trimmed) {
+    return 'json';
+  }
+
+  // 1. Check XML
+  if (trimmed.startsWith('<')) {
+    const xmlValidation = XMLValidator.validate(trimmed);
+    if (xmlValidation === true) {
+      return 'xml';
+    }
+  }
+
+  // 2. Check JSON
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      JSON.parse(trimmed);
+      return 'json';
+    } catch {
+      // ignore
+    }
+  }
+
+  // 3. Check TOML
+  if (/^(\[[a-zA-Z0-9_."'-]+\]|[a-zA-Z0-9_-]+\s*=\s*)/m.test(trimmed)) {
+    try {
+      parseToml(trimmed);
+      return 'toml';
+    } catch {
+      // ignore
+    }
+  }
+
+  // 4. Check CSV
+  if (trimmed.includes('\n') && (trimmed.includes(',') || trimmed.includes(';'))) {
+    try {
+      const parsed = Papa.parse(trimmed, { header: true, skipEmptyLines: true });
+      if (
+        parsed.meta.fields &&
+        parsed.meta.fields.length >= 2 &&
+        parsed.data.length >= 1 &&
+        parsed.errors.length === 0
+      ) {
+        return 'csv';
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // 5. Check YAML
+  try {
+    const parsedYaml = YAML.parse(trimmed);
+    if (typeof parsedYaml === 'object' && parsedYaml !== null) {
+      return 'yaml';
+    }
+  } catch {
+    // ignore
+  }
+
+  return 'json';
 }
 
 // Central Registry

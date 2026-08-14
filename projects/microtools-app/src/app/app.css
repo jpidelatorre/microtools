@@ -320,6 +320,23 @@
   border-color: #38bdf8;
 }
 
+.select-with-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detected-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  white-space: nowrap;
+}
+
 .options-hint {
   color: #94a3b8;
   font-size: 0.8rem;

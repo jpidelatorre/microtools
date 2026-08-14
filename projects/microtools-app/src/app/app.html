@@ -89,7 +89,7 @@
             } @else {
               <microtools-monaco-editor
                 [(value)]="inputText"
-                [language]="tool.id === 'text-data-studio' ? sourceFormat() : 'plaintext'"
+                [language]="inputLanguage()"
                 placeholder="Paste or type data here..."
               />
             }
@@ -100,12 +100,37 @@
             @if (tool.id === 'text-data-studio') {
               <div class="studio-options-grid">
                 <label class="option-control">
-                  <span>Source Format</span>
+                  <span>Input Format</span>
+                  <div class="select-with-badge">
+                    <select
+                      class="studio-select"
+                      [value]="sourceFormat()"
+                      (change)="sourceFormat.set($any($event.target).value)"
+                      aria-label="Input Format"
+                    >
+                      <option value="auto">⚡ Auto-Detect</option>
+                      <option value="json">JSON</option>
+                      <option value="yaml">YAML</option>
+                      <option value="toml">TOML</option>
+                      <option value="csv">CSV</option>
+                      <option value="xml">XML</option>
+                    </select>
+
+                    @if (sourceFormat() === 'auto') {
+                      <span class="detected-badge" aria-label="Detected Format">
+                        Detected: {{ detectedFormat().toUpperCase() }}
+                      </span>
+                    }
+                  </div>
+                </label>
+
+                <label class="option-control">
+                  <span>Output Format</span>
                   <select
                     class="studio-select"
-                    [value]="sourceFormat()"
-                    (change)="sourceFormat.set($any($event.target).value)"
-                    aria-label="Source Format"
+                    [value]="targetFormat()"
+                    (change)="targetFormat.set($any($event.target).value)"
+                    aria-label="Output Format"
                   >
                     <option value="json">JSON</option>
                     <option value="yaml">YAML</option>
@@ -129,24 +154,6 @@
                     <option value="tree">Tree View</option>
                   </select>
                 </label>
-
-                @if (operation() === 'convert') {
-                  <label class="option-control">
-                    <span>Target Format</span>
-                    <select
-                      class="studio-select"
-                      [value]="targetFormat()"
-                      (change)="targetFormat.set($any($event.target).value)"
-                      aria-label="Target Format"
-                    >
-                      <option value="json">JSON</option>
-                      <option value="yaml">YAML</option>
-                      <option value="toml">TOML</option>
-                      <option value="csv">CSV</option>
-                      <option value="xml">XML</option>
-                    </select>
-                  </label>
-                }
 
                 @if (operation() === 'format' || operation() === 'convert') {
                   <label class="option-control">

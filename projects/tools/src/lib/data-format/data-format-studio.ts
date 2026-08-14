@@ -1,12 +1,12 @@
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
-import { defaultFormatRegistry } from './format-registry';
+import { defaultFormatRegistry, detectFormat, FormatType } from './format-registry';
 
 export type DataOperation = 'format' | 'minify' | 'convert' | 'tree';
-export type FormatType = 'json' | 'yaml' | 'toml' | 'csv' | 'xml';
+export type SourceFormatOption = 'auto' | FormatType;
 
 export interface DataStudioInput {
   sourceText: string;
-  sourceFormat: FormatType;
+  sourceFormat: SourceFormatOption;
   targetFormat?: FormatType;
   operation?: DataOperation;
   indentSize?: number;
@@ -15,6 +15,7 @@ export interface DataStudioInput {
 export interface DataStudioOutput {
   output: string;
   parsedData: unknown;
+  detectedFormat?: FormatType;
   isValid: boolean;
   error?: string;
 }
@@ -39,7 +40,7 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
   name: 'Data Format Studio',
   category: 'text',
   description:
-    'Format, minify, inspect structural trees, and convert between JSON, YAML, TOML, CSV, and XML with 100% client-side privacy.',
+    'Format, minify, inspect structural trees, and convert between JSON, YAML, TOML, CSV, and XML with auto-detection and 100% client-side privacy.',
   icon: 'file-code',
   tags: [
     'json',
@@ -52,6 +53,7 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
     'beautify',
     'minify',
     'tree',
+    'autodetect',
   ],
   inputs: [
     {
@@ -64,10 +66,11 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
     },
     {
       id: 'sourceFormat',
-      label: 'Source Format',
+      label: 'Input Format',
       type: 'select',
-      defaultValue: 'json',
+      defaultValue: 'auto',
       options: [
+        { label: '⚡ Auto-Detect', value: 'auto' },
         { label: 'JSON', value: 'json' },
         { label: 'YAML', value: 'yaml' },
         { label: 'TOML', value: 'toml' },
@@ -77,9 +80,9 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
     },
     {
       id: 'targetFormat',
-      label: 'Target Format (for conversion)',
+      label: 'Output Format',
       type: 'select',
-      defaultValue: 'yaml',
+      defaultValue: 'json',
       options: [
         { label: 'JSON', value: 'json' },
         { label: 'YAML', value: 'yaml' },
@@ -117,8 +120,10 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
   ],
   execute: (inputs: DataStudioInput): DataStudioOutput => {
     const raw = (inputs.sourceText ?? '').trim();
-    const sourceFormat = inputs.sourceFormat ?? 'json';
-    const targetFormat = inputs.targetFormat ?? 'yaml';
+    const sourceOption = inputs.sourceFormat ?? 'auto';
+    const effectiveSource: FormatType =
+      sourceOption === 'auto' ? detectFormat(raw) : sourceOption;
+    const targetFormat = inputs.targetFormat ?? effectiveSource;
     const operation = inputs.operation ?? 'format';
     const indent = Number(inputs.indentSize ?? 2);
 
@@ -126,17 +131,19 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
       return {
         output: '',
         parsedData: null,
+        detectedFormat: effectiveSource,
         isValid: true,
       };
     }
 
-    const provider = defaultFormatRegistry.getProvider(sourceFormat);
+    const provider = defaultFormatRegistry.getProvider(effectiveSource);
     if (!provider) {
       return {
         output: '',
         parsedData: null,
+        detectedFormat: effectiveSource,
         isValid: false,
-        error: `Unknown source format: ${sourceFormat}`,
+        error: `Unknown source format: ${effectiveSource}`,
       };
     }
 
@@ -146,8 +153,9 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
       return {
         output: '',
         parsedData: null,
+        detectedFormat: effectiveSource,
         isValid: false,
-        error: validation.error ?? 'Syntax error in source data',
+        error: validation.error ?? `Syntax error in ${effectiveSource.toUpperCase()} input`,
       };
     }
 
@@ -158,17 +166,19 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
         return {
           output: provider.minify(parsed),
           parsedData: parsed,
+          detectedFormat: effectiveSource,
           isValid: true,
         };
       }
 
-      if (operation === 'convert') {
-        const converted = defaultFormatRegistry.convert(raw, sourceFormat, targetFormat, {
+      if (operation === 'convert' || (targetFormat && targetFormat !== effectiveSource)) {
+        const converted = defaultFormatRegistry.convert(raw, effectiveSource, targetFormat, {
           indent,
         });
         return {
           output: converted,
           parsedData: parsed,
+          detectedFormat: effectiveSource,
           isValid: true,
         };
       }
@@ -178,12 +188,14 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
       return {
         output: formatted,
         parsedData: parsed,
+        detectedFormat: effectiveSource,
         isValid: true,
       };
     } catch (e) {
       return {
         output: '',
         parsedData: null,
+        detectedFormat: effectiveSource,
         isValid: false,
         error: e instanceof Error ? e.message : String(e),
       };

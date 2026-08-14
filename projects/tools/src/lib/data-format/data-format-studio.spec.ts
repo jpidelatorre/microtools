@@ -14,7 +14,7 @@ describe('dataFormatStudio Microtool', () => {
     const result = await dataFormatStudio.execute({
       sourceText: '{"title":"Microtools","version":1}',
       sourceFormat: 'json',
-      targetFormat: 'yaml',
+      targetFormat: 'json',
       operation: 'format',
       indentSize: 2,
     });
@@ -22,6 +22,32 @@ describe('dataFormatStudio Microtool', () => {
     expect(result.isValid).toBe(true);
     expect(result.output).toContain('  "title": "Microtools"');
     expect(result.parsedData).toEqual({ title: 'Microtools', version: 1 });
+  });
+
+  it('should auto-detect XML input and format', async () => {
+    const result = await dataFormatStudio.execute({
+      sourceText: '<root><item>AutoDetected</item></root>',
+      sourceFormat: 'auto',
+      targetFormat: 'xml',
+      operation: 'format',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.detectedFormat).toBe('xml');
+    expect(result.output).toContain('<root>');
+  });
+
+  it('should auto-detect YAML input and convert to JSON', async () => {
+    const result = await dataFormatStudio.execute({
+      sourceText: 'name: Microtools\nversion: 1\n',
+      sourceFormat: 'auto',
+      targetFormat: 'json',
+      operation: 'convert',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.detectedFormat).toBe('yaml');
+    expect(result.output).toContain('"name": "Microtools"');
   });
 
   it('should minify JSON input', async () => {
