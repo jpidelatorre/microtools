@@ -66,6 +66,9 @@ import { loadMonaco } from './monaco-loader';
       width: 100%;
       height: 100%;
       min-height: 250px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .diff-wrapper {
@@ -73,6 +76,8 @@ import { loadMonaco } from './monaco-loader';
       flex-direction: column;
       width: 100%;
       height: 100%;
+      min-width: 0;
+      max-width: 100%;
       background: #1e1e1e;
       border-radius: 0.5rem;
       overflow: hidden;
@@ -86,6 +91,7 @@ import { loadMonaco } from './monaco-loader';
       padding: 0.3rem 0.6rem;
       background: rgba(15, 23, 42, 0.6);
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      flex-shrink: 0;
     }
 
     .diff-lang-badge {
@@ -117,15 +123,22 @@ import { loadMonaco } from './monaco-loader';
       width: 100%;
       height: 100%;
       min-height: 200px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      position: relative;
     }
 
     .native-diff-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       flex: 1;
       height: 100%;
+      width: 100%;
+      min-width: 0;
       gap: 1px;
       background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
     }
 
     .native-diff-pane {
@@ -133,6 +146,8 @@ import { loadMonaco } from './monaco-loader';
       flex-direction: column;
       background: #0f172a;
       height: 100%;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .diff-pane-label {
@@ -147,6 +162,7 @@ import { loadMonaco } from './monaco-loader';
     .native-textarea {
       flex: 1;
       width: 100%;
+      min-width: 0;
       padding: 0.5rem;
       background: transparent;
       color: #f8fafc;
@@ -177,6 +193,7 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
   private modifiedModel: MonacoType.editor.ITextModel | null = null;
   private monacoApi: typeof MonacoType | null = null;
   private resizeObserver?: ResizeObserver;
+  private resizeRafId?: number;
 
   constructor() {
     afterNextRender(() => {
@@ -233,6 +250,7 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
         renderSideBySide: !this.inlineView() && !this.isMobile(),
         readOnly: true,
         originalEditable: false,
+        automaticLayout: false, // Managed manually via throttled ResizeObserver
       });
 
       this.originalModel = this.monacoApi.editor.createModel(this.original(), this.language());
@@ -245,7 +263,18 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
-          this.diffEditorInstance?.layout();
+          if (this.resizeRafId) {
+            cancelAnimationFrame(this.resizeRafId);
+          }
+          this.resizeRafId = requestAnimationFrame(() => {
+            if (this.diffEditorInstance && container) {
+              const width = container.clientWidth;
+              const height = container.clientHeight;
+              if (width > 0 && height > 0) {
+                this.diffEditorInstance.layout({ width, height });
+              }
+            }
+          });
         });
         this.resizeObserver.observe(container);
       }
@@ -269,6 +298,9 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
   }
 
   private cleanupMonaco(): void {
+    if (this.resizeRafId) {
+      cancelAnimationFrame(this.resizeRafId);
+    }
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }

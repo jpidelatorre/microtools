@@ -56,6 +56,9 @@ import { loadMonaco } from './monaco-loader';
       width: 100%;
       height: 100%;
       min-height: 200px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .editor-wrapper {
@@ -63,6 +66,8 @@ import { loadMonaco } from './monaco-loader';
       flex-direction: column;
       width: 100%;
       height: 100%;
+      min-width: 0;
+      max-width: 100%;
       background: #1e1e1e;
       border-radius: 0.5rem;
       overflow: hidden;
@@ -76,6 +81,7 @@ import { loadMonaco } from './monaco-loader';
       padding: 0.3rem 0.6rem;
       background: rgba(15, 23, 42, 0.6);
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      flex-shrink: 0;
     }
 
     .editor-lang-badge {
@@ -107,6 +113,10 @@ import { loadMonaco } from './monaco-loader';
       width: 100%;
       height: 100%;
       min-height: 180px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      position: relative;
     }
 
     .native-textarea {
@@ -114,6 +124,8 @@ import { loadMonaco } from './monaco-loader';
       width: 100%;
       height: 100%;
       min-height: 180px;
+      min-width: 0;
+      max-width: 100%;
       padding: 0.75rem;
       background: #0f172a;
       color: #f8fafc;
@@ -142,6 +154,7 @@ export class MonacoEditorComponent implements OnInit, OnDestroy {
   private editorInstance: MonacoType.editor.IStandaloneCodeEditor | null = null;
   private monacoApi: typeof MonacoType | null = null;
   private resizeObserver?: ResizeObserver;
+  private resizeRafId?: number;
 
   constructor() {
     afterNextRender(() => {
@@ -205,6 +218,7 @@ export class MonacoEditorComponent implements OnInit, OnDestroy {
       this.editorInstance = this.monacoApi.editor.create(container, {
         ...options,
         value: this.value(),
+        automaticLayout: false, // Managed manually via throttled ResizeObserver to prevent horizontal expansion loops
       });
 
       this.editorInstance.onDidChangeModelContent(() => {
@@ -218,7 +232,18 @@ export class MonacoEditorComponent implements OnInit, OnDestroy {
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
-          this.editorInstance?.layout();
+          if (this.resizeRafId) {
+            cancelAnimationFrame(this.resizeRafId);
+          }
+          this.resizeRafId = requestAnimationFrame(() => {
+            if (this.editorInstance && container) {
+              const width = container.clientWidth;
+              const height = container.clientHeight;
+              if (width > 0 && height > 0) {
+                this.editorInstance.layout({ width, height });
+              }
+            }
+          });
         });
         this.resizeObserver.observe(container);
       }
@@ -256,6 +281,9 @@ export class MonacoEditorComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.resizeRafId) {
+      cancelAnimationFrame(this.resizeRafId);
+    }
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }

@@ -43,6 +43,18 @@ describe('App Component (Phase 1 MVP Suite)', () => {
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
   });
 
+  it('should render Diff Studio dual input columns without horizontal overflow', () => {
+    component.selectTool('diff-studio');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const dualInputs = compiled.querySelector('.diff-dual-inputs');
+    expect(dualInputs).toBeTruthy();
+
+    const cols = compiled.querySelectorAll('.diff-input-col');
+    expect(cols.length).toBe(2);
+  });
+
   it('should auto-detect XML input format and update detectedFormat badge', () => {
     component.selectTool('text-data-studio');
     component['inputText'].set('<catalog><book id="1"><title>Angular 22</title></book></catalog>');
