@@ -2,7 +2,7 @@
 
 ## Git Workflow
 
-- Create commits of uncommitted changes before starting new work unless explicitly asked otherwise. Use Conventional Commits.
+- Before starting new work, create commits of uncommitted changes unless explicitly asked otherwise. Use Conventional Commits.
 
 ## Markdown Guidelines
 
@@ -19,7 +19,9 @@
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues. See `docs/agents/issue-tracker.md`.
+- Issues and specs live in GitHub Issues. See `docs/agents/issue-tracker.md`.
+- Before starting work, create a ticket in the issue tracker explaining the work you are about to do.
+- Close the ticket when the work is completed.
 
 ### Domain docs
 
