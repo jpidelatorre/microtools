@@ -7,7 +7,17 @@ import {
   ToolRegistryService,
 } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
-import { dataFormatStudio, FormatType, DataOperation, tracerTool } from '@microtools/tools';
+import {
+  CaseType,
+  CodecDirection,
+  CodecType,
+  dataFormatStudio,
+  DataOperation,
+  FormatType,
+  textTransformerStudio,
+  tracerTool,
+  TransformCategory,
+} from '@microtools/tools';
 import { MonacoEditorComponent, Settings, Shell, TreeView } from '@microtools/ui';
 
 @Component({
@@ -36,6 +46,12 @@ export class App implements OnInit {
   protected readonly targetFormat = signal<FormatType>('yaml');
   protected readonly operation = signal<DataOperation>('format');
   protected readonly indentSize = signal<number>(2);
+
+  /** Transformer Studio specific options */
+  protected readonly transformCategory = signal<TransformCategory>('case');
+  protected readonly caseType = signal<CaseType>('camel');
+  protected readonly codecType = signal<CodecType>('base64');
+  protected readonly codecDirection = signal<CodecDirection>('encode');
 
   /** Settings dialog visibility */
   protected readonly isSettingsOpen = signal<boolean>(false);
@@ -66,6 +82,26 @@ export class App implements OnInit {
           error?: string;
         };
         return res;
+      }
+
+      if (tool.id === 'text-transformer-studio') {
+        const res = tool.execute({
+          inputText: input,
+          transformCategory: this.transformCategory(),
+          caseType: this.caseType(),
+          codecType: this.codecType(),
+          codecDirection: this.codecDirection(),
+        }) as {
+          output: string;
+          isValid: boolean;
+          error?: string;
+        };
+        return {
+          output: res.output,
+          parsedData: null,
+          isValid: res.isValid,
+          error: res.error,
+        };
       }
 
       // Default generic tool runner (tracerTool etc.)
@@ -102,6 +138,9 @@ export class App implements OnInit {
       const src = this.sourceFormat();
       return src === 'toml' ? 'ini' : src;
     }
+    if (this.activeTool()?.id === 'text-transformer-studio') {
+      return this.transformCategory() === 'jwt' ? 'json' : 'plaintext';
+    }
     return 'json';
   });
 
@@ -118,6 +157,10 @@ export class App implements OnInit {
             sourceFormat: this.sourceFormat(),
             targetFormat: this.targetFormat(),
             operation: this.operation(),
+            transformCategory: this.transformCategory(),
+            caseType: this.caseType(),
+            codecType: this.codecType(),
+            codecDirection: this.codecDirection(),
           },
         });
       }
@@ -127,6 +170,7 @@ export class App implements OnInit {
   ngOnInit(): void {
     this.registry.registerTool(tracerTool);
     this.registry.registerTool(dataFormatStudio);
+    this.registry.registerTool(textTransformerStudio);
     this.restoreStateFromUrlOrDefaults();
   }
 
@@ -135,7 +179,7 @@ export class App implements OnInit {
       const restored = this.microUrl.restoreFromHash(window.location.hash);
       if (restored) {
         this.selectTool(restored.toolId);
-        const inputVal = restored.inputs['input'] ?? restored.inputs['sourceText'];
+        const inputVal = restored.inputs['input'] ?? restored.inputs['sourceText'] ?? restored.inputs['inputText'];
         if (typeof inputVal === 'string') {
           this.inputText.set(inputVal);
         }
@@ -147,6 +191,18 @@ export class App implements OnInit {
         }
         if (restored.inputs['operation']) {
           this.operation.set(restored.inputs['operation'] as DataOperation);
+        }
+        if (restored.inputs['transformCategory']) {
+          this.transformCategory.set(restored.inputs['transformCategory'] as TransformCategory);
+        }
+        if (restored.inputs['caseType']) {
+          this.caseType.set(restored.inputs['caseType'] as CaseType);
+        }
+        if (restored.inputs['codecType']) {
+          this.codecType.set(restored.inputs['codecType'] as CodecType);
+        }
+        if (restored.inputs['codecDirection']) {
+          this.codecDirection.set(restored.inputs['codecDirection'] as CodecDirection);
         }
         return;
       }
@@ -181,6 +237,10 @@ export class App implements OnInit {
         sourceFormat: this.sourceFormat(),
         targetFormat: this.targetFormat(),
         operation: this.operation(),
+        transformCategory: this.transformCategory(),
+        caseType: this.caseType(),
+        codecType: this.codecType(),
+        codecDirection: this.codecDirection(),
       },
     });
 

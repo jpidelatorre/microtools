@@ -5,3 +5,7 @@
 export * from './lib/tracer-tool';
 export * from './lib/data-format/format-registry';
 export * from './lib/data-format/data-format-studio';
+export * from './lib/text-transformer/case-transformer';
+export * from './lib/text-transformer/codecs';
+export * from './lib/text-transformer/jwt-inspector';
+export * from './lib/text-transformer/text-transformer-studio';

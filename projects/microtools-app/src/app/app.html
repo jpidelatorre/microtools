@@ -52,7 +52,7 @@
         <div class="error-banner" role="alert" aria-live="assertive">
           <span class="error-icon" aria-hidden="true">⚠️</span>
           <div class="error-content">
-            <strong>Syntax Error:</strong> {{ errorMessage() }}
+            <strong>Error:</strong> {{ errorMessage() }}
           </div>
         </div>
       }
@@ -64,7 +64,7 @@
           <div slot="input" class="pane-fill">
             <microtools-monaco-editor
               [(value)]="inputText"
-              [language]="sourceFormat()"
+              [language]="tool.id === 'text-data-studio' ? sourceFormat() : 'plaintext'"
               placeholder="Paste or type data here..."
             />
           </div>
@@ -137,6 +137,74 @@
                   </label>
                 }
               </div>
+            } @else if (tool.id === 'text-transformer-studio') {
+              <div class="studio-options-grid">
+                <label class="option-control">
+                  <span>Transform Category</span>
+                  <select
+                    class="studio-select"
+                    [value]="transformCategory()"
+                    (change)="transformCategory.set($any($event.target).value)"
+                    aria-label="Transform Category"
+                  >
+                    <option value="case">Case Converter</option>
+                    <option value="codec">Encoder / Decoder</option>
+                    <option value="jwt">JWT Token Inspector</option>
+                  </select>
+                </label>
+
+                @if (transformCategory() === 'case') {
+                  <label class="option-control">
+                    <span>Case Style</span>
+                    <select
+                      class="studio-select"
+                      [value]="caseType()"
+                      (change)="caseType.set($any($event.target).value)"
+                      aria-label="Case Style"
+                    >
+                      <option value="camel">camelCase</option>
+                      <option value="pascal">PascalCase</option>
+                      <option value="snake">snake_case</option>
+                      <option value="constant">CONSTANT_CASE</option>
+                      <option value="kebab">kebab-case</option>
+                      <option value="title">Title Case</option>
+                      <option value="sentence">Sentence case</option>
+                      <option value="dot">dot.case</option>
+                    </select>
+                  </label>
+                }
+
+                @if (transformCategory() === 'codec') {
+                  <label class="option-control">
+                    <span>Codec Format</span>
+                    <select
+                      class="studio-select"
+                      [value]="codecType()"
+                      (change)="codecType.set($any($event.target).value)"
+                      aria-label="Codec Format"
+                    >
+                      <option value="base64">Base64 (UTF-8)</option>
+                      <option value="url">URL Component</option>
+                      <option value="hex">Hexadecimal</option>
+                      <option value="binary">Binary Bits</option>
+                      <option value="html">HTML Entities</option>
+                    </select>
+                  </label>
+
+                  <label class="option-control">
+                    <span>Direction</span>
+                    <select
+                      class="studio-select"
+                      [value]="codecDirection()"
+                      (change)="codecDirection.set($any($event.target).value)"
+                      aria-label="Codec Direction"
+                    >
+                      <option value="encode">Encode</option>
+                      <option value="decode">Decode</option>
+                    </select>
+                  </label>
+                }
+              </div>
             } @else {
               <span class="options-hint">Live transformation active</span>
             }
@@ -144,7 +212,7 @@
 
           <!-- Output Slot -->
           <div slot="output" class="pane-fill">
-            @if (operation() === 'tree') {
+            @if (tool.id === 'text-data-studio' && operation() === 'tree') {
               <microtools-tree-view [data]="parsedData()" />
             } @else {
               <microtools-monaco-editor

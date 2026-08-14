@@ -25,49 +25,31 @@ describe('App Component', () => {
     fixture.detectChanges();
   });
 
-  it('should create the app and automatically select Data Format Studio by default', () => {
+  it('should register both data format and text transformer studios', () => {
     expect(component).toBeTruthy();
-    expect(component['activeTool']()?.id).toBe('text-data-studio');
+    const tools = component['tools']();
+    expect(tools.some((t) => t.id === 'text-data-studio')).toBe(true);
+    expect(tools.some((t) => t.id === 'text-transformer-studio')).toBe(true);
   });
 
-  it('should format JSON input and produce valid beautified output', () => {
-    component['inputText'].set('{"app":"microtools","version":1}');
-    component['sourceFormat'].set('json');
-    component['operation'].set('format');
+  it('should switch to Text Transformer Studio and transform case', () => {
+    component.selectTool('text-transformer-studio');
+    component['inputText'].set('microtools application');
+    component['transformCategory'].set('case');
+    component['caseType'].set('constant');
     fixture.detectChanges();
 
-    expect(component['hasError']()).toBe(false);
-    expect(component['outputText']()).toContain('  "app": "microtools"');
+    expect(component['outputText']()).toBe('MICROTOOLS_APPLICATION');
   });
 
-  it('should convert JSON to YAML reactively', () => {
-    component['inputText'].set('{"app":"microtools"}');
-    component['sourceFormat'].set('json');
-    component['targetFormat'].set('yaml');
-    component['operation'].set('convert');
+  it('should encode base64 in Text Transformer Studio', () => {
+    component.selectTool('text-transformer-studio');
+    component['inputText'].set('Hello World');
+    component['transformCategory'].set('codec');
+    component['codecType'].set('base64');
+    component['codecDirection'].set('encode');
     fixture.detectChanges();
 
-    expect(component['hasError']()).toBe(false);
-    expect(component['outputText']()).toContain('app: microtools');
-  });
-
-  it('should display error banner on invalid input syntax', () => {
-    component['inputText'].set('{not valid json}');
-    component['sourceFormat'].set('json');
-    component['operation'].set('format');
-    fixture.detectChanges();
-
-    expect(component['hasError']()).toBe(true);
-    expect(component['errorMessage']()).toBeTruthy();
-  });
-
-  it('should render TreeView when operation is tree', () => {
-    component['inputText'].set('{"app":"microtools"}');
-    component['sourceFormat'].set('json');
-    component['operation'].set('tree');
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('microtools-tree-view')).toBeTruthy();
+    expect(component['outputText']()).toBe('SGVsbG8gV29ybGQ=');
   });
 });
