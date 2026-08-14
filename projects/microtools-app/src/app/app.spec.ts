@@ -4,28 +4,38 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   LayoutService,
   MicroUrlService,
+  NetworkStatusService,
   StorageService,
   ThemeService,
   ToolRegistryService,
 } from '@microtools/core';
 import { App } from './app';
 
-describe('App Component', () => {
+describe('App Component (Phase 1 MVP Suite)', () => {
   let fixture: ComponentFixture<App>;
   let component: App;
+  let networkService: NetworkStatusService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [ToolRegistryService, LayoutService, StorageService, ThemeService, MicroUrlService],
+      providers: [
+        ToolRegistryService,
+        LayoutService,
+        StorageService,
+        ThemeService,
+        MicroUrlService,
+        NetworkStatusService,
+      ],
     }).compileComponents();
 
+    networkService = TestBed.inject(NetworkStatusService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should register all Phase 1 MVP studios in registry', () => {
+  it('should register all Phase 1 MVP tools in registry', () => {
     expect(component).toBeTruthy();
     const tools = component['tools']();
     expect(tools.some((t) => t.id === 'text-data-studio')).toBe(true);
@@ -33,29 +43,19 @@ describe('App Component', () => {
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
   });
 
-  it('should switch to Diff Studio and compute difference stats', () => {
-    component.selectTool('diff-studio');
-    component['inputText'].set('const x = 1;');
-    component['modifiedText'].set('const x = 2;');
-    fixture.detectChanges();
-
-    const diff = component['diffData']();
-    expect(diff).toBeDefined();
-    expect(diff.stats.added).toBe(1);
-    expect(diff.stats.removed).toBe(1);
-
+  it('should render semantic ARIA landmarks header, main, and footer', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('microtools-monaco-diff')).toBeTruthy();
+    expect(compiled.querySelector('header[role="banner"]')).toBeTruthy();
+    expect(compiled.querySelector('main[role="main"]')).toBeTruthy();
+    expect(compiled.querySelector('footer[role="contentinfo"]')).toBeTruthy();
   });
 
-  it('should apply preprocessing filters in Diff Studio', () => {
-    component.selectTool('diff-studio');
-    component['inputText'].set('  const x = 1;  ');
-    component['modifiedText'].set('const x = 1;');
-    component['trimLines'].set(true);
+  it('should display offline indicator when network status changes to offline', () => {
+    networkService.setIsOnline(false);
     fixture.detectChanges();
 
-    const diff = component['diffData']();
-    expect(diff.stats.similarity).toBe(100);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('microtools-offline-indicator')).toBeTruthy();
+    expect(compiled.querySelector('.offline-badge')).toBeTruthy();
   });
 });

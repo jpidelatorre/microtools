@@ -1,0 +1,19 @@
+{
+  "name": "Microtools — High-Performance Client-Side Developer Utilities",
+  "short_name": "Microtools",
+  "description": "100% in-browser, privacy-first developer utility suite with zero server latency and offline PWA support.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ],
+  "categories": ["developer", "utilities", "productivity"]
+}

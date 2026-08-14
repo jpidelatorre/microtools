@@ -31,6 +31,9 @@
 </header>
 
 <main class="app-main" role="main">
+  <!-- Offline Status Alert Banner -->
+  <microtools-offline-indicator />
+
   @if (activeTool(); as tool) {
     <!-- Active Tool Workspace -->
     <section class="active-tool-workspace" aria-labelledby="active-tool-title">
@@ -344,3 +347,15 @@
 
   <router-outlet />
 </main>
+
+<footer class="app-footer" role="contentinfo">
+  <div class="footer-content">
+    <div class="privacy-badge">
+      <span aria-hidden="true">🔒</span>
+      <span>100% Client-Side • Zero Data Sent to Servers • Offline Ready</span>
+    </div>
+    <div class="footer-links">
+      <span>Microtools Suite MVP</span>
+    </div>
+  </div>
+</footer>

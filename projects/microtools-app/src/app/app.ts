@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, OnInit, signal } from '@angular/co
 import { RouterOutlet } from '@angular/router';
 import {
   MicroUrlService,
+  NetworkStatusService,
   StorageService,
   ThemeService,
   ToolRegistryService,
@@ -23,6 +24,7 @@ import {
 import {
   MonacoDiffComponent,
   MonacoEditorComponent,
+  OfflineIndicator,
   Settings,
   Shell,
   TreeView,
@@ -37,6 +39,7 @@ import {
     MonacoDiffComponent,
     Settings,
     TreeView,
+    OfflineIndicator,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -47,6 +50,7 @@ export class App implements OnInit {
   protected readonly storage = inject(StorageService);
   protected readonly microUrl = inject(MicroUrlService);
   protected readonly theme = inject(ThemeService);
+  protected readonly network = inject(NetworkStatusService);
 
   protected readonly tools = this.registry.allTools;
 

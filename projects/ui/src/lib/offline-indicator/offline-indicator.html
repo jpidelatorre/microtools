@@ -1,0 +1,23 @@
+@if (!isOnline() && !isDismissed()) {
+  <aside
+    class="offline-badge"
+    role="status"
+    aria-live="polite"
+    aria-label="Offline Mode Active"
+  >
+    <div class="offline-badge-content">
+      <span class="offline-icon" aria-hidden="true">📡</span>
+      <span class="offline-text">
+        <strong>Offline Mode:</strong> All tools and state persistence remain 100% active locally.
+      </span>
+    </div>
+    <button
+      type="button"
+      class="dismiss-btn"
+      (click)="dismiss()"
+      aria-label="Dismiss offline notification"
+    >
+      ✕
+    </button>
+  </aside>
+}

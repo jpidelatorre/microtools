@@ -8,3 +8,4 @@ export * from './lib/monaco/monaco-editor.component';
 export * from './lib/monaco/monaco-diff.component';
 export * from './lib/settings/settings';
 export * from './lib/tree-view/tree-view';
+export * from './lib/offline-indicator/offline-indicator';
