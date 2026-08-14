@@ -7,8 +7,13 @@ import {
   OnDestroy,
   OnInit,
   viewChild,
+  effect,
+  afterNextRender,
 } from '@angular/core';
-import { LayoutService } from '@microtools/core';
+import { LayoutService, ThemeService } from '@microtools/core';
+import type * as MonacoType from 'monaco-editor';
+import { getAdaptiveMonacoOptions } from './monaco-config';
+import { loadMonaco } from './monaco-loader';
 
 @Component({
   selector: 'microtools-monaco-diff',
@@ -163,11 +168,45 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
   readonly useNativeFallback = model<boolean>(false);
 
   private readonly layoutService = inject(LayoutService);
+  private readonly themeService = inject(ThemeService);
   protected readonly isMobile = this.layoutService.isMobile;
 
   readonly diffContainer = viewChild<ElementRef<HTMLDivElement>>('diffContainer');
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private diffEditorInstance: any = null;
+  private diffEditorInstance: MonacoType.editor.IStandaloneDiffEditor | null = null;
+  private originalModel: MonacoType.editor.ITextModel | null = null;
+  private modifiedModel: MonacoType.editor.ITextModel | null = null;
+  private monacoApi: typeof MonacoType | null = null;
+  private resizeObserver?: ResizeObserver;
+
+  constructor() {
+    afterNextRender(() => {
+      if (!this.useNativeFallback()) {
+        this.initDiffMonaco();
+      }
+    });
+
+    // Reactive effect for models content updates
+    effect(() => {
+      const orig = this.original();
+      const mod = this.modified();
+      if (this.originalModel && this.originalModel.getValue() !== orig) {
+        this.originalModel.setValue(orig ?? '');
+      }
+      if (this.modifiedModel && this.modifiedModel.getValue() !== mod) {
+        this.modifiedModel.setValue(mod ?? '');
+      }
+    });
+
+    // Reactive effect for theme updates
+    effect(() => {
+      const theme = this.themeService.effectiveTheme();
+      if (this.monacoApi) {
+        this.monacoApi.editor.setTheme(
+          theme === 'vs-light' ? 'vs' : theme === 'hc-black' ? 'hc-black' : 'vs-dark'
+        );
+      }
+    });
+  }
 
   ngOnInit(): void {
     if (typeof window === 'undefined') {
@@ -175,14 +214,79 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
     }
   }
 
-  toggleFallback(): void {
-    this.useNativeFallback.update((fallback) => !fallback);
+  async initDiffMonaco(): Promise<void> {
+    const container = this.diffContainer()?.nativeElement;
+    if (!container || this.diffEditorInstance) return;
+
+    try {
+      this.monacoApi = await loadMonaco();
+      const theme = this.themeService.effectiveTheme();
+      const options = getAdaptiveMonacoOptions({
+        isMobile: this.isMobile(),
+        language: this.language(),
+        readOnly: true,
+        theme: theme === 'vs-light' ? 'vs' : theme === 'hc-black' ? 'hc-black' : 'vs-dark',
+      });
+
+      this.diffEditorInstance = this.monacoApi.editor.createDiffEditor(container, {
+        ...options,
+        renderSideBySide: !this.inlineView() && !this.isMobile(),
+        readOnly: true,
+        originalEditable: false,
+      });
+
+      this.originalModel = this.monacoApi.editor.createModel(this.original(), this.language());
+      this.modifiedModel = this.monacoApi.editor.createModel(this.modified(), this.language());
+
+      this.diffEditorInstance.setModel({
+        original: this.originalModel,
+        modified: this.modifiedModel,
+      });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.diffEditorInstance?.layout();
+        });
+        this.resizeObserver.observe(container);
+      }
+    } catch (e) {
+      console.warn('Monaco diff editor initialization failed, falling back to plain text:', e);
+      this.useNativeFallback.set(true);
+    }
   }
 
-  ngOnDestroy(): void {
+  toggleFallback(): void {
+    const nextFallback = !this.useNativeFallback();
+    this.useNativeFallback.set(nextFallback);
+
+    if (!nextFallback) {
+      setTimeout(() => {
+        this.initDiffMonaco();
+      }, 50);
+    } else {
+      this.cleanupMonaco();
+    }
+  }
+
+  private cleanupMonaco(): void {
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+    }
     if (this.diffEditorInstance) {
       this.diffEditorInstance.dispose();
       this.diffEditorInstance = null;
     }
+    if (this.originalModel) {
+      this.originalModel.dispose();
+      this.originalModel = null;
+    }
+    if (this.modifiedModel) {
+      this.modifiedModel.dispose();
+      this.modifiedModel = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.cleanupMonaco();
   }
 }

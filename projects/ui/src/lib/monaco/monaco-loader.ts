@@ -1,0 +1,20 @@
+import { ensureMonacoPolyfills } from './monaco-polyfill';
+
+let monacoPromise: Promise<typeof import('monaco-editor')> | null = null;
+
+export async function loadMonaco(): Promise<typeof import('monaco-editor')> {
+  ensureMonacoPolyfills();
+  if (!monacoPromise) {
+    monacoPromise = (async () => {
+      if (typeof window !== 'undefined' && !(window as any).MonacoEnvironment) {
+        (window as any).MonacoEnvironment = {
+          getWorkerUrl: function () {
+            return '';
+          },
+        };
+      }
+      return await import('monaco-editor');
+    })();
+  }
+  return monacoPromise;
+}

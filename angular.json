@@ -25,7 +25,10 @@
               }
             ],
             "styles": ["projects/microtools-app/src/styles.css"],
-            "allowedCommonJsDependencies": ["lz-string", "papaparse"]
+            "allowedCommonJsDependencies": ["lz-string", "papaparse"],
+            "loader": {
+              ".ttf": "file"
+            }
           },
           "configurations": {
             "production": {

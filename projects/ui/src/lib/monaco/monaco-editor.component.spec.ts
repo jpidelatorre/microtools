@@ -1,6 +1,7 @@
+import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { LayoutService } from '@microtools/core';
+import { LayoutService, ThemeService, StorageService } from '@microtools/core';
 import { MonacoEditorComponent } from './monaco-editor.component';
 
 describe('MonacoEditorComponent', () => {
@@ -10,16 +11,17 @@ describe('MonacoEditorComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MonacoEditorComponent],
-      providers: [LayoutService],
+      providers: [LayoutService, ThemeService, StorageService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MonacoEditorComponent);
     component = fixture.componentInstance;
-    component.useNativeFallback.set(true); // Test native mode in unit test environment
-    fixture.detectChanges();
   });
 
   it('should create and render native textarea in fallback mode', () => {
+    component.useNativeFallback.set(true);
+    fixture.detectChanges();
+
     expect(component).toBeTruthy();
     const compiled = fixture.nativeElement as HTMLElement;
     const textarea = compiled.querySelector('textarea');
@@ -27,6 +29,7 @@ describe('MonacoEditorComponent', () => {
   });
 
   it('should bind value to textarea and propagate changes', () => {
+    component.useNativeFallback.set(true);
     fixture.componentRef.setInput('value', 'initial text');
     fixture.detectChanges();
 
@@ -42,8 +45,18 @@ describe('MonacoEditorComponent', () => {
   });
 
   it('should toggle between Monaco and native fallback mode', () => {
+    component.useNativeFallback.set(true);
     expect(component.useNativeFallback()).toBe(true);
     component.toggleFallback();
     expect(component.useNativeFallback()).toBe(false);
+  });
+
+  it('should attempt Monaco editor initialization when useNativeFallback is false', async () => {
+    component.useNativeFallback.set(false);
+    fixture.detectChanges();
+
+    expect(component.useNativeFallback()).toBe(false);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.monaco-container')).toBeTruthy();
   });
 });

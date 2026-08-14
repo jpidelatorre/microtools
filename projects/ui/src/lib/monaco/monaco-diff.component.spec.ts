@@ -1,6 +1,7 @@
+import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { LayoutService } from '@microtools/core';
+import { LayoutService, ThemeService, StorageService } from '@microtools/core';
 import { MonacoDiffComponent } from './monaco-diff.component';
 
 describe('MonacoDiffComponent', () => {
@@ -10,16 +11,15 @@ describe('MonacoDiffComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MonacoDiffComponent],
-      providers: [LayoutService],
+      providers: [LayoutService, ThemeService, StorageService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MonacoDiffComponent);
     component = fixture.componentInstance;
-    component.useNativeFallback.set(true); // Test native mode in unit test environment
-    fixture.detectChanges();
   });
 
   it('should create and render native side-by-side diff in fallback mode', () => {
+    component.useNativeFallback.set(true);
     fixture.componentRef.setInput('original', 'line 1');
     fixture.componentRef.setInput('modified', 'line 1 modified');
     fixture.detectChanges();
@@ -32,6 +32,7 @@ describe('MonacoDiffComponent', () => {
   });
 
   it('should toggle fallback mode', () => {
+    component.useNativeFallback.set(true);
     expect(component.useNativeFallback()).toBe(true);
     component.toggleFallback();
     expect(component.useNativeFallback()).toBe(false);

@@ -8,9 +8,12 @@ import {
   OnInit,
   viewChild,
   effect,
+  afterNextRender,
 } from '@angular/core';
-import { LayoutService } from '@microtools/core';
+import { LayoutService, ThemeService } from '@microtools/core';
+import type * as MonacoType from 'monaco-editor';
 import { getAdaptiveMonacoOptions } from './monaco-config';
+import { loadMonaco } from './monaco-loader';
 
 @Component({
   selector: 'microtools-monaco-editor',
@@ -132,30 +135,111 @@ export class MonacoEditorComponent implements OnInit, OnDestroy {
   readonly useNativeFallback = model<boolean>(false);
 
   private readonly layoutService = inject(LayoutService);
+  private readonly themeService = inject(ThemeService);
   private readonly isMobile = this.layoutService.isMobile;
 
   readonly editorContainer = viewChild<ElementRef<HTMLDivElement>>('editorContainer');
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private editorInstance: any = null;
+  private editorInstance: MonacoType.editor.IStandaloneCodeEditor | null = null;
+  private monacoApi: typeof MonacoType | null = null;
+  private resizeObserver?: ResizeObserver;
 
   constructor() {
+    afterNextRender(() => {
+      if (!this.useNativeFallback()) {
+        this.initMonaco();
+      }
+    });
+
+    // Reactive effect for value synchronization
     effect(() => {
       const val = this.value();
       if (this.editorInstance && this.editorInstance.getValue() !== val) {
         this.editorInstance.setValue(val ?? '');
       }
     });
+
+    // Reactive effect for language update
+    effect(() => {
+      const lang = this.language();
+      if (this.editorInstance && this.monacoApi) {
+        const model = this.editorInstance.getModel();
+        if (model) {
+          this.monacoApi.editor.setModelLanguage(model, lang);
+        }
+      }
+    });
+
+    // Reactive effect for readOnly and theme update
+    effect(() => {
+      const isReadOnly = this.readOnly();
+      const theme = this.themeService.effectiveTheme();
+      if (this.editorInstance && this.monacoApi) {
+        this.editorInstance.updateOptions({
+          readOnly: isReadOnly,
+          theme: theme === 'vs-light' ? 'vs' : theme === 'hc-black' ? 'hc-black' : 'vs-dark',
+        });
+      }
+    });
   }
 
   ngOnInit(): void {
-    // If mobile or in SSR/Node testing without canvas, default fallback can be active
     if (typeof window === 'undefined') {
       this.useNativeFallback.set(true);
     }
   }
 
+  async initMonaco(): Promise<void> {
+    const container = this.editorContainer()?.nativeElement;
+    if (!container || this.editorInstance) return;
+
+    try {
+      this.monacoApi = await loadMonaco();
+      const theme = this.themeService.effectiveTheme();
+      const options = getAdaptiveMonacoOptions({
+        isMobile: this.isMobile(),
+        language: this.language(),
+        readOnly: this.readOnly(),
+        theme: theme === 'vs-light' ? 'vs' : theme === 'hc-black' ? 'hc-black' : 'vs-dark',
+      });
+
+      this.editorInstance = this.monacoApi.editor.create(container, {
+        ...options,
+        value: this.value(),
+      });
+
+      this.editorInstance.onDidChangeModelContent(() => {
+        if (this.editorInstance) {
+          const currentVal = this.editorInstance.getValue();
+          if (currentVal !== this.value()) {
+            this.value.set(currentVal);
+          }
+        }
+      });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.editorInstance?.layout();
+        });
+        this.resizeObserver.observe(container);
+      }
+    } catch (e) {
+      console.warn('Monaco editor initialization failed, falling back to native textarea:', e);
+      this.useNativeFallback.set(true);
+    }
+  }
+
   toggleFallback(): void {
-    this.useNativeFallback.update((fallback) => !fallback);
+    const nextFallback = !this.useNativeFallback();
+    this.useNativeFallback.set(nextFallback);
+
+    if (!nextFallback) {
+      setTimeout(() => {
+        this.initMonaco();
+      }, 50);
+    } else if (this.editorInstance) {
+      this.editorInstance.dispose();
+      this.editorInstance = null;
+    }
   }
 
   onNativeInput(event: Event): void {
@@ -172,6 +256,9 @@ export class MonacoEditorComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+    }
     if (this.editorInstance) {
       this.editorInstance.dispose();
       this.editorInstance = null;
