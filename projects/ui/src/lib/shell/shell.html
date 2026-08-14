@@ -53,6 +53,16 @@
     </div>
   }
 
+  <!-- Options Toolbar (Visible on Desktop across the top, and in Mobile Options tab / Stacked mode) -->
+  <div
+    class="shell-options-bar"
+    [class.mobile-hidden]="effectiveLayout() === 'single' && activeTab() !== 'options'"
+    role="region"
+    aria-label="Tool Controls and Options"
+  >
+    <ng-content select="[slot=options]" />
+  </div>
+
   <!-- Unified Shell Layout -->
   <div
     class="shell-content"
@@ -71,19 +81,6 @@
       <div class="pane-header">Input</div>
       <div class="pane-body">
         <ng-content select="[slot=input]" />
-      </div>
-    </section>
-
-    <!-- Options Pane -->
-    <section
-      class="pane pane-options"
-      [class.active]="effectiveLayout() !== 'single' || activeTab() === 'options'"
-      role="region"
-      aria-label="Options Panel"
-    >
-      <div class="pane-header">Options</div>
-      <div class="pane-body">
-        <ng-content select="[slot=options]" />
       </div>
     </section>
 

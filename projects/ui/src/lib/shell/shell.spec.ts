@@ -89,4 +89,17 @@ describe('Shell Component', () => {
     expect(sideBySideContainer).toBeTruthy();
     expect(splitter).toBeTruthy();
   });
+
+  it('should render options content in desktop side-by-side mode', () => {
+    layoutService.setIsMobile(false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const optionsContent = compiled.querySelector('[data-testid="options-pane"]');
+    expect(optionsContent).toBeTruthy();
+
+    const paneOptions = optionsContent?.closest('.pane-options, .shell-options-bar');
+    expect(paneOptions).toBeTruthy();
+    expect(paneOptions?.classList.contains('desktop-hidden')).toBe(false);
+  });
 });

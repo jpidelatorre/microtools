@@ -78,6 +78,20 @@
   background: rgba(56, 189, 248, 0.25);
 }
 
+/* Shell Options Bar */
+.shell-options-bar {
+  background: rgba(30, 41, 59, 0.6);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: center;
+  z-index: 10;
+}
+
+.shell-options-bar.mobile-hidden {
+  display: none;
+}
+
 /* Shell Content Base */
 .shell-content {
   flex: 1;
@@ -143,10 +157,6 @@
   min-height: 180px;
 }
 
-.layout-stacked .pane-options {
-  min-height: auto;
-}
-
 /* Mode 3: Side-by-Side (Desktop) */
 .layout-side-by-side {
   flex-direction: row;
@@ -157,10 +167,6 @@
 .layout-side-by-side .pane {
   display: flex;
   height: 100%;
-}
-
-.layout-side-by-side .pane-options {
-  display: none; /* Options dock inside input or bottom sheet */
 }
 
 .splitter {
