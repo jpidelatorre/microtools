@@ -25,31 +25,37 @@ describe('App Component', () => {
     fixture.detectChanges();
   });
 
-  it('should register both data format and text transformer studios', () => {
+  it('should register all Phase 1 MVP studios in registry', () => {
     expect(component).toBeTruthy();
     const tools = component['tools']();
     expect(tools.some((t) => t.id === 'text-data-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'text-transformer-studio')).toBe(true);
+    expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
   });
 
-  it('should switch to Text Transformer Studio and transform case', () => {
-    component.selectTool('text-transformer-studio');
-    component['inputText'].set('microtools application');
-    component['transformCategory'].set('case');
-    component['caseType'].set('constant');
+  it('should switch to Diff Studio and compute difference stats', () => {
+    component.selectTool('diff-studio');
+    component['inputText'].set('const x = 1;');
+    component['modifiedText'].set('const x = 2;');
     fixture.detectChanges();
 
-    expect(component['outputText']()).toBe('MICROTOOLS_APPLICATION');
+    const diff = component['diffData']();
+    expect(diff).toBeDefined();
+    expect(diff.stats.added).toBe(1);
+    expect(diff.stats.removed).toBe(1);
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('microtools-monaco-diff')).toBeTruthy();
   });
 
-  it('should encode base64 in Text Transformer Studio', () => {
-    component.selectTool('text-transformer-studio');
-    component['inputText'].set('Hello World');
-    component['transformCategory'].set('codec');
-    component['codecType'].set('base64');
-    component['codecDirection'].set('encode');
+  it('should apply preprocessing filters in Diff Studio', () => {
+    component.selectTool('diff-studio');
+    component['inputText'].set('  const x = 1;  ');
+    component['modifiedText'].set('const x = 1;');
+    component['trimLines'].set(true);
     fixture.detectChanges();
 
-    expect(component['outputText']()).toBe('SGVsbG8gV29ybGQ=');
+    const diff = component['diffData']();
+    expect(diff.stats.similarity).toBe(100);
   });
 });

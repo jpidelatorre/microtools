@@ -36,7 +36,9 @@
     <section class="active-tool-workspace" aria-labelledby="active-tool-title">
       <div class="tool-meta-header">
         <div class="tool-meta-info">
-          <span class="tool-meta-icon" aria-hidden="true">{{ tool.icon === 'file-code' ? '📄' : '⚡' }}</span>
+          <span class="tool-meta-icon" aria-hidden="true">{{
+            tool.icon === 'file-code' ? '📄' : tool.icon === 'git-compare' ? '🔀' : '⚡'
+          }}</span>
           <div>
             <h2 id="active-tool-title" class="active-tool-name">{{ tool.name }}</h2>
             <p class="active-tool-desc">{{ tool.description }}</p>
@@ -62,11 +64,32 @@
         <microtools-shell>
           <!-- Input Slot -->
           <div slot="input" class="pane-fill">
-            <microtools-monaco-editor
-              [(value)]="inputText"
-              [language]="tool.id === 'text-data-studio' ? sourceFormat() : 'plaintext'"
-              placeholder="Paste or type data here..."
-            />
+            @if (tool.id === 'diff-studio') {
+              <div class="diff-dual-inputs">
+                <div class="diff-input-col">
+                  <div class="col-title">Original (Before)</div>
+                  <microtools-monaco-editor
+                    [(value)]="inputText"
+                    language="typescript"
+                    placeholder="Original text/code..."
+                  />
+                </div>
+                <div class="diff-input-col">
+                  <div class="col-title">Modified (After)</div>
+                  <microtools-monaco-editor
+                    [(value)]="modifiedText"
+                    language="typescript"
+                    placeholder="Modified text/code..."
+                  />
+                </div>
+              </div>
+            } @else {
+              <microtools-monaco-editor
+                [(value)]="inputText"
+                [language]="tool.id === 'text-data-studio' ? sourceFormat() : 'plaintext'"
+                placeholder="Paste or type data here..."
+              />
+            }
           </div>
 
           <!-- Options Slot -->
@@ -205,6 +228,54 @@
                   </label>
                 }
               </div>
+            } @else if (tool.id === 'diff-studio') {
+              <div class="diff-options-container">
+                <div class="diff-filters-row">
+                  <label class="filter-checkbox-label">
+                    <input
+                      type="checkbox"
+                      [checked]="ignoreWhitespace()"
+                      (change)="ignoreWhitespace.set($any($event.target).checked)"
+                    />
+                    <span>Ignore Whitespace</span>
+                  </label>
+
+                  <label class="filter-checkbox-label">
+                    <input
+                      type="checkbox"
+                      [checked]="ignoreCase()"
+                      (change)="ignoreCase.set($any($event.target).checked)"
+                    />
+                    <span>Ignore Casing</span>
+                  </label>
+
+                  <label class="filter-checkbox-label">
+                    <input
+                      type="checkbox"
+                      [checked]="trimLines()"
+                      (change)="trimLines.set($any($event.target).checked)"
+                    />
+                    <span>Trim Lines</span>
+                  </label>
+
+                  <label class="filter-checkbox-label">
+                    <input
+                      type="checkbox"
+                      [checked]="ignoreEmptyLines()"
+                      (change)="ignoreEmptyLines.set($any($event.target).checked)"
+                    />
+                    <span>Ignore Blank Lines</span>
+                  </label>
+                </div>
+
+                @if (diffData()?.stats; as stats) {
+                  <div class="diff-stats-bar" aria-label="Diff Statistics">
+                    <span class="stat-badge added">+{{ stats.added }} Added</span>
+                    <span class="stat-badge removed">-{{ stats.removed }} Removed</span>
+                    <span class="stat-badge similarity">{{ stats.similarity }}% Match</span>
+                  </div>
+                }
+              </div>
             } @else {
               <span class="options-hint">Live transformation active</span>
             }
@@ -212,7 +283,13 @@
 
           <!-- Output Slot -->
           <div slot="output" class="pane-fill">
-            @if (tool.id === 'text-data-studio' && operation() === 'tree') {
+            @if (tool.id === 'diff-studio') {
+              <microtools-monaco-diff
+                [original]="diffData()?.original ?? ''"
+                [modified]="diffData()?.modified ?? ''"
+                language="typescript"
+              />
+            } @else if (tool.id === 'text-data-studio' && operation() === 'tree') {
               <microtools-tree-view [data]="parsedData()" />
             } @else {
               <microtools-monaco-editor
@@ -243,7 +320,9 @@
           [attr.aria-pressed]="activeTool()?.id === tool.id"
         >
           <div class="tool-card-header">
-            <span class="tool-icon" aria-hidden="true">{{ tool.icon === 'file-code' ? '📄' : '⚡' }}</span>
+            <span class="tool-icon" aria-hidden="true">{{
+              tool.icon === 'file-code' ? '📄' : tool.icon === 'git-compare' ? '🔀' : '⚡'
+            }}</span>
             <span class="tool-category">{{ tool.category }}</span>
           </div>
           <h3 class="tool-name">{{ tool.name }}</h3>

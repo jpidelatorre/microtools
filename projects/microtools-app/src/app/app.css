@@ -174,8 +174,8 @@
 }
 
 .shell-wrapper {
-  min-height: 420px;
-  height: 480px;
+  min-height: 440px;
+  height: 500px;
 }
 
 .pane-fill {
@@ -184,6 +184,37 @@
   min-height: 250px;
   display: flex;
   flex-direction: column;
+}
+
+/* Diff Dual Inputs */
+.diff-dual-inputs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  height: 100%;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .diff-dual-inputs {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.diff-input-col {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 180px;
+}
+
+.col-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #94a3b8;
+  padding: 0.2rem 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 /* Options Drawer Controls */
@@ -196,6 +227,68 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+.diff-options-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.diff-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.filter-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.filter-checkbox-label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.diff-stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.stat-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.375rem;
+}
+
+.stat-badge.added {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.stat-badge.removed {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.stat-badge.similarity {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 .option-control {

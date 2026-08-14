@@ -9,3 +9,5 @@ export * from './lib/text-transformer/case-transformer';
 export * from './lib/text-transformer/codecs';
 export * from './lib/text-transformer/jwt-inspector';
 export * from './lib/text-transformer/text-transformer-studio';
+export * from './lib/diff-studio/diff-engine';
+export * from './lib/diff-studio/diff-studio';

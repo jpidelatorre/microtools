@@ -13,16 +13,31 @@ import {
   CodecType,
   dataFormatStudio,
   DataOperation,
+  diffStudio,
+  DiffStudioStats,
   FormatType,
   textTransformerStudio,
   tracerTool,
   TransformCategory,
 } from '@microtools/tools';
-import { MonacoEditorComponent, Settings, Shell, TreeView } from '@microtools/ui';
+import {
+  MonacoDiffComponent,
+  MonacoEditorComponent,
+  Settings,
+  Shell,
+  TreeView,
+} from '@microtools/ui';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Shell, MonacoEditorComponent, Settings, TreeView],
+  imports: [
+    RouterOutlet,
+    Shell,
+    MonacoEditorComponent,
+    MonacoDiffComponent,
+    Settings,
+    TreeView,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -38,8 +53,9 @@ export class App implements OnInit {
   /** Active selected tool */
   protected readonly activeTool = signal<MicrotoolDefinition | null>(null);
 
-  /** User input signal */
+  /** User input signals */
   protected readonly inputText = signal<string>('');
+  protected readonly modifiedText = signal<string>('');
 
   /** Data Studio specific options */
   protected readonly sourceFormat = signal<FormatType>('json');
@@ -52,6 +68,12 @@ export class App implements OnInit {
   protected readonly caseType = signal<CaseType>('camel');
   protected readonly codecType = signal<CodecType>('base64');
   protected readonly codecDirection = signal<CodecDirection>('encode');
+
+  /** Diff Studio specific options */
+  protected readonly ignoreWhitespace = signal<boolean>(false);
+  protected readonly ignoreCase = signal<boolean>(false);
+  protected readonly trimLines = signal<boolean>(false);
+  protected readonly ignoreEmptyLines = signal<boolean>(false);
 
   /** Settings dialog visibility */
   protected readonly isSettingsOpen = signal<boolean>(false);
@@ -104,6 +126,30 @@ export class App implements OnInit {
         };
       }
 
+      if (tool.id === 'diff-studio') {
+        const res = tool.execute({
+          originalText: input,
+          modifiedText: this.modifiedText(),
+          ignoreWhitespace: this.ignoreWhitespace(),
+          ignoreCase: this.ignoreCase(),
+          trimLines: this.trimLines(),
+          ignoreEmptyLines: this.ignoreEmptyLines(),
+        }) as {
+          original: string;
+          modified: string;
+          stats: DiffStudioStats;
+          summary: string;
+          isValid: boolean;
+          error?: string;
+        };
+        return {
+          output: res.summary,
+          diffData: res,
+          isValid: res.isValid,
+          error: res.error,
+        };
+      }
+
       // Default generic tool runner (tracerTool etc.)
       const res = tool.execute({ input }) as Record<string, unknown>;
       return {
@@ -122,7 +168,8 @@ export class App implements OnInit {
   });
 
   protected readonly outputText = computed<string>(() => this.executionResult().output ?? '');
-  protected readonly parsedData = computed<unknown>(() => this.executionResult().parsedData);
+  protected readonly parsedData = computed<unknown>(() => (this.executionResult() as any).parsedData);
+  protected readonly diffData = computed(() => (this.executionResult() as any).diffData);
   protected readonly hasError = computed<boolean>(() => !this.executionResult().isValid);
   protected readonly errorMessage = computed<string | undefined>(
     () => this.executionResult().error
@@ -154,6 +201,7 @@ export class App implements OnInit {
           toolId: tool.id,
           inputs: {
             input,
+            modifiedText: this.modifiedText(),
             sourceFormat: this.sourceFormat(),
             targetFormat: this.targetFormat(),
             operation: this.operation(),
@@ -161,6 +209,10 @@ export class App implements OnInit {
             caseType: this.caseType(),
             codecType: this.codecType(),
             codecDirection: this.codecDirection(),
+            ignoreWhitespace: this.ignoreWhitespace(),
+            ignoreCase: this.ignoreCase(),
+            trimLines: this.trimLines(),
+            ignoreEmptyLines: this.ignoreEmptyLines(),
           },
         });
       }
@@ -171,6 +223,7 @@ export class App implements OnInit {
     this.registry.registerTool(tracerTool);
     this.registry.registerTool(dataFormatStudio);
     this.registry.registerTool(textTransformerStudio);
+    this.registry.registerTool(diffStudio);
     this.restoreStateFromUrlOrDefaults();
   }
 
@@ -179,9 +232,16 @@ export class App implements OnInit {
       const restored = this.microUrl.restoreFromHash(window.location.hash);
       if (restored) {
         this.selectTool(restored.toolId);
-        const inputVal = restored.inputs['input'] ?? restored.inputs['sourceText'] ?? restored.inputs['inputText'];
+        const inputVal =
+          restored.inputs['input'] ??
+          restored.inputs['sourceText'] ??
+          restored.inputs['inputText'] ??
+          restored.inputs['originalText'];
         if (typeof inputVal === 'string') {
           this.inputText.set(inputVal);
+        }
+        if (typeof restored.inputs['modifiedText'] === 'string') {
+          this.modifiedText.set(restored.inputs['modifiedText']);
         }
         if (restored.inputs['sourceFormat']) {
           this.sourceFormat.set(restored.inputs['sourceFormat'] as FormatType);
@@ -204,6 +264,18 @@ export class App implements OnInit {
         if (restored.inputs['codecDirection']) {
           this.codecDirection.set(restored.inputs['codecDirection'] as CodecDirection);
         }
+        if (typeof restored.inputs['ignoreWhitespace'] === 'boolean') {
+          this.ignoreWhitespace.set(restored.inputs['ignoreWhitespace']);
+        }
+        if (typeof restored.inputs['ignoreCase'] === 'boolean') {
+          this.ignoreCase.set(restored.inputs['ignoreCase']);
+        }
+        if (typeof restored.inputs['trimLines'] === 'boolean') {
+          this.trimLines.set(restored.inputs['trimLines']);
+        }
+        if (typeof restored.inputs['ignoreEmptyLines'] === 'boolean') {
+          this.ignoreEmptyLines.set(restored.inputs['ignoreEmptyLines']);
+        }
         return;
       }
     }
@@ -218,6 +290,10 @@ export class App implements OnInit {
       const defaultVal = found.inputs[0]?.defaultValue;
       if (typeof defaultVal === 'string') {
         this.inputText.set(defaultVal);
+      }
+      const secondVal = found.inputs[1]?.defaultValue;
+      if (typeof secondVal === 'string') {
+        this.modifiedText.set(secondVal);
       }
     }
   }
@@ -234,6 +310,7 @@ export class App implements OnInit {
       toolId: tool.id,
       inputs: {
         input: this.inputText(),
+        modifiedText: this.modifiedText(),
         sourceFormat: this.sourceFormat(),
         targetFormat: this.targetFormat(),
         operation: this.operation(),
@@ -241,6 +318,10 @@ export class App implements OnInit {
         caseType: this.caseType(),
         codecType: this.codecType(),
         codecDirection: this.codecDirection(),
+        ignoreWhitespace: this.ignoreWhitespace(),
+        ignoreCase: this.ignoreCase(),
+        trimLines: this.trimLines(),
+        ignoreEmptyLines: this.ignoreEmptyLines(),
       },
     });
 
