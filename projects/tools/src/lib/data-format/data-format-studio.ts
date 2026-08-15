@@ -161,10 +161,11 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
 
     try {
       const parsed = provider.parse(raw);
+      const targetProvider = defaultFormatRegistry.getProvider(targetFormat) ?? provider;
 
       if (operation === 'minify') {
         return {
-          output: provider.minify(parsed),
+          output: targetProvider.minify(parsed),
           parsedData: parsed,
           detectedFormat: effectiveSource,
           isValid: true,
@@ -184,7 +185,7 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
       }
 
       // Default: format / tree
-      const formatted = provider.format(parsed, indent);
+      const formatted = targetProvider.format(parsed, indent);
       return {
         output: formatted,
         parsedData: parsed,

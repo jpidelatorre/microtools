@@ -67,7 +67,7 @@ export class YamlFormatProvider implements DataFormatProvider {
   }
 
   minify(data: unknown): string {
-    return YAML.stringify(data, { flowCollectionPadding: false });
+    return YAML.stringify(data, { collectionStyle: 'flow' });
   }
 
   validate(text: string): FormatValidationResult {

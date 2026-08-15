@@ -62,6 +62,42 @@ describe('dataFormatStudio Microtool', () => {
     expect(result.output).toBe('{"title":"Microtools"}');
   });
 
+  it('should minify YAML input to compact flow format when targetFormat is yaml', async () => {
+    const result = await dataFormatStudio.execute({
+      sourceText: 'title: Microtools\nversion: 1\n',
+      sourceFormat: 'yaml',
+      targetFormat: 'yaml',
+      operation: 'minify',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.output.trim()).toBe('{ title: Microtools, version: 1 }');
+  });
+
+  it('should minify XML input without whitespace when targetFormat is xml', async () => {
+    const result = await dataFormatStudio.execute({
+      sourceText: '<root>\n  <title>Microtools</title>\n  <version>1</version>\n</root>',
+      sourceFormat: 'xml',
+      targetFormat: 'xml',
+      operation: 'minify',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.output).toBe('<root><title>Microtools</title><version>1</version></root>');
+  });
+
+  it('should convert and minify across formats (e.g. JSON to compact YAML)', async () => {
+    const result = await dataFormatStudio.execute({
+      sourceText: '{"title": "Microtools", "version": 1}',
+      sourceFormat: 'json',
+      targetFormat: 'yaml',
+      operation: 'minify',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.output.trim()).toBe('{ title: Microtools, version: 1 }');
+  });
+
   it('should convert JSON to YAML', async () => {
     const result = await dataFormatStudio.execute({
       sourceText: '{"title":"Microtools"}',

@@ -94,6 +94,14 @@ describe('DataFormatRegistry and Built-in Providers', () => {
 
       expect(provider!.validate(yamlStr).valid).toBe(true);
     });
+
+    it('should minify YAML into compact flow format', () => {
+      const provider = registry.getProvider('yaml');
+      expect(provider).toBeDefined();
+
+      const minified = provider!.minify({ title: 'Microtools', count: 42 });
+      expect(minified.trim()).toBe('{ title: Microtools, count: 42 }');
+    });
   });
 
   describe('TOML Provider', () => {
@@ -146,6 +154,14 @@ describe('DataFormatRegistry and Built-in Providers', () => {
 
       expect(provider!.validate(xmlStr).valid).toBe(true);
       expect(provider!.validate('<root><unclosed>').valid).toBe(false);
+    });
+
+    it('should minify XML without whitespace between tags', () => {
+      const provider = registry.getProvider('xml');
+      expect(provider).toBeDefined();
+
+      const minified = provider!.minify({ root: { title: 'Microtools', version: 1 } });
+      expect(minified).toBe('<root><title>Microtools</title><version>1</version></root>');
     });
   });
 
