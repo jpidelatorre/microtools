@@ -1,59 +1,74 @@
 # Microtools
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.4.
+An offline-first, privacy-focused developer workstation and micro-utility suite. All data processing, code manipulation, and file conversions occur directly inside your web browser with zero server transmission, zero latency, and complete privacy.
 
-## Development server
+## Core Pillars
 
-To start a local development server, run:
+- **100% Client-Side Privacy**: Your code, sensitive data, tokens, and files never leave your device. All operations execute strictly in your local browser environment.
 
-```bash
-ng serve
-```
+- **Offline-First & Installable**: Designed to work reliably without an active internet connection. Install it directly as an app on iOS, Android, macOS, Windows, or Linux.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- **Mobile-First & Responsive**: A flexible workspace interface featuring customizable single-pane, stacked, and side-by-side layouts tailored for smartphones, tablets, and wide desktop screens alike.
 
-## Code scaffolding
+- **Accessible & Adaptive**: Built with high contrast support, light and dark themes, full keyboard navigation, and screen reader support.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Built-in Tools
 
-```bash
-ng generate component component-name
-```
+### Text Manipulation
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- **Data Format Studio**: Format, validate, and convert structured data seamlessly across JSON, YAML, TOML, CSV, and XML formats.
 
-```bash
-ng generate --help
-```
+- **Markdown Studio & Exporter**: Author rich markdown documents with live previews and export styled output to HTML and printable PDFs.
 
-## Building
+- **Text Transformer & Decoder**: Transform text casing styles, encode or decode common formats (such as Base64, URL, and Hex), and inspect token payloads with expiration indicators.
 
-To build the project run:
+- **Regex Playground**: Test regular expressions in real time, extract captured match groups, and explore visual pattern breakdowns.
 
-```bash
-ng build
-```
+- **Code & Text Diff Studio**: Compare two snippets side-by-side or in a unified view, highlighting additions, deletions, and character-level edits.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+### Web Development
 
-## Running unit tests
+- **CSS Flexbox & Grid Generator**: Visually construct responsive layouts and generate clean, modern CSS.
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+- **SVG Optimizer & Inspector**: Minify and clean vector assets by stripping redundant data while visually monitoring quality and file size savings.
 
-```bash
-ng test
-```
+- **Color Lab**: Explore an interactive 360-degree color wheel, convert between modern color spaces, simulate vision deficiencies, and evaluate WCAG contrast ratios.
 
-## Running end-to-end tests
+- **Cron Expression Inspector**: Translate cron schedules into clear, human-readable explanations and review upcoming run times.
 
-For end-to-end (e2e) testing, run:
+- **HTTP Headers Workbench**: Look up header specifications, parse User-Agent strings, inspect MIME types, and configure security policies.
 
-```bash
-ng e2e
-```
+### Media and File Studio
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+- **Image Studio**: Inspect camera metadata and convert or compress images across modern formats such as PNG, JPEG, WebP, and AVIF.
 
-## Additional Resources
+- **Audio Waveform & Tag Inspector**: Visualize audio tracks with an interactive waveform player and extract embedded metadata tags.
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- **PDF Studio & Extractor**: View documents locally, extract text, and inspect page structures directly on-device.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js (version 20 or newer recommended)
+- npm
+
+### Running Locally
+
+1. Install project dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Start the local development server:
+
+   ```bash
+   npm start
+   ```
+
+3. Open your browser and navigate to `http://localhost:4200/`.
+
+### Offline Installation
+
+When visiting the application in any modern browser, select the **Install** or **Add to Home Screen** prompt in the address bar to use Microtools completely offline.
