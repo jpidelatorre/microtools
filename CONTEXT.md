@@ -60,6 +60,10 @@ _Avoid_: Locked tab, sticky tab
 The centralized service managing serialized state snapshots, Monaco text models, and view states across all open tabs.
 _Avoid_: Tab manager, session cache
 
+**System View Tab**:
+A specialized workspace tab hosting built-in application views (e.g. Settings, About, Documentation, Keyboard Shortcuts) directly within the Tabbed Workspace.
+_Avoid_: System modal, config popup
+
 **Auxiliary Panel**:
 The bottom collapsible drawer displaying diagnostics, syntax errors, and execution metrics.
 _Avoid_: Console, bottom drawer, error log
