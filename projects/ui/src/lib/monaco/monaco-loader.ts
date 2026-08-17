@@ -8,8 +8,11 @@ export async function loadMonaco(): Promise<typeof import('monaco-editor')> {
     monacoPromise = (async () => {
       if (typeof window !== 'undefined' && !(window as any).MonacoEnvironment) {
         (window as any).MonacoEnvironment = {
-          getWorkerUrl: function () {
-            return '';
+          getWorker: function () {
+            const blob = new Blob(['self.onmessage = function () {};'], {
+              type: 'application/javascript',
+            });
+            return new Worker(URL.createObjectURL(blob));
           },
         };
       }
