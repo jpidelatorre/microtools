@@ -14,6 +14,14 @@ _Avoid_: Plugin app, widget, script
 The central directory that manages tool discovery, categorization, search indexing, and lifecycle.
 _Avoid_: App store, service locator, tool manager
 
+**Action Catalog**:
+The declarative registry of all executable commands, categories, scopes, and default keybindings across the application.
+_Avoid_: Command list, action table
+
+**Hotkey Registry**:
+The central service that manages keyboard shortcut bindings, modifier normalization (Meta/Ctrl), priority key interception, and user customization overrides.
+_Avoid_: Key mapper, shortcut manager
+
 **Extension**:
 A modular unit of capability registered to an individual microtool's internal registry (e.g. a specific data format parser or string transformer).
 _Avoid_: Addon, sub-plugin, handler
