@@ -5,6 +5,8 @@ import {
   CommandPaletteService,
   HotkeyRegistryService,
   LayoutService,
+  MenuGroup,
+  MenuItem,
   MicroUrlService,
   NetworkStatusService,
   SidebarView,
@@ -36,6 +38,7 @@ import {
   ActivityBar,
   CommandPalette,
   IdeShell,
+  MenuBar,
   MonacoDiffComponent,
   MonacoEditorComponent,
   OfflineIndicator,
@@ -52,6 +55,7 @@ import {
   imports: [
     RouterOutlet,
     IdeShell,
+    MenuBar,
     ActivityBar,
     ToolExplorer,
     CommandPalette,
@@ -96,6 +100,131 @@ export class App implements OnInit {
     if (!tab) return null;
     return this.registry.getTool(tab.toolId) ?? null;
   });
+
+  /** Top desktop and mobile menu bar structure */
+  readonly menus = computed<MenuGroup[]>(() => [
+    {
+      id: 'file',
+      label: 'File',
+      items: [
+        {
+          id: 'file.quickOpen',
+          label: 'Quick Open / New Tab...',
+          hotkey: 'Mod+P',
+          handler: () => this.commandPalette.open(''),
+        },
+        {
+          id: 'file.closeTab',
+          label: 'Close Tab',
+          hotkey: 'Mod+W',
+          isEnabled: () => this.workspaceTabs.activeTab() !== null,
+          handler: () => {
+            const id = this.workspaceTabs.activeTabId();
+            if (id) this.onCloseTab(id);
+          },
+        },
+        {
+          id: 'file.closeAll',
+          label: 'Close All Tabs',
+          isEnabled: () => this.workspaceTabs.openTabs().length > 0,
+          handler: () => this.onCloseAllTabs(),
+        },
+        { id: 'file.div1', label: '', isDivider: true },
+        {
+          id: 'file.share',
+          label: 'Share via Micro-URL',
+          handler: () => this.shareToolState(),
+        },
+        { id: 'file.div2', label: '', isDivider: true },
+        {
+          id: 'file.settings',
+          label: 'Settings',
+          hotkey: 'Mod+,',
+          handler: () => this.openSettings(),
+        },
+      ],
+    },
+    {
+      id: 'edit',
+      label: 'Edit',
+      items: [
+        {
+          id: 'edit.clear',
+          label: 'Clear Input',
+          isEnabled: () => this.inputText().length > 0,
+          handler: () => {
+            this.inputText.set('');
+          },
+        },
+      ],
+    },
+    {
+      id: 'tools',
+      label: 'Tools',
+      items: this.tools().map((tool) => ({
+        id: `tool.${tool.id}`,
+        label: tool.name,
+        icon: tool.icon,
+        handler: () => this.selectTool(tool.id),
+      })),
+    },
+    {
+      id: 'view',
+      label: 'View',
+      items: [
+        {
+          id: 'view.toggleSidebar',
+          label: 'Toggle Primary Side Bar',
+          hotkey: 'Mod+B',
+          handler: () => this.layout.toggleSidebarCollapse(),
+        },
+        {
+          id: 'view.toggleAuxiliary',
+          label: 'Toggle Auxiliary Panel',
+          hotkey: 'Mod+J',
+          handler: () => this.layout.toggleAuxiliary(),
+        },
+        { id: 'view.div1', label: '', isDivider: true },
+        {
+          id: 'view.commands',
+          label: 'Command Palette...',
+          hotkey: 'Mod+Shift+P',
+          handler: () => this.commandPalette.openCommands(),
+        },
+        {
+          id: 'view.quickOpen',
+          label: 'Quick Open Tools...',
+          hotkey: 'Mod+P',
+          handler: () => this.commandPalette.open(''),
+        },
+        { id: 'view.div2', label: '', isDivider: true },
+        {
+          id: 'view.resetLayout',
+          label: 'Reset View Layout',
+          handler: () => this.layout.resetLayout(),
+        },
+      ],
+    },
+    {
+      id: 'help',
+      label: 'Help',
+      items: [
+        {
+          id: 'help.shortcuts',
+          label: 'Keyboard Shortcuts Cheat Sheet',
+          hotkey: '?',
+          handler: () => this.commandPalette.openShortcuts(),
+        },
+        {
+          id: 'help.about',
+          label: 'About Microtools IDE',
+          handler: () => {
+            this.commandPalette.openShortcuts();
+          },
+        },
+      ],
+    },
+  ]);
 
   /** User input signals */
   protected readonly inputText = signal<string>('');
@@ -367,12 +496,50 @@ export class App implements OnInit {
         category: 'View',
         defaultHotkey: 'Mod+W',
         scope: 'global',
+        isEnabled: () => this.workspaceTabs.activeTab() !== null,
         handler: () => {
           const activeId = this.workspaceTabs.activeTabId();
           if (activeId) {
-            this.workspaceTabs.closeTab(activeId);
+            this.onCloseTab(activeId);
           }
         },
+      },
+      {
+        id: 'workbench.action.closeAllTabs',
+        title: 'Close All Tabs',
+        category: 'View',
+        scope: 'global',
+        isEnabled: () => this.workspaceTabs.openTabs().length > 0,
+        handler: () => this.onCloseAllTabs(),
+      },
+      {
+        id: 'workbench.action.shareState',
+        title: 'Share State via Micro-URL',
+        category: 'Workspace',
+        scope: 'global',
+        handler: () => this.shareToolState(),
+      },
+      {
+        id: 'workbench.action.clearInput',
+        title: 'Clear Current Input',
+        category: 'Workspace',
+        scope: 'tool',
+        isEnabled: () => this.inputText().length > 0,
+        handler: () => this.inputText.set(''),
+      },
+      {
+        id: 'workbench.action.resetLayout',
+        title: 'Reset View Layout',
+        category: 'View',
+        scope: 'global',
+        handler: () => this.layout.resetLayout(),
+      },
+      {
+        id: 'workbench.action.about',
+        title: 'About Microtools IDE',
+        category: 'Help',
+        scope: 'global',
+        handler: () => this.commandPalette.openShortcuts(),
       },
     ]);
   }

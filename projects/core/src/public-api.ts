@@ -16,4 +16,5 @@ export * from './lib/fuzzy-search/fuzzy-match';
 export * from './lib/workspace/workspace-tab';
 export * from './lib/workspace/workspace-tab.service';
 export * from './lib/workspace/tab-state-registry.service';
+export * from './lib/action-catalog/menu-models';
 export * from './lib/tool-icon.helper';

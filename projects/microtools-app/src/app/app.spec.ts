@@ -63,13 +63,28 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
   });
 
-  it('should register core IDE commands in Action Catalog including closeActiveTab', () => {
+  it('should register core IDE commands in Action Catalog including closeActiveTab and closeAllTabs', () => {
     expect(actionCatalog.getCommand('workbench.action.toggleSidebar')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.toggleAuxiliary')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.openSettings')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.quickOpen')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.showCommands')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.closeActiveTab')).toBeTruthy();
+    expect(actionCatalog.getCommand('workbench.action.closeAllTabs')).toBeTruthy();
+  });
+
+  it('should render Top Menu Bar with all 5 core menus (File, Edit, Tools, View, Help)', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const menuBar = compiled.querySelector('microtools-menu-bar');
+    expect(menuBar).toBeTruthy();
+
+    const topButtons = compiled.querySelectorAll('.top-menu-btn');
+    expect(topButtons.length).toBe(5);
+    expect(topButtons[0].textContent?.trim()).toBe('File');
+    expect(topButtons[1].textContent?.trim()).toBe('Edit');
+    expect(topButtons[2].textContent?.trim()).toBe('Tools');
+    expect(topButtons[3].textContent?.trim()).toBe('View');
+    expect(topButtons[4].textContent?.trim()).toBe('Help');
   });
 
   it('should trigger Command Palette when executing quickOpen and showCommands', async () => {

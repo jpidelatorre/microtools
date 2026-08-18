@@ -1,0 +1,175 @@
+<div class="menubar-container" role="menubar" aria-label="Application Menu Bar">
+  <!-- Left: Brand & Desktop Menus or Mobile Hamburger -->
+  <div class="menubar-left">
+    @if (isMobile()) {
+      <button
+        type="button"
+        class="mobile-hamburger-btn"
+        (click)="toggleMobileDrawer($event)"
+        [attr.aria-expanded]="isMobileDrawerOpen()"
+        aria-label="Toggle Application Menu"
+        title="Menu"
+      >
+        <span class="hamburger-icon" aria-hidden="true">☰</span>
+        <span class="brand-icon" aria-hidden="true">⚡</span>
+      </button>
+      <span class="brand-title mobile">{{ title() }}</span>
+    } @else {
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">⚡</span>
+        <h1 class="brand-title">{{ title() }}</h1>
+      </div>
+
+      <!-- Desktop Top Menu Bar -->
+      <nav class="desktop-menus" aria-label="Desktop Menu Bar">
+        @for (group of menus(); track group.id; let groupIdx = $index) {
+          <div class="menu-group-wrapper">
+            <button
+              type="button"
+              class="top-menu-btn"
+              [class.active]="activeMenuIndex() === groupIdx"
+              role="menuitem"
+              aria-haspopup="true"
+              [attr.aria-expanded]="activeMenuIndex() === groupIdx"
+              (click)="toggleMenu(groupIdx, $event)"
+              (mouseenter)="onMenuHover(groupIdx)"
+            >
+              {{ group.label }}
+            </button>
+
+            <!-- Dropdown Popup -->
+            @if (activeMenuIndex() === groupIdx) {
+              <div
+                class="menu-dropdown"
+                role="menu"
+                [attr.aria-label]="group.label + ' Menu'"
+                (click)="$event.stopPropagation()"
+              >
+                @for (item of group.items; track item.id; let itemIdx = $index) {
+                  @if (item.isDivider) {
+                    <div class="menu-divider" role="separator" aria-hidden="true"></div>
+                  } @else {
+                    <button
+                      type="button"
+                      class="menu-item-btn"
+                      [class.disabled]="!isItemEnabled(item)"
+                      [class.highlighted]="activeItemIndex() === itemIdx"
+                      role="menuitem"
+                      [attr.aria-disabled]="!isItemEnabled(item)"
+                      (click)="onItemClick(item, $event)"
+                      (mouseenter)="activeItemIndex.set(itemIdx)"
+                    >
+                      <div class="menu-item-main">
+                        @if (item.icon) {
+                          <span class="menu-item-icon" aria-hidden="true">
+                            {{ getToolIcon(item.icon) }}
+                          </span>
+                        }
+                        <span class="menu-item-label">{{ item.label }}</span>
+                      </div>
+
+                      @if (item.hotkey) {
+                        <kbd class="menu-item-hotkey">{{ item.hotkey }}</kbd>
+                      }
+                    </button>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      </nav>
+    }
+  </div>
+
+  <!-- Right: Header Actions (Share, Settings, Mode Badge) -->
+  <div class="menubar-right">
+    <button
+      type="button"
+      class="header-action-btn share-btn"
+      (click)="shareClick.emit()"
+      [attr.aria-label]="shareCopied() ? 'Share URL copied to clipboard' : 'Share current tool state via micro-URL'"
+      [title]="shareCopied() ? 'Copied!' : 'Share via Micro-URL'"
+    >
+      <span>{{ shareCopied() ? '✅ Copied!' : '🔗 Share' }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="header-action-btn settings-btn"
+      (click)="settingsClick.emit()"
+      aria-label="Open Workspace Settings"
+      title="Settings (Mod+,)"
+    >
+      <span aria-hidden="true">⚙️</span>
+    </button>
+
+    @if (!isMobile()) {
+      <span class="badge mode-badge" aria-label="Build Mode">IDE Mode</span>
+    }
+  </div>
+</div>
+
+<!-- Mobile Slide-Out Drawer Sheet -->
+@if (isMobile() && isMobileDrawerOpen()) {
+  <div class="mobile-drawer-backdrop" (click)="closeMobileDrawer()">
+    <div
+      class="mobile-drawer-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Application Menu"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="drawer-header">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">⚡</span>
+          <span class="brand-title">{{ title() }}</span>
+        </div>
+        <button
+          type="button"
+          class="drawer-close-btn"
+          (click)="closeMobileDrawer()"
+          aria-label="Close menu"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        @for (group of menus(); track group.id) {
+          <div class="drawer-group">
+            <div class="drawer-group-title">{{ group.label }}</div>
+            <div class="drawer-group-items">
+              @for (item of group.items; track item.id) {
+                @if (item.isDivider) {
+                  <div class="drawer-divider" role="separator" aria-hidden="true"></div>
+                } @else {
+                  <button
+                    type="button"
+                    class="drawer-item-btn"
+                    [class.disabled]="!isItemEnabled(item)"
+                    [attr.aria-disabled]="!isItemEnabled(item)"
+                    (click)="onItemClick(item)"
+                  >
+                    <div class="drawer-item-main">
+                      @if (item.icon) {
+                        <span class="drawer-item-icon" aria-hidden="true">
+                          {{ getToolIcon(item.icon) }}
+                        </span>
+                      }
+                      <span class="drawer-item-label">{{ item.label }}</span>
+                    </div>
+
+                    @if (item.hotkey) {
+                      <kbd class="drawer-item-hotkey">{{ item.hotkey }}</kbd>
+                    }
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

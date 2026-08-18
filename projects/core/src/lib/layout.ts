@@ -160,4 +160,12 @@ export class LayoutService {
       this.setAuxiliaryHeight(newHeight, maxHeight);
     }
   }
+
+  /** Reset all panels and splitters to default initial dimensions */
+  resetLayout(): void {
+    this._activeSidebarView.set('tools');
+    this._sidebarWidth.set(260);
+    this._auxiliaryVisible.set(false);
+    this._auxiliaryHeight.set(160);
+  }
 }
