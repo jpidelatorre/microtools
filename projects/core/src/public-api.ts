@@ -8,3 +8,6 @@ export * from './lib/storage.service';
 export * from './lib/micro-url.service';
 export * from './lib/theme.service';
 export * from './lib/network-status.service';
+export * from './lib/action-catalog/command-definition';
+export * from './lib/action-catalog/action-catalog.service';
+export * from './lib/action-catalog/hotkey-registry.service';

@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  ActionCatalogService,
+  HotkeyRegistryService,
   LayoutService,
   MicroUrlService,
   NetworkStatusService,
@@ -16,6 +18,7 @@ describe('App Component (IDE Shell Integration)', () => {
   let component: App;
   let networkService: NetworkStatusService;
   let layoutService: LayoutService;
+  let actionCatalog: ActionCatalogService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -27,11 +30,14 @@ describe('App Component (IDE Shell Integration)', () => {
         ThemeService,
         MicroUrlService,
         NetworkStatusService,
+        ActionCatalogService,
+        HotkeyRegistryService,
       ],
     }).compileComponents();
 
     networkService = TestBed.inject(NetworkStatusService);
     layoutService = TestBed.inject(LayoutService);
+    actionCatalog = TestBed.inject(ActionCatalogService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -43,6 +49,12 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(tools.some((t) => t.id === 'text-data-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'text-transformer-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
+  });
+
+  it('should register core IDE commands in Action Catalog', () => {
+    expect(actionCatalog.getCommand('workbench.action.toggleSidebar')).toBeTruthy();
+    expect(actionCatalog.getCommand('workbench.action.toggleAuxiliary')).toBeTruthy();
+    expect(actionCatalog.getCommand('workbench.action.openSettings')).toBeTruthy();
   });
 
   it('should render Activity Bar and Tool Explorer Side Bar components', () => {

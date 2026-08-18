@@ -1,6 +1,8 @@
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import {
+  ActionCatalogService,
+  HotkeyRegistryService,
   LayoutService,
   MicroUrlService,
   NetworkStatusService,
@@ -62,6 +64,8 @@ export class App implements OnInit {
   protected readonly theme = inject(ThemeService);
   protected readonly network = inject(NetworkStatusService);
   protected readonly layout = inject(LayoutService);
+  protected readonly actionCatalog = inject(ActionCatalogService);
+  protected readonly hotkeyRegistry = inject(HotkeyRegistryService);
 
   protected readonly tools = this.registry.allTools;
 
@@ -260,6 +264,9 @@ export class App implements OnInit {
     this.registry.registerTool(textTransformerStudio);
     this.registry.registerTool(diffStudio);
 
+    this.registerCoreCommands();
+    this.restoreStateFromUrlOrDefaults();
+
     try {
       const settings = await this.storage.getSettings();
       if (settings.pinnedTools) {
@@ -268,8 +275,57 @@ export class App implements OnInit {
     } catch (e) {
       console.warn('Could not load pinned tools from storage:', e);
     }
+  }
 
-    this.restoreStateFromUrlOrDefaults();
+  private registerCoreCommands(): void {
+    this.actionCatalog.registerCommands([
+      {
+        id: 'workbench.action.toggleSidebar',
+        title: 'Toggle Primary Side Bar',
+        category: 'View',
+        defaultHotkey: 'Mod+B',
+        scope: 'global',
+        handler: () => this.layout.toggleSidebarCollapse(),
+      },
+      {
+        id: 'workbench.action.toggleAuxiliary',
+        title: 'Toggle Auxiliary Panel',
+        category: 'View',
+        defaultHotkey: 'Mod+J',
+        scope: 'global',
+        handler: () => this.layout.toggleAuxiliary(),
+      },
+      {
+        id: 'workbench.action.openSettings',
+        title: 'Open Settings',
+        category: 'Settings',
+        defaultHotkey: 'Mod+,',
+        scope: 'global',
+        handler: () => this.openSettings(),
+      },
+      {
+        id: 'workbench.action.quickOpen',
+        title: 'Quick Open Tools',
+        category: 'Tools',
+        defaultHotkey: 'Mod+P',
+        scope: 'global',
+        handler: () => {
+          // Future Command Palette trigger
+          console.log('Triggered Quick Open Tools');
+        },
+      },
+      {
+        id: 'workbench.action.showCommands',
+        title: 'Show All Commands',
+        category: 'View',
+        defaultHotkey: 'Mod+Shift+P',
+        scope: 'global',
+        handler: () => {
+          // Future Command Palette trigger
+          console.log('Triggered Show Commands');
+        },
+      },
+    ]);
   }
 
   private restoreStateFromUrlOrDefaults(): void {
