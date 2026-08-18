@@ -70,12 +70,12 @@
         [tabs]="workspaceTabs.openTabs()"
         [activeTabId]="workspaceTabs.activeTabId()"
         (tabActivate)="workspaceTabs.activateTab($event)"
-        (tabClose)="workspaceTabs.closeTab($event)"
-        (tabCloseOthers)="workspaceTabs.closeOtherTabs($event)"
-        (tabCloseToRight)="workspaceTabs.closeTabsToRight($event)"
-        (tabCloseAll)="workspaceTabs.closeAllTabs()"
+        (tabClose)="onCloseTab($event)"
+        (tabCloseOthers)="onCloseOtherTabs($event)"
+        (tabCloseToRight)="onCloseTabsToRight($event)"
+        (tabCloseAll)="onCloseAllTabs()"
         (tabTogglePin)="workspaceTabs.togglePin($event)"
-        (tabDuplicate)="workspaceTabs.duplicateTab($event)"
+        (tabDuplicate)="onDuplicateTab($event)"
       />
     }
 
@@ -87,9 +87,7 @@
       <section class="active-tool-workspace" aria-labelledby="active-tool-title">
         <div class="tool-meta-header">
           <div class="tool-meta-info">
-            <span class="tool-meta-icon" aria-hidden="true">{{
-              tool.icon === 'file-code' ? '📄' : tool.icon === 'git-compare' ? '🔀' : '⚡'
-            }}</span>
+            <span class="tool-meta-icon" aria-hidden="true">{{ getToolIcon(tool.icon) }}</span>
             <div>
               <h2 id="active-tool-title" class="active-tool-name">{{ tool.name }}</h2>
               <p class="active-tool-desc">{{ tool.description }}</p>

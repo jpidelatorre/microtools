@@ -9,10 +9,12 @@ import {
   NetworkStatusService,
   SidebarView,
   StorageService,
+  TabStateRegistryService,
   ThemeService,
   ToolRegistryService,
   WorkspaceTab,
   WorkspaceTabService,
+  getToolIcon,
 } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import {
@@ -77,6 +79,10 @@ export class App implements OnInit {
   protected readonly hotkeyRegistry = inject(HotkeyRegistryService);
   protected readonly commandPalette = inject(CommandPaletteService);
   protected readonly workspaceTabs = inject(WorkspaceTabService);
+  protected readonly tabStateRegistry = inject(TabStateRegistryService);
+
+  getToolIcon = getToolIcon;
+  private previousActiveTabId: string | null = null;
 
   protected readonly tools = this.registry.allTools;
   protected readonly commands = this.actionCatalog.allCommands;
@@ -247,6 +253,18 @@ export class App implements OnInit {
   });
 
   constructor() {
+    // Synchronize per-tab isolated state on tab activation / switching
+    effect(() => {
+      const activeTabId = this.workspaceTabs.activeTabId();
+      if (this.previousActiveTabId && this.previousActiveTabId !== activeTabId) {
+        this.saveCurrentTabState(this.previousActiveTabId);
+      }
+      if (activeTabId && activeTabId !== this.previousActiveTabId) {
+        this.loadTabState(activeTabId);
+      }
+      this.previousActiveTabId = activeTabId;
+    });
+
     // Record tool history whenever input changes
     effect(() => {
       const tool = this.activeTool();
@@ -419,14 +437,110 @@ export class App implements OnInit {
     const found = this.registry.getTool(toolId);
     if (found) {
       this.workspaceTabs.openTab(toolId, { title: found.name, icon: found.icon });
-      const defaultVal = found.inputs[0]?.defaultValue;
-      if (typeof defaultVal === 'string' && !this.inputText()) {
-        this.inputText.set(defaultVal);
+    }
+  }
+
+  saveCurrentTabState(tabId: string): void {
+    const tab = this.workspaceTabs.openTabs().find((t) => t.id === tabId);
+    if (!tab) return;
+    this.tabStateRegistry.saveTabSnapshot(tabId, {
+      toolId: tab.toolId,
+      inputText: this.inputText(),
+      modifiedText: this.modifiedText(),
+      options: {
+        sourceFormat: this.sourceFormat(),
+        targetFormat: this.targetFormat(),
+        operation: this.operation(),
+        indentSize: this.indentSize(),
+        transformCategory: this.transformCategory(),
+        caseType: this.caseType(),
+        codecType: this.codecType(),
+        codecDirection: this.codecDirection(),
+        ignoreWhitespace: this.ignoreWhitespace(),
+        ignoreCase: this.ignoreCase(),
+        trimLines: this.trimLines(),
+        ignoreEmptyLines: this.ignoreEmptyLines(),
+      },
+    });
+  }
+
+  loadTabState(tabId: string): void {
+    const tab = this.workspaceTabs.openTabs().find((t) => t.id === tabId);
+    if (!tab) return;
+
+    const tool = this.registry.getTool(tab.toolId);
+    const defaultInput = (tool?.inputs[0]?.defaultValue as string) ?? '';
+    const defaultModified = (tool?.inputs[1]?.defaultValue as string) ?? '';
+
+    const state = this.tabStateRegistry.getOrCreateTabState(tabId, tab.toolId, {
+      inputText: defaultInput,
+      modifiedText: defaultModified,
+    });
+
+    this.inputText.set(state.inputText);
+    this.modifiedText.set(state.modifiedText);
+
+    if (state.options) {
+      if (state.options['sourceFormat']) this.sourceFormat.set(state.options['sourceFormat'] as SourceFormatOption);
+      if (state.options['targetFormat']) this.targetFormat.set(state.options['targetFormat'] as FormatType);
+      if (state.options['operation']) this.operation.set(state.options['operation'] as DataOperation);
+      if (typeof state.options['indentSize'] === 'number') this.indentSize.set(state.options['indentSize']);
+      if (state.options['transformCategory']) this.transformCategory.set(state.options['transformCategory'] as TransformCategory);
+      if (state.options['caseType']) this.caseType.set(state.options['caseType'] as CaseType);
+      if (state.options['codecType']) this.codecType.set(state.options['codecType'] as CodecType);
+      if (state.options['codecDirection']) this.codecDirection.set(state.options['codecDirection'] as CodecDirection);
+      if (typeof state.options['ignoreWhitespace'] === 'boolean') this.ignoreWhitespace.set(state.options['ignoreWhitespace']);
+      if (typeof state.options['ignoreCase'] === 'boolean') this.ignoreCase.set(state.options['ignoreCase']);
+      if (typeof state.options['trimLines'] === 'boolean') this.trimLines.set(state.options['trimLines']);
+      if (typeof state.options['ignoreEmptyLines'] === 'boolean') this.ignoreEmptyLines.set(state.options['ignoreEmptyLines']);
+    }
+  }
+
+  onCloseTab(tabId: string): void {
+    this.tabStateRegistry.clearTabState(tabId);
+    this.workspaceTabs.closeTab(tabId);
+  }
+
+  onCloseOtherTabs(tabId: string): void {
+    const toRemove = this.workspaceTabs.openTabs().filter((t) => !t.isPinned && t.id !== tabId);
+    for (const t of toRemove) {
+      this.tabStateRegistry.clearTabState(t.id);
+    }
+    this.workspaceTabs.closeOtherTabs(tabId);
+  }
+
+  onCloseTabsToRight(tabId: string): void {
+    const currentTabs = this.workspaceTabs.openTabs();
+    const idx = currentTabs.findIndex((t) => t.id === tabId);
+    if (idx !== -1) {
+      const toRemove = currentTabs.filter((t, i) => i > idx && !t.isPinned);
+      for (const t of toRemove) {
+        this.tabStateRegistry.clearTabState(t.id);
       }
-      const secondVal = found.inputs[1]?.defaultValue;
-      if (typeof secondVal === 'string' && !this.modifiedText()) {
-        this.modifiedText.set(secondVal);
-      }
+    }
+    this.workspaceTabs.closeTabsToRight(tabId);
+  }
+
+  onCloseAllTabs(): void {
+    const toRemove = this.workspaceTabs.unpinnedTabs();
+    for (const t of toRemove) {
+      this.tabStateRegistry.clearTabState(t.id);
+    }
+    this.workspaceTabs.closeAllTabs();
+  }
+
+  onDuplicateTab(tabId: string): void {
+    const activeId = this.workspaceTabs.activeTabId();
+    if (activeId === tabId) {
+      this.saveCurrentTabState(tabId);
+    }
+    const current = this.tabStateRegistry.getTabState(tabId);
+    const duplicated = this.workspaceTabs.duplicateTab(tabId);
+    if (duplicated && current) {
+      this.tabStateRegistry.saveTabSnapshot(duplicated.id, {
+        ...current,
+        tabId: duplicated.id,
+      });
     }
   }
 

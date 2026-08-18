@@ -17,7 +17,7 @@
           (click)="onToolClick(tool.id)"
           [attr.aria-label]="'Launch ' + tool.name"
         >
-          <div class="card-icon" aria-hidden="true">{{ tool.icon }}</div>
+          <div class="card-icon" aria-hidden="true">{{ getToolIcon(tool.icon) }}</div>
           <div class="card-content">
             <div class="card-title">{{ tool.name }}</div>
             <div class="card-desc">{{ tool.description }}</div>

@@ -9,6 +9,7 @@ import {
   MicroUrlService,
   NetworkStatusService,
   StorageService,
+  TabStateRegistryService,
   ThemeService,
   ToolRegistryService,
   WorkspaceTabService,
@@ -23,6 +24,7 @@ describe('App Component (IDE Shell Integration)', () => {
   let actionCatalog: ActionCatalogService;
   let commandPalette: CommandPaletteService;
   let workspaceTabs: WorkspaceTabService;
+  let tabStateRegistry: TabStateRegistryService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -38,6 +40,7 @@ describe('App Component (IDE Shell Integration)', () => {
         HotkeyRegistryService,
         CommandPaletteService,
         WorkspaceTabService,
+        TabStateRegistryService,
       ],
     }).compileComponents();
 
@@ -46,6 +49,7 @@ describe('App Component (IDE Shell Integration)', () => {
     actionCatalog = TestBed.inject(ActionCatalogService);
     commandPalette = TestBed.inject(CommandPaletteService);
     workspaceTabs = TestBed.inject(WorkspaceTabService);
+    tabStateRegistry = TestBed.inject(TabStateRegistryService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -98,6 +102,38 @@ describe('App Component (IDE Shell Integration)', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.diff-dual-inputs')).toBeTruthy();
     expect(compiled.querySelector('microtools-workspace-tab-strip')).toBeTruthy();
+  });
+
+  it('should preserve isolated inputs and options across tabs via TabStateRegistryService', () => {
+    // Open Tab 1: Diff Studio
+    const tab1 = workspaceTabs.openTab('diff-studio', { title: 'Diff 1' }, { forceNew: true });
+    fixture.detectChanges();
+
+    component['inputText'].set('Original Diff 1');
+    component['modifiedText'].set('Modified Diff 1');
+    component.saveCurrentTabState(tab1.id);
+
+    // Open Tab 2: Diff Studio
+    const tab2 = workspaceTabs.openTab('diff-studio', { title: 'Diff 2' }, { forceNew: true });
+    fixture.detectChanges();
+
+    component['inputText'].set('Original Diff 2');
+    component['modifiedText'].set('Modified Diff 2');
+    component.saveCurrentTabState(tab2.id);
+
+    // Switch back to Tab 1
+    workspaceTabs.activateTab(tab1.id);
+    fixture.detectChanges();
+
+    expect(component['inputText']()).toBe('Original Diff 1');
+    expect(component['modifiedText']()).toBe('Modified Diff 1');
+
+    // Switch back to Tab 2
+    workspaceTabs.activateTab(tab2.id);
+    fixture.detectChanges();
+
+    expect(component['inputText']()).toBe('Original Diff 2');
+    expect(component['modifiedText']()).toBe('Modified Diff 2');
   });
 
   it('should render WorkspaceWelcome when all tabs are closed', () => {

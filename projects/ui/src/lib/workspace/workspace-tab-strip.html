@@ -14,7 +14,7 @@
           (auxclick)="onTabAuxClick($event, tab)"
           (contextmenu)="onContextMenu($event, tab)"
         >
-          <span class="tab-icon" aria-hidden="true">{{ tab.icon }}</span>
+          <span class="tab-icon" aria-hidden="true">{{ getToolIcon(tab.icon) }}</span>
           <span class="tab-pin-badge" aria-hidden="true">📌</span>
         </button>
       }
@@ -35,7 +35,7 @@
         (auxclick)="onTabAuxClick($event, tab)"
         (contextmenu)="onContextMenu($event, tab)"
       >
-        <span class="tab-icon" aria-hidden="true">{{ tab.icon }}</span>
+        <span class="tab-icon" aria-hidden="true">{{ getToolIcon(tab.icon) }}</span>
         <span class="tab-title">{{ tab.title }}</span>
         <button
           type="button"
@@ -75,7 +75,7 @@
               role="menuitem"
               (click)="onTabClick(tab); closeOverflow()"
             >
-              <span class="overflow-icon" aria-hidden="true">{{ tab.icon }}</span>
+              <span class="overflow-icon" aria-hidden="true">{{ getToolIcon(tab.icon) }}</span>
               <span class="overflow-title">{{ tab.title }}</span>
               @if (tab.isPinned) {
                 <span class="overflow-badge">Pinned</span>

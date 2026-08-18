@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { WorkspaceTab } from '@microtools/core';
+import { WorkspaceTab, getToolIcon } from '@microtools/core';
 
 export interface ContextMenuState {
   x: number;
@@ -22,6 +22,7 @@ export interface ContextMenuState {
   styleUrl: './workspace-tab-strip.css',
 })
 export class WorkspaceTabStrip {
+  getToolIcon = getToolIcon;
   /** All currently open tabs */
   readonly tabs = input<WorkspaceTab[]>([]);
 

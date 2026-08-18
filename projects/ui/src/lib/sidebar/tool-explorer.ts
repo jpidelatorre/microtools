@@ -1,4 +1,5 @@
 import { Component, input, output, signal, computed } from '@angular/core';
+import { getToolIcon } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 
 export interface CategoryGroup {
@@ -61,29 +62,29 @@ export class ToolExplorer {
 
   /** Tools grouped by category */
   readonly groupedTools = computed<CategoryGroup[]>(() => {
-    const map = new Map<string, MicrotoolDefinition[]>();
+    const groups: Record<string, MicrotoolDefinition[]> = {};
     for (const tool of this.filteredTools()) {
-      const category = tool.category || 'General';
-      const existing = map.get(category) ?? [];
-      existing.push(tool);
-      map.set(category, existing);
+      const cat = tool.category ? tool.category.toUpperCase() : 'OTHER';
+      if (!groups[cat]) {
+        groups[cat] = [];
+      }
+      groups[cat].push(tool);
     }
-
-    return Array.from(map.entries()).map(([name, tools]) => ({
+    return Object.keys(groups).map((name) => ({
       name,
-      tools,
+      tools: groups[name],
     }));
   });
 
   /** Favorite / pinned tools matching search */
   readonly favoriteTools = computed<MicrotoolDefinition[]>(() => {
     const pinned = new Set(this.pinnedToolIds());
-    return this.filteredTools().filter((tool) => pinned.has(tool.id));
+    return this.tools().filter((tool) => pinned.has(tool.id));
   });
 
   onSearchInput(event: Event): void {
-    const inputEl = event.target as HTMLInputElement;
-    this.searchQuery.set(inputEl.value);
+    const target = event.target as HTMLInputElement;
+    this.searchQuery.set(target.value);
   }
 
   clearSearch(): void {
@@ -127,11 +128,6 @@ export class ToolExplorer {
   }
 
   getToolIcon(icon: string): string {
-    if (icon === 'file-code') return '📄';
-    if (icon === 'git-compare') return '🔀';
-    if (icon === 'key') return '🔑';
-    if (icon === 'binary') return '🔢';
-    if (icon === 'case') return '🔤';
-    return '⚡';
+    return getToolIcon(icon);
   }
 }

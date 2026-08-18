@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { getToolIcon } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 
 @Component({
@@ -7,6 +8,8 @@ import { MicrotoolDefinition } from '@microtools/plugin-sdk';
   styleUrl: './workspace-welcome.css',
 })
 export class WorkspaceWelcome {
+  getToolIcon = getToolIcon;
+
   /** Available tools list */
   readonly tools = input<MicrotoolDefinition[]>([]);
 
