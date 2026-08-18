@@ -64,6 +64,21 @@
 
   <!-- Workspace Slot -->
   <main slot="workspace" class="app-main" role="main">
+    <!-- Workspace Tab Strip -->
+    @if (workspaceTabs.openTabs().length > 0) {
+      <microtools-workspace-tab-strip
+        [tabs]="workspaceTabs.openTabs()"
+        [activeTabId]="workspaceTabs.activeTabId()"
+        (tabActivate)="workspaceTabs.activateTab($event)"
+        (tabClose)="workspaceTabs.closeTab($event)"
+        (tabCloseOthers)="workspaceTabs.closeOtherTabs($event)"
+        (tabCloseToRight)="workspaceTabs.closeTabsToRight($event)"
+        (tabCloseAll)="workspaceTabs.closeAllTabs()"
+        (tabTogglePin)="workspaceTabs.togglePin($event)"
+        (tabDuplicate)="workspaceTabs.duplicateTab($event)"
+      />
+    }
+
     <!-- Offline Status Alert Banner -->
     <microtools-offline-indicator />
 
@@ -346,12 +361,11 @@
         </div>
       </section>
     } @else {
-      <!-- Empty workspace state -->
-      <div class="workspace-empty-state">
-        <span class="empty-icon">📂</span>
-        <h2>Select a Tool from the Explorer</h2>
-        <p>Choose any microtool from the primary side bar to begin transforming data offline.</p>
-      </div>
+      <!-- Empty workspace welcome screen -->
+      <microtools-workspace-welcome
+        [tools]="tools()"
+        (toolSelect)="selectTool($event)"
+      />
     }
 
     <!-- Settings Modal Component -->

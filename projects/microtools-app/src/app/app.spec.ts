@@ -11,6 +11,7 @@ import {
   StorageService,
   ThemeService,
   ToolRegistryService,
+  WorkspaceTabService,
 } from '@microtools/core';
 import { App } from './app';
 
@@ -21,6 +22,7 @@ describe('App Component (IDE Shell Integration)', () => {
   let layoutService: LayoutService;
   let actionCatalog: ActionCatalogService;
   let commandPalette: CommandPaletteService;
+  let workspaceTabs: WorkspaceTabService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -35,6 +37,7 @@ describe('App Component (IDE Shell Integration)', () => {
         ActionCatalogService,
         HotkeyRegistryService,
         CommandPaletteService,
+        WorkspaceTabService,
       ],
     }).compileComponents();
 
@@ -42,6 +45,7 @@ describe('App Component (IDE Shell Integration)', () => {
     layoutService = TestBed.inject(LayoutService);
     actionCatalog = TestBed.inject(ActionCatalogService);
     commandPalette = TestBed.inject(CommandPaletteService);
+    workspaceTabs = TestBed.inject(WorkspaceTabService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -55,12 +59,13 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
   });
 
-  it('should register core IDE commands in Action Catalog', () => {
+  it('should register core IDE commands in Action Catalog including closeActiveTab', () => {
     expect(actionCatalog.getCommand('workbench.action.toggleSidebar')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.toggleAuxiliary')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.openSettings')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.quickOpen')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.showCommands')).toBeTruthy();
+    expect(actionCatalog.getCommand('workbench.action.closeActiveTab')).toBeTruthy();
   });
 
   it('should trigger Command Palette when executing quickOpen and showCommands', async () => {
@@ -84,13 +89,24 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(compiled.querySelector('microtools-tool-explorer')).toBeTruthy();
   });
 
-  it('should switch active tool when selected from the sidebar', () => {
+  it('should switch active tool and tab when selected from the sidebar', () => {
     component.selectTool('diff-studio');
     fixture.detectChanges();
 
-    expect(component['activeTool']()?.id).toBe('diff-studio');
+    expect(component.activeTool()?.id).toBe('diff-studio');
+    expect(workspaceTabs.activeTab()?.toolId).toBe('diff-studio');
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.diff-dual-inputs')).toBeTruthy();
+    expect(compiled.querySelector('microtools-workspace-tab-strip')).toBeTruthy();
+  });
+
+  it('should render WorkspaceWelcome when all tabs are closed', () => {
+    workspaceTabs.closeAllTabs();
+    fixture.detectChanges();
+
+    expect(component.activeTool()).toBeNull();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('microtools-workspace-welcome')).toBeTruthy();
   });
 
   it('should toggle sidebar view on activity bar clicks', () => {

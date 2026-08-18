@@ -1,0 +1,143 @@
+<div class="tab-strip-container" role="tablist" aria-label="Workspace Tabs">
+  <!-- Pinned Tabs Section (Left-Locked) -->
+  @if (pinnedTabs().length > 0) {
+    <div class="tab-section pinned" aria-label="Pinned Tabs">
+      @for (tab of pinnedTabs(); track tab.id) {
+        <button
+          type="button"
+          class="tab-item pinned"
+          [class.active]="tab.id === activeTabId()"
+          role="tab"
+          [attr.aria-selected]="tab.id === activeTabId()"
+          [title]="tab.title + ' (Pinned)'"
+          (click)="onTabClick(tab)"
+          (auxclick)="onTabAuxClick($event, tab)"
+          (contextmenu)="onContextMenu($event, tab)"
+        >
+          <span class="tab-icon" aria-hidden="true">{{ tab.icon }}</span>
+          <span class="tab-pin-badge" aria-hidden="true">📌</span>
+        </button>
+      }
+    </div>
+    <div class="pinned-divider" aria-hidden="true"></div>
+  }
+
+  <!-- Unpinned Scrollable Tabs Section -->
+  <div #scrollContainer class="tab-section unpinned">
+    @for (tab of unpinnedTabs(); track tab.id) {
+      <div
+        class="tab-item"
+        [class.active]="tab.id === activeTabId()"
+        role="tab"
+        [attr.aria-selected]="tab.id === activeTabId()"
+        [title]="tab.title"
+        (click)="onTabClick(tab)"
+        (auxclick)="onTabAuxClick($event, tab)"
+        (contextmenu)="onContextMenu($event, tab)"
+      >
+        <span class="tab-icon" aria-hidden="true">{{ tab.icon }}</span>
+        <span class="tab-title">{{ tab.title }}</span>
+        <button
+          type="button"
+          class="tab-close-btn"
+          [attr.aria-label]="'Close ' + tab.title"
+          (click)="onCloseClick($event, tab)"
+        >
+          ✕
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Right-Aligned Overflow Chevron Button -->
+  <div class="tab-actions">
+    <button
+      type="button"
+      class="tab-action-btn overflow-btn"
+      [class.active]="isOverflowOpen()"
+      aria-label="Open tabs overflow menu"
+      title="Open Tabs"
+      (click)="toggleOverflow($event)"
+    >
+      ▼
+    </button>
+
+    <!-- Overflow Dropdown Menu -->
+    @if (isOverflowOpen()) {
+      <div class="overflow-dropdown" role="menu" (click)="$event.stopPropagation()">
+        <div class="overflow-header">Open Tabs ({{ tabs().length }})</div>
+        <div class="overflow-list">
+          @for (tab of tabs(); track tab.id) {
+            <button
+              type="button"
+              class="overflow-item"
+              [class.active]="tab.id === activeTabId()"
+              role="menuitem"
+              (click)="onTabClick(tab); closeOverflow()"
+            >
+              <span class="overflow-icon" aria-hidden="true">{{ tab.icon }}</span>
+              <span class="overflow-title">{{ tab.title }}</span>
+              @if (tab.isPinned) {
+                <span class="overflow-badge">Pinned</span>
+              }
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Tab Context Menu -->
+@if (contextMenu(); as menu) {
+  <div
+    class="tab-context-menu"
+    [style.left.px]="menu.x"
+    [style.top.px]="menu.y"
+    role="menu"
+    (click)="$event.stopPropagation()"
+  >
+    <button
+      type="button"
+      class="context-menu-item"
+      role="menuitem"
+      (click)="tabClose.emit(menu.tab.id); closeContextMenu()"
+    >
+      Close
+      <kbd>Mod+W</kbd>
+    </button>
+    <button
+      type="button"
+      class="context-menu-item"
+      role="menuitem"
+      (click)="tabCloseOthers.emit(menu.tab.id); closeContextMenu()"
+    >
+      Close Others
+    </button>
+    <button
+      type="button"
+      class="context-menu-item"
+      role="menuitem"
+      (click)="tabCloseToRight.emit(menu.tab.id); closeContextMenu()"
+    >
+      Close to the Right
+    </button>
+    <div class="context-menu-divider" aria-hidden="true"></div>
+    <button
+      type="button"
+      class="context-menu-item"
+      role="menuitem"
+      (click)="tabTogglePin.emit(menu.tab.id); closeContextMenu()"
+    >
+      {{ menu.tab.isPinned ? 'Unpin Tab' : 'Pin Tab' }}
+    </button>
+    <button
+      type="button"
+      class="context-menu-item"
+      role="menuitem"
+      (click)="tabDuplicate.emit(menu.tab.id); closeContextMenu()"
+    >
+      Duplicate Tab
+    </button>
+  </div>
+}

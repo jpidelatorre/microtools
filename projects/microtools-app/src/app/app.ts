@@ -11,6 +11,8 @@ import {
   StorageService,
   ThemeService,
   ToolRegistryService,
+  WorkspaceTab,
+  WorkspaceTabService,
 } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import {
@@ -39,6 +41,8 @@ import {
   Shell,
   ToolExplorer,
   TreeView,
+  WorkspaceTabStrip,
+  WorkspaceWelcome,
 } from '@microtools/ui';
 
 @Component({
@@ -49,6 +53,8 @@ import {
     ActivityBar,
     ToolExplorer,
     CommandPalette,
+    WorkspaceTabStrip,
+    WorkspaceWelcome,
     Shell,
     MonacoEditorComponent,
     MonacoDiffComponent,
@@ -70,6 +76,7 @@ export class App implements OnInit {
   protected readonly actionCatalog = inject(ActionCatalogService);
   protected readonly hotkeyRegistry = inject(HotkeyRegistryService);
   protected readonly commandPalette = inject(CommandPaletteService);
+  protected readonly workspaceTabs = inject(WorkspaceTabService);
 
   protected readonly tools = this.registry.allTools;
   protected readonly commands = this.actionCatalog.allCommands;
@@ -77,8 +84,12 @@ export class App implements OnInit {
   /** Pinned favorite tool IDs */
   protected readonly pinnedTools = signal<string[]>([]);
 
-  /** Active selected tool */
-  protected readonly activeTool = signal<MicrotoolDefinition | null>(null);
+  /** Active selected tool derived from active workspace tab */
+  readonly activeTool = computed<MicrotoolDefinition | null>(() => {
+    const tab = this.workspaceTabs.activeTab();
+    if (!tab) return null;
+    return this.registry.getTool(tab.toolId) ?? null;
+  });
 
   /** User input signals */
   protected readonly inputText = signal<string>('');
@@ -332,6 +343,19 @@ export class App implements OnInit {
         scope: 'global',
         handler: () => this.commandPalette.openShortcuts(),
       },
+      {
+        id: 'workbench.action.closeActiveTab',
+        title: 'Close Active Tab',
+        category: 'View',
+        defaultHotkey: 'Mod+W',
+        scope: 'global',
+        handler: () => {
+          const activeId = this.workspaceTabs.activeTabId();
+          if (activeId) {
+            this.workspaceTabs.closeTab(activeId);
+          }
+        },
+      },
     ]);
   }
 
@@ -394,13 +418,13 @@ export class App implements OnInit {
   selectTool(toolId: string): void {
     const found = this.registry.getTool(toolId);
     if (found) {
-      this.activeTool.set(found);
+      this.workspaceTabs.openTab(toolId, { title: found.name, icon: found.icon });
       const defaultVal = found.inputs[0]?.defaultValue;
-      if (typeof defaultVal === 'string') {
+      if (typeof defaultVal === 'string' && !this.inputText()) {
         this.inputText.set(defaultVal);
       }
       const secondVal = found.inputs[1]?.defaultValue;
-      if (typeof secondVal === 'string') {
+      if (typeof secondVal === 'string' && !this.modifiedText()) {
         this.modifiedText.set(secondVal);
       }
     }

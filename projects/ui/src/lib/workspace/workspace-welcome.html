@@ -1,0 +1,60 @@
+<div class="welcome-container">
+  <div class="welcome-header">
+    <div class="welcome-badge">Workspace</div>
+    <h2 class="welcome-title">Microtools IDE</h2>
+    <p class="welcome-subtitle">
+      Zero-latency, 100% client-side developer utilities. Select a tool or launch from below to begin.
+    </p>
+  </div>
+
+  <div class="launchers-section">
+    <h3 class="section-title">Quick Launch</h3>
+    <div class="tools-grid">
+      @for (tool of tools(); track tool.id) {
+        <button
+          type="button"
+          class="tool-card"
+          (click)="onToolClick(tool.id)"
+          [attr.aria-label]="'Launch ' + tool.name"
+        >
+          <div class="card-icon" aria-hidden="true">{{ tool.icon }}</div>
+          <div class="card-content">
+            <div class="card-title">{{ tool.name }}</div>
+            <div class="card-desc">{{ tool.description }}</div>
+          </div>
+          <span class="card-arrow" aria-hidden="true">→</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="shortcuts-section">
+    <h3 class="section-title">Keyboard Shortcuts</h3>
+    <div class="shortcuts-grid">
+      <div class="shortcut-item">
+        <kbd>Mod+P</kbd>
+        <span>Quick Open Tools</span>
+      </div>
+      <div class="shortcut-item">
+        <kbd>Mod+Shift+P</kbd>
+        <span>Command Palette</span>
+      </div>
+      <div class="shortcut-item">
+        <kbd>Mod+B</kbd>
+        <span>Toggle Primary Side Bar</span>
+      </div>
+      <div class="shortcut-item">
+        <kbd>Mod+J</kbd>
+        <span>Toggle Auxiliary Panel</span>
+      </div>
+      <div class="shortcut-item">
+        <kbd>?</kbd>
+        <span>Shortcuts Cheat Sheet</span>
+      </div>
+      <div class="shortcut-item">
+        <kbd>Mod+W</kbd>
+        <span>Close Active Tab</span>
+      </div>
+    </div>
+  </div>
+</div>
