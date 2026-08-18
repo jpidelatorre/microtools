@@ -357,6 +357,17 @@
     <!-- Settings Modal Component -->
     <microtools-settings [(isOpen)]="isSettingsOpen" />
 
+    <!-- Command Palette Modal Component -->
+    <microtools-command-palette
+      [isOpen]="commandPalette.isOpen()"
+      [initialQuery]="commandPalette.initialQuery()"
+      [tools]="tools()"
+      [commands]="commands()"
+      (toolSelect)="selectTool($event)"
+      (commandExecute)="actionCatalog.executeCommand($event)"
+      (close)="commandPalette.close()"
+    />
+
     <router-outlet />
   </main>
 

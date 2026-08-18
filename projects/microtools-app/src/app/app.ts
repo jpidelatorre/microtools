@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, OnInit, signal } from '@angular/co
 import { RouterOutlet } from '@angular/router';
 import {
   ActionCatalogService,
+  CommandPaletteService,
   HotkeyRegistryService,
   LayoutService,
   MicroUrlService,
@@ -29,6 +30,7 @@ import {
 } from '@microtools/tools';
 import {
   ActivityBar,
+  CommandPalette,
   IdeShell,
   MonacoDiffComponent,
   MonacoEditorComponent,
@@ -46,6 +48,7 @@ import {
     IdeShell,
     ActivityBar,
     ToolExplorer,
+    CommandPalette,
     Shell,
     MonacoEditorComponent,
     MonacoDiffComponent,
@@ -66,8 +69,10 @@ export class App implements OnInit {
   protected readonly layout = inject(LayoutService);
   protected readonly actionCatalog = inject(ActionCatalogService);
   protected readonly hotkeyRegistry = inject(HotkeyRegistryService);
+  protected readonly commandPalette = inject(CommandPaletteService);
 
   protected readonly tools = this.registry.allTools;
+  protected readonly commands = this.actionCatalog.allCommands;
 
   /** Pinned favorite tool IDs */
   protected readonly pinnedTools = signal<string[]>([]);
@@ -309,10 +314,7 @@ export class App implements OnInit {
         category: 'Tools',
         defaultHotkey: 'Mod+P',
         scope: 'global',
-        handler: () => {
-          // Future Command Palette trigger
-          console.log('Triggered Quick Open Tools');
-        },
+        handler: () => this.commandPalette.open(''),
       },
       {
         id: 'workbench.action.showCommands',
@@ -320,10 +322,15 @@ export class App implements OnInit {
         category: 'View',
         defaultHotkey: 'Mod+Shift+P',
         scope: 'global',
-        handler: () => {
-          // Future Command Palette trigger
-          console.log('Triggered Show Commands');
-        },
+        handler: () => this.commandPalette.openCommands(),
+      },
+      {
+        id: 'workbench.action.showShortcuts',
+        title: 'Keyboard Shortcuts Cheat Sheet',
+        category: 'Help',
+        defaultHotkey: '?',
+        scope: 'global',
+        handler: () => this.commandPalette.openShortcuts(),
       },
     ]);
   }

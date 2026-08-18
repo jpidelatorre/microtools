@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   ActionCatalogService,
+  CommandPaletteService,
   HotkeyRegistryService,
   LayoutService,
   MicroUrlService,
@@ -19,6 +20,7 @@ describe('App Component (IDE Shell Integration)', () => {
   let networkService: NetworkStatusService;
   let layoutService: LayoutService;
   let actionCatalog: ActionCatalogService;
+  let commandPalette: CommandPaletteService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -32,12 +34,14 @@ describe('App Component (IDE Shell Integration)', () => {
         NetworkStatusService,
         ActionCatalogService,
         HotkeyRegistryService,
+        CommandPaletteService,
       ],
     }).compileComponents();
 
     networkService = TestBed.inject(NetworkStatusService);
     layoutService = TestBed.inject(LayoutService);
     actionCatalog = TestBed.inject(ActionCatalogService);
+    commandPalette = TestBed.inject(CommandPaletteService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -55,6 +59,23 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(actionCatalog.getCommand('workbench.action.toggleSidebar')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.toggleAuxiliary')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.openSettings')).toBeTruthy();
+    expect(actionCatalog.getCommand('workbench.action.quickOpen')).toBeTruthy();
+    expect(actionCatalog.getCommand('workbench.action.showCommands')).toBeTruthy();
+  });
+
+  it('should trigger Command Palette when executing quickOpen and showCommands', async () => {
+    expect(commandPalette.isOpen()).toBe(false);
+
+    await actionCatalog.executeCommand('workbench.action.quickOpen');
+    expect(commandPalette.isOpen()).toBe(true);
+    expect(commandPalette.initialQuery()).toBe('');
+
+    commandPalette.close();
+    expect(commandPalette.isOpen()).toBe(false);
+
+    await actionCatalog.executeCommand('workbench.action.showCommands');
+    expect(commandPalette.isOpen()).toBe(true);
+    expect(commandPalette.initialQuery()).toBe('>');
   });
 
   it('should render Activity Bar and Tool Explorer Side Bar components', () => {

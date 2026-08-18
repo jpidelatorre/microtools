@@ -11,3 +11,5 @@ export * from './lib/network-status.service';
 export * from './lib/action-catalog/command-definition';
 export * from './lib/action-catalog/action-catalog.service';
 export * from './lib/action-catalog/hotkey-registry.service';
+export * from './lib/action-catalog/command-palette.service';
+export * from './lib/fuzzy-search/fuzzy-match';

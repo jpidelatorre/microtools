@@ -1,0 +1,103 @@
+@if (isOpen()) {
+  <div
+    class="palette-backdrop"
+    (click)="onBackdropClick($event)"
+    (keydown)="onKeydown($event)"
+  >
+    <div
+      class="palette-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command Palette"
+    >
+      <div class="palette-input-wrapper">
+        <span class="palette-search-icon" aria-hidden="true">
+          @if (mode() === 'commands') {
+            &gt;
+          } @else if (mode() === 'shortcuts') {
+            ?
+          } @else {
+            🔍
+          }
+        </span>
+        <input
+          #searchInput
+          type="text"
+          class="palette-input"
+          [value]="query()"
+          [placeholder]="placeholder()"
+          (input)="onInput($event)"
+          (keydown)="onKeydown($event)"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls="palette-list"
+          [attr.aria-activedescendant]="'palette-item-' + selectedIndex()"
+          aria-label="Command Palette Search"
+        />
+        @if (query()) {
+          <button
+            type="button"
+            class="palette-clear-btn"
+            (click)="query.set(''); selectedIndex.set(0)"
+            aria-label="Clear query"
+          >
+            ✕
+          </button>
+        }
+      </div>
+
+      <div class="palette-body">
+        @if (filteredItems().length > 0) {
+          <ul
+            id="palette-list"
+            class="palette-list"
+            role="listbox"
+            tabindex="-1"
+          >
+            @for (item of filteredItems(); track item.id; let i = $index) {
+              <li
+                [id]="'palette-item-' + i"
+                class="palette-item"
+                [class.selected]="i === selectedIndex()"
+                role="option"
+                [attr.aria-selected]="i === selectedIndex()"
+                (click)="selectItem(item)"
+                (mouseenter)="selectedIndex.set(i)"
+              >
+                <div class="item-main">
+                  <span class="item-title">{{ item.title }}</span>
+                  @if (item.subtitle) {
+                    <span class="item-subtitle">{{ item.subtitle }}</span>
+                  }
+                </div>
+
+                <div class="item-meta">
+                  @if (item.category) {
+                    <span class="item-category-badge">{{ item.category }}</span>
+                  }
+                  @if (item.hotkey) {
+                    <kbd class="item-hotkey">{{ item.hotkey }}</kbd>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="palette-empty" role="status">
+            <span class="empty-icon" aria-hidden="true">🔎</span>
+            <p>No matching {{ mode() === 'commands' ? 'commands' : mode() === 'shortcuts' ? 'shortcuts' : 'tools' }} found.</p>
+          </div>
+        }
+      </div>
+
+      <footer class="palette-footer">
+        <span class="tip"><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>
+        <span class="tip"><kbd>↵</kbd> to select</span>
+        <span class="tip"><kbd>esc</kbd> to dismiss</span>
+        <span class="tip"><kbd>&gt;</kbd> for commands</span>
+        <span class="tip"><kbd>?</kbd> for shortcuts</span>
+      </footer>
+    </div>
+  </div>
+}
