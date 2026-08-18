@@ -9,7 +9,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "test:e2e": "playwright test",
-    "changelog": "commit-and-tag-version --skip.bump --skip.tag --skip.commit",
+    "changelog": "commit-and-tag-version --skip.bump --skip.tag --skip.commit --release-count 0",
     "release": "commit-and-tag-version",
     "release:first": "commit-and-tag-version --first-release"
   },

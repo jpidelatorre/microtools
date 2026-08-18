@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file. See [commit
 - add Matt Pocock agent skills and update skills-lock.json ([5139669](https://github.com/jpidelatorre/microtools/commit/51396694341bfa9aad4b44b03c9ba74fac75c3d2))
 - add playwright-cli skill with comprehensive documentation and reference guides ([302ea2b](https://github.com/jpidelatorre/microtools/commit/302ea2bbb14351425d5f769d9d9d477b875abd91))
 - add skill documentation and references for Angular, Vitest, and Playwright ([b00b854](https://github.com/jpidelatorre/microtools/commit/b00b85473c11fbceb8e24f0d55ae358ce88be14a))
+- automate CHANGELOG.md generation from Conventional Commits ([#19](https://github.com/jpidelatorre/microtools/issues/19)) ([e930f3e](https://github.com/jpidelatorre/microtools/commit/e930f3eb924860a32d367c57d6cc1c4fa1399677))
 - implement Code and Text Diff Studio with preprocessing filters and visual comparison ([#7](https://github.com/jpidelatorre/microtools/issues/7)) ([d564801](https://github.com/jpidelatorre/microtools/commit/d564801c61f89c0933ebdb55d2ead5cff83c13a5))
 - implement Data Format Studio with multi-format providers and tree view ([#5](https://github.com/jpidelatorre/microtools/issues/5)) ([d454ba2](https://github.com/jpidelatorre/microtools/commit/d454ba2ed8cdf7c36966bdcda646509194600d2e))
 - implement local state persistence with Dexie.js and micro-URL hash sharing ([#4](https://github.com/jpidelatorre/microtools/issues/4)) ([a4f7b6a](https://github.com/jpidelatorre/microtools/commit/a4f7b6ade8fdf77178aab72d9d0e2614e96ed06a))
