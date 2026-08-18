@@ -6,6 +6,7 @@ describe('LayoutService', () => {
   let service: LayoutService;
 
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [LayoutService],
     });

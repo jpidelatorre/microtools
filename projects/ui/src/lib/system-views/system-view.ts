@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import {
   AppTheme,
   CommandDefinition,
+  HotkeyRegistryService,
   StorageService,
   SystemViewType,
   ThemeService,
@@ -27,6 +28,7 @@ export class SystemView {
 
   protected readonly themeService = inject(ThemeService);
   protected readonly storage = inject(StorageService);
+  readonly hotkeyRegistry = inject(HotkeyRegistryService);
 
   protected readonly theme = this.themeService.theme;
   protected readonly reducedMotion = this.themeService.reducedMotion;
@@ -38,6 +40,20 @@ export class SystemView {
 
   /** Status feedback when storage is cleared */
   readonly storageCleared = signal<boolean>(false);
+
+  /** Currently selected command being rebound */
+  readonly editingCommand = signal<CommandDefinition | null>(null);
+
+  /** Currently captured key chord in rebind dialog */
+  readonly recordedChord = signal<string>('');
+
+  /** Detected conflict for the captured chord */
+  readonly conflictCommand = computed<CommandDefinition | undefined>(() => {
+    const chord = this.recordedChord();
+    const cmd = this.editingCommand();
+    if (!chord || !cmd) return undefined;
+    return this.hotkeyRegistry.findConflict(chord, cmd.id);
+  });
 
   readonly uiFontOptions = [
     'Inter, system-ui, sans-serif',
@@ -62,7 +78,8 @@ export class SystemView {
     return all.filter((cmd) => {
       const matchTitle = cmd.title.toLowerCase().includes(q);
       const matchCategory = cmd.category.toLowerCase().includes(q);
-      const matchHotkey = cmd.defaultHotkey?.toLowerCase().includes(q) ?? false;
+      const activeHotkey = this.getActiveHotkey(cmd);
+      const matchHotkey = activeHotkey?.toLowerCase().includes(q) ?? false;
       const matchId = cmd.id.toLowerCase().includes(q);
       return matchTitle || matchCategory || matchHotkey || matchId;
     });
@@ -101,5 +118,66 @@ export class SystemView {
     } catch (e) {
       console.warn('Failed to clear storage:', e);
     }
+  }
+
+  getActiveHotkey(cmd: CommandDefinition): string | undefined {
+    return this.hotkeyRegistry.getActiveHotkey(cmd);
+  }
+
+  isCustomized(cmdId: string): boolean {
+    return this.hotkeyRegistry.isCustomized(cmdId);
+  }
+
+  openRebind(cmd: CommandDefinition): void {
+    this.editingCommand.set(cmd);
+    this.recordedChord.set(this.getActiveHotkey(cmd) || '');
+  }
+
+  closeRebind(): void {
+    this.editingCommand.set(null);
+    this.recordedChord.set('');
+  }
+
+  onRecordKeydown(event: KeyboardEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (event.key === 'Escape') {
+      this.closeRebind();
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      if (this.recordedChord()) {
+        this.saveRebind();
+      }
+      return;
+    }
+
+    const chord = this.hotkeyRegistry.eventToChord(event);
+    if (chord && chord !== 'Mod' && chord !== 'Shift' && chord !== 'Alt' && chord !== 'Ctrl') {
+      this.recordedChord.set(chord);
+    }
+  }
+
+  saveRebind(): void {
+    const cmd = this.editingCommand();
+    const chord = this.recordedChord();
+    if (cmd && chord) {
+      this.hotkeyRegistry.setCustomKeybinding(cmd.id, chord);
+      this.closeRebind();
+    }
+  }
+
+  resetRebind(cmdId: string): void {
+    this.hotkeyRegistry.resetKeybinding(cmdId);
+    if (this.editingCommand()?.id === cmdId) {
+      const cmd = this.editingCommand()!;
+      this.recordedChord.set(cmd.defaultHotkey || '');
+    }
+  }
+
+  resetAllRebinds(): void {
+    this.hotkeyRegistry.resetAllKeybindings();
   }
 }

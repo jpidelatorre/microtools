@@ -248,4 +248,19 @@ export class WorkspaceTabService {
 
     return duplicate;
   }
+
+  /** Export current open tabs and active tab for session persistence */
+  exportSession(): { tabs: WorkspaceTab[]; activeTabId: string | null } {
+    return {
+      tabs: this._openTabs(),
+      activeTabId: this._activeTabId(),
+    };
+  }
+
+  /** Restore a previously exported tab session */
+  restoreSession(session: { tabs: WorkspaceTab[]; activeTabId: string | null }): void {
+    if (!session || !Array.isArray(session.tabs)) return;
+    this._openTabs.set(session.tabs);
+    this._activeTabId.set(session.activeTabId);
+  }
 }

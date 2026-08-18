@@ -304,9 +304,21 @@
   @else if (view() === 'shortcuts') {
     <div class="system-view-content">
       <header class="view-header">
-        <div class="view-badge">System View</div>
-        <h2 class="view-title">⌨️ Keyboard Shortcuts Reference</h2>
-        <p class="view-subtitle">Quick reference of all global and workspace hotkeys.</p>
+        <div class="view-header-row">
+          <div>
+            <div class="view-badge">System View</div>
+            <h2 class="view-title">⌨️ Keyboard Shortcuts Reference</h2>
+            <p class="view-subtitle">Customize and manage global and workspace hotkey bindings.</p>
+          </div>
+          <button
+            type="button"
+            class="reset-all-btn"
+            (click)="resetAllRebinds()"
+            title="Reset all keybindings to defaults"
+          >
+            ↺ Reset All to Defaults
+          </button>
+        </div>
       </header>
 
       <div class="shortcuts-search-wrapper">
@@ -329,30 +341,126 @@
               <th scope="col">Category</th>
               <th scope="col">Hotkey</th>
               <th scope="col">Scope</th>
+              <th scope="col" class="actions-header">Actions</th>
             </tr>
           </thead>
           <tbody>
             @for (cmd of filteredCommands(); track cmd.id) {
               <tr>
-                <td class="cmd-title">{{ cmd.title }}</td>
+                <td class="cmd-title">
+                  <div class="cmd-name">{{ cmd.title }}</div>
+                  <div class="cmd-id">{{ cmd.id }}</div>
+                </td>
                 <td><span class="category-badge">{{ cmd.category }}</span></td>
                 <td>
-                  @if (cmd.defaultHotkey) {
-                    <kbd class="hotkey-kbd">{{ cmd.defaultHotkey }}</kbd>
+                  @if (getActiveHotkey(cmd); as key) {
+                    <div class="hotkey-cell">
+                      <kbd class="hotkey-kbd" [class.custom-kbd]="isCustomized(cmd.id)">{{ key }}</kbd>
+                      @if (isCustomized(cmd.id)) {
+                        <span class="custom-badge" title="User modified keybinding">Modified</span>
+                      }
+                    </div>
                   } @else {
                     <span class="no-hotkey">-</span>
                   }
                 </td>
                 <td class="cmd-scope">{{ cmd.scope }}</td>
+                <td class="cmd-actions">
+                  <button
+                    type="button"
+                    class="shortcut-action-btn edit-btn"
+                    (click)="openRebind(cmd)"
+                    [attr.aria-label]="'Edit keybinding for ' + cmd.title"
+                    title="Change keybinding"
+                  >
+                    ✏️ Edit
+                  </button>
+                  @if (isCustomized(cmd.id)) {
+                    <button
+                      type="button"
+                      class="shortcut-action-btn reset-btn"
+                      (click)="resetRebind(cmd.id)"
+                      [attr.aria-label]="'Reset keybinding for ' + cmd.title"
+                      title="Reset to default"
+                    >
+                      ↺
+                    </button>
+                  }
+                </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="4" class="empty-row">No matching commands found.</td>
+                <td colspan="5" class="empty-row">No matching commands found.</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+
+      <!-- KEYBINDING REBIND MODAL -->
+      @if (editingCommand(); as editCmd) {
+        <div class="rebind-backdrop" (click)="closeRebind()">
+          <div class="rebind-dialog" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="rebind-title">
+            <header class="rebind-header">
+              <h3 id="rebind-title" class="rebind-title">Rebind: {{ editCmd.title }}</h3>
+              <button type="button" class="close-rebind-btn" (click)="closeRebind()" aria-label="Close dialog">✕</button>
+            </header>
+
+            <div class="rebind-body">
+              <p class="rebind-instruction">
+                Press the desired key combination on your keyboard, then press <strong>Enter</strong> to save.
+              </p>
+
+              <div
+                class="rebind-recorder"
+                tabindex="0"
+                (keydown)="onRecordKeydown($event)"
+                aria-label="Keybinding recorder input"
+                #recorder
+              >
+                @if (recordedChord()) {
+                  <kbd class="record-kbd">{{ recordedChord() }}</kbd>
+                } @else {
+                  <span class="record-placeholder">Press keys (e.g. Mod+Shift+P)...</span>
+                }
+              </div>
+
+              <!-- CONFLICT WARNING -->
+              @if (conflictCommand(); as conflict) {
+                <div class="conflict-alert" role="alert">
+                  <span class="conflict-icon">⚠️</span>
+                  <div class="conflict-msg">
+                    <strong>Conflict Detected:</strong> Currently assigned to <em>{{ conflict.title }}</em>.
+                    Saving will replace the existing binding.
+                  </div>
+                </div>
+              }
+            </div>
+
+            <footer class="rebind-footer">
+              @if (isCustomized(editCmd.id)) {
+                <button
+                  type="button"
+                  class="secondary-btn"
+                  (click)="resetRebind(editCmd.id); closeRebind()"
+                >
+                  Reset to Default
+                </button>
+              }
+              <div class="footer-spacer"></div>
+              <button type="button" class="cancel-btn" (click)="closeRebind()">Cancel</button>
+              <button
+                type="button"
+                class="save-btn"
+                [disabled]="!recordedChord()"
+                (click)="saveRebind()"
+              >
+                {{ conflictCommand() ? 'Replace' : 'Save Shortcut' }}
+              </button>
+            </footer>
+          </div>
+        </div>
+      }
     </div>
   }
 </div>

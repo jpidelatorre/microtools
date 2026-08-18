@@ -182,6 +182,18 @@ export class HotkeyRegistryService {
     return undefined;
   }
 
+  /** Get the active hotkey for a command (custom override if set, else default) */
+  getActiveHotkey(command: CommandDefinition): string | undefined {
+    const custom = this.customKeybindings()[command.id];
+    if (custom) return custom;
+    return command.defaultHotkey;
+  }
+
+  /** Check if a command has a customized keybinding */
+  isCustomized(commandId: string): boolean {
+    return Boolean(this.customKeybindings()[commandId]);
+  }
+
   /** Set custom keybinding for a command */
   setCustomKeybinding(commandId: string, chord: string): void {
     const normalized = this.normalizeChord(chord);

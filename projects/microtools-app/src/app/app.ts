@@ -517,6 +517,13 @@ export class App implements OnInit {
         });
       }
     });
+
+    // Persist workspace tabs session
+    effect(() => {
+      const tabs = this.workspaceTabs.openTabs();
+      const activeId = this.workspaceTabs.activeTabId();
+      this.saveSession();
+    });
   }
 
   async ngOnInit(): Promise<void> {
@@ -701,6 +708,26 @@ export class App implements OnInit {
         return;
       }
     }
+
+    // Try restoring saved session from localStorage
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const rawSession = localStorage.getItem('microtools:session');
+        if (rawSession) {
+          const session = JSON.parse(rawSession);
+          if (session && Array.isArray(session.tabs) && session.tabs.length > 0) {
+            this.workspaceTabs.restoreSession(session);
+            if (session.activeTabId) {
+              this.loadTabState(session.activeTabId);
+            }
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to load session from localStorage:', e);
+      }
+    }
+
     // Default to dataFormatStudio
     this.selectTool(dataFormatStudio.id);
   }
@@ -887,6 +914,23 @@ export class App implements OnInit {
       } catch (e) {
         console.warn('Clipboard write failed:', e);
       }
+    }
+  }
+
+  saveSession(): void {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const activeTabId = this.workspaceTabs.activeTabId();
+      if (activeTabId) {
+        this.saveCurrentTabState(activeTabId);
+      }
+      const session = {
+        tabs: this.workspaceTabs.openTabs(),
+        activeTabId,
+      };
+      localStorage.setItem('microtools:session', JSON.stringify(session));
+    } catch (e) {
+      console.warn('Failed to save session to localStorage:', e);
     }
   }
 }

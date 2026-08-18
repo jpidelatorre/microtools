@@ -27,6 +27,7 @@ describe('App Component (IDE Shell Integration)', () => {
   let tabStateRegistry: TabStateRegistryService;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -306,5 +307,41 @@ describe('App Component (IDE Shell Integration)', () => {
     component.clearLogs();
     fixture.detectChanges();
     expect(component.outputLogs().length).toBe(0);
+  });
+
+  it('should persist and restore workspace session across page reloads', () => {
+    // Open a few tools and set inputs
+    component.selectTool('text-data-studio');
+    component['inputText'].set('{"persistence":"verified"}');
+    component.selectTool('diff-studio');
+    component['inputText'].set('left side diff');
+    component.saveSession();
+
+    const rawSession = localStorage.getItem('microtools:session');
+    expect(rawSession).toBeTruthy();
+    const session = JSON.parse(rawSession!);
+    expect(session.tabs.length).toBeGreaterThanOrEqual(2);
+
+    // Reset tabs and restore
+    workspaceTabs.closeAllTabs();
+    expect(workspaceTabs.openTabs().length).toBe(0);
+
+    workspaceTabs.restoreSession(session);
+    expect(workspaceTabs.openTabs().length).toBe(session.tabs.length);
+    expect(workspaceTabs.activeTab()?.toolId).toBe('diff-studio');
+  });
+
+  it('should persist layout dimensions and collapsed states in localStorage', () => {
+    const layout = TestBed.inject(LayoutService);
+    layout.setSidebarWidth(350);
+    layout.setAuxiliaryHeight(220);
+    layout.setAuxiliaryVisible(true);
+
+    const rawLayout = localStorage.getItem('microtools:layout');
+    expect(rawLayout).toBeTruthy();
+    const parsed = JSON.parse(rawLayout!);
+    expect(parsed.sidebarWidth).toBe(350);
+    expect(parsed.auxiliaryHeight).toBe(220);
+    expect(parsed.auxiliaryVisible).toBe(true);
   });
 });
