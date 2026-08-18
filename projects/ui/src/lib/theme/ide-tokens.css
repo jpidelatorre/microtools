@@ -1,0 +1,155 @@
+/**
+ * Microtools IDE Theme Tokens and CSS Custom Properties
+ * Provides standardized sizing, layout, and color variables across
+ * dark (vs-dark), light (vs-light), and high-contrast (hc-black) modes.
+ */
+
+:root {
+  /* Layout Sizing Tokens */
+  --ide-menu-height: 35px;
+  --ide-statusbar-height: 24px;
+  --ide-activitybar-width: 48px;
+  --ide-activitybar-height: 48px;
+  --ide-sidebar-width: 260px;
+  --ide-sidebar-min-width: 180px;
+  --ide-sidebar-max-width: 45%;
+  --ide-auxiliary-height: 160px;
+  --ide-auxiliary-min-height: 100px;
+  --ide-auxiliary-max-height: 50%;
+
+  /* Typography Tokens */
+  --ide-font-ui: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --ide-font-editor: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', Menlo, Monaco, Consolas, 'Courier New', monospace;
+  --ide-font-size-ui: 13px;
+  --ide-font-size-editor: 13px;
+
+  /* Default Dark Theme (vs-dark) */
+  --ide-bg-app: #181818;
+  --ide-bg-menu: #1f1f1f;
+  --ide-bg-activitybar: #181818;
+  --ide-bg-sidebar: #1f1f1f;
+  --ide-bg-workspace: #181818;
+  --ide-bg-auxiliary: #181818;
+  --ide-bg-statusbar: #007acc;
+  --ide-bg-hover: rgba(255, 255, 255, 0.08);
+  --ide-bg-active: rgba(255, 255, 255, 0.12);
+  --ide-bg-selected: rgba(56, 189, 248, 0.15);
+
+  --ide-fg-primary: #cccccc;
+  --ide-fg-secondary: #999999;
+  --ide-fg-muted: #6e7681;
+  --ide-fg-active: #ffffff;
+  --ide-fg-statusbar: #ffffff;
+
+  --ide-border: #2d2d2d;
+  --ide-border-active: #007acc;
+  --ide-accent: #007acc;
+  --ide-accent-hover: #0098ff;
+  --ide-focus-ring: #007fd4;
+}
+
+/* Explicit Dark Theme */
+[data-theme='vs-dark'] {
+  --ide-bg-app: #181818;
+  --ide-bg-menu: #1f1f1f;
+  --ide-bg-activitybar: #181818;
+  --ide-bg-sidebar: #1f1f1f;
+  --ide-bg-workspace: #181818;
+  --ide-bg-auxiliary: #181818;
+  --ide-bg-statusbar: #007acc;
+  --ide-bg-hover: rgba(255, 255, 255, 0.08);
+  --ide-bg-active: rgba(255, 255, 255, 0.12);
+  --ide-bg-selected: rgba(56, 189, 248, 0.15);
+
+  --ide-fg-primary: #cccccc;
+  --ide-fg-secondary: #999999;
+  --ide-fg-muted: #6e7681;
+  --ide-fg-active: #ffffff;
+  --ide-fg-statusbar: #ffffff;
+
+  --ide-border: #2d2d2d;
+  --ide-border-active: #007acc;
+  --ide-accent: #007acc;
+  --ide-accent-hover: #0098ff;
+  --ide-focus-ring: #007fd4;
+}
+
+/* Light Theme (vs-light) */
+[data-theme='vs-light'] {
+  --ide-bg-app: #ffffff;
+  --ide-bg-menu: #f8f8f8;
+  --ide-bg-activitybar: #2c2c2c;
+  --ide-bg-sidebar: #f3f3f3;
+  --ide-bg-workspace: #ffffff;
+  --ide-bg-auxiliary: #f8f8f8;
+  --ide-bg-statusbar: #007acc;
+  --ide-bg-hover: rgba(0, 0, 0, 0.05);
+  --ide-bg-active: rgba(0, 0, 0, 0.08);
+  --ide-bg-selected: rgba(0, 122, 204, 0.1);
+
+  --ide-fg-primary: #333333;
+  --ide-fg-secondary: #616161;
+  --ide-fg-muted: #8c8c8c;
+  --ide-fg-active: #000000;
+  --ide-fg-statusbar: #ffffff;
+
+  --ide-border: #e4e4e4;
+  --ide-border-active: #007acc;
+  --ide-accent: #007acc;
+  --ide-accent-hover: #005fb8;
+  --ide-focus-ring: #0090f1;
+}
+
+/* High Contrast Black Theme (hc-black) */
+[data-theme='hc-black'] {
+  --ide-bg-app: #000000;
+  --ide-bg-menu: #000000;
+  --ide-bg-activitybar: #000000;
+  --ide-bg-sidebar: #000000;
+  --ide-bg-workspace: #000000;
+  --ide-bg-auxiliary: #000000;
+  --ide-bg-statusbar: #000000;
+  --ide-bg-hover: rgba(255, 255, 255, 0.2);
+  --ide-bg-active: rgba(255, 255, 255, 0.3);
+  --ide-bg-selected: rgba(243, 133, 24, 0.25);
+
+  --ide-fg-primary: #ffffff;
+  --ide-fg-secondary: #ffffff;
+  --ide-fg-muted: #ffffff;
+  --ide-fg-active: #f38518;
+  --ide-fg-statusbar: #ffffff;
+
+  --ide-border: #6fc3df;
+  --ide-border-active: #f38518;
+  --ide-accent: #f38518;
+  --ide-accent-hover: #ff9e3b;
+  --ide-focus-ring: #f38518;
+}
+
+/* Automatic Theme Preference Handling */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='vs-dark']):not([data-theme='hc-black']) {
+    --ide-bg-app: #ffffff;
+    --ide-bg-menu: #f8f8f8;
+    --ide-bg-activitybar: #2c2c2c;
+    --ide-bg-sidebar: #f3f3f3;
+    --ide-bg-workspace: #ffffff;
+    --ide-bg-auxiliary: #f8f8f8;
+    --ide-bg-statusbar: #007acc;
+    --ide-bg-hover: rgba(0, 0, 0, 0.05);
+    --ide-bg-active: rgba(0, 0, 0, 0.08);
+    --ide-bg-selected: rgba(0, 122, 204, 0.1);
+
+    --ide-fg-primary: #333333;
+    --ide-fg-secondary: #616161;
+    --ide-fg-muted: #8c8c8c;
+    --ide-fg-active: #000000;
+    --ide-fg-statusbar: #ffffff;
+
+    --ide-border: #e4e4e4;
+    --ide-border-active: #007acc;
+    --ide-accent: #007acc;
+    --ide-accent-hover: #005fb8;
+    --ide-focus-ring: #0090f1;
+  }
+}

@@ -1,0 +1,129 @@
+:host {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  background-color: var(--ide-bg-app, #181818);
+  color: var(--ide-fg-primary, #cccccc);
+  font-family: var(--ide-font-ui, system-ui, sans-serif);
+}
+
+.ide-container {
+  display: grid;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+
+  /* Desktop Grid Template */
+  grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-auxiliary-height, 160px) var(--ide-statusbar-height, 24px);
+  grid-template-columns: var(--ide-activitybar-width, 48px) var(--ide-sidebar-width, 260px) 1fr;
+  grid-template-areas:
+    "menu menu menu"
+    "activitybar sidebar workspace"
+    "activitybar sidebar auxiliary"
+    "statusbar statusbar statusbar";
+}
+
+/* When Auxiliary panel is hidden / collapsed */
+.ide-container.auxiliary-hidden {
+  grid-template-rows: var(--ide-menu-height, 35px) 1fr 0px var(--ide-statusbar-height, 24px);
+}
+
+.ide-container.auxiliary-hidden .ide-auxiliary {
+  display: none;
+}
+
+/* When Sidebar is hidden / collapsed */
+.ide-container.sidebar-hidden {
+  grid-template-columns: var(--ide-activitybar-width, 48px) 0px 1fr;
+}
+
+.ide-container.sidebar-hidden .ide-sidebar {
+  display: none;
+}
+
+/* Mobile Responsive Layout (< 768px) */
+@media (max-width: 767px) {
+  .ide-container,
+  .ide-container.mobile-layout {
+    grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-activitybar-height, 48px) var(--ide-statusbar-height, 24px);
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "menu"
+      "workspace"
+      "activitybar"
+      "statusbar";
+  }
+
+  .ide-container.mobile-layout .ide-sidebar,
+  .ide-container .ide-sidebar {
+    display: none;
+  }
+
+  .ide-container.mobile-layout .ide-auxiliary,
+  .ide-container .ide-auxiliary {
+    display: none;
+  }
+}
+
+/* Grid Area Assignments */
+.ide-panel {
+  box-sizing: border-box;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ide-menu {
+  grid-area: menu;
+  background-color: var(--ide-bg-menu, #1f1f1f);
+  border-bottom: 1px solid var(--ide-border, #2d2d2d);
+  z-index: 30;
+}
+
+.ide-activitybar {
+  grid-area: activitybar;
+  background-color: var(--ide-bg-activitybar, #181818);
+  border-right: 1px solid var(--ide-border, #2d2d2d);
+  z-index: 20;
+}
+
+.ide-sidebar {
+  grid-area: sidebar;
+  background-color: var(--ide-bg-sidebar, #1f1f1f);
+  border-right: 1px solid var(--ide-border, #2d2d2d);
+  z-index: 10;
+}
+
+.ide-workspace {
+  grid-area: workspace;
+  background-color: var(--ide-bg-workspace, #181818);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+.ide-auxiliary {
+  grid-area: auxiliary;
+  background-color: var(--ide-bg-auxiliary, #181818);
+  border-top: 1px solid var(--ide-border, #2d2d2d);
+  overflow: hidden;
+}
+
+.ide-statusbar {
+  grid-area: statusbar;
+  background-color: var(--ide-bg-statusbar, #007acc);
+  color: var(--ide-fg-statusbar, #ffffff);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+}

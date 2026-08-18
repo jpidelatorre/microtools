@@ -1,1 +1,21 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global microtools styling and IDE theme tokens */
+@import '../../ui/src/lib/theme/ide-tokens.css';
+
+html,
+body {
+  height: 100dvh;
+  width: 100vw;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  background-color: var(--ide-bg-app, #181818);
+  color: var(--ide-fg-primary, #cccccc);
+  font-family: var(--ide-font-ui, system-ui, sans-serif);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}

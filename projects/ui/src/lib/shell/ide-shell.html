@@ -1,0 +1,48 @@
+<div
+  class="ide-container"
+  [class.sidebar-hidden]="!sidebarVisible()"
+  [class.auxiliary-hidden]="!auxiliaryVisible()"
+  [class.mobile-layout]="isMobile()"
+  [style.--ide-sidebar-width.px]="sidebarWidth()"
+  [style.--ide-auxiliary-height.px]="auxiliaryHeight()"
+>
+  <!-- Menu Bar Area -->
+  <header class="ide-panel ide-menu" role="banner" aria-label="Menu Bar">
+    <ng-content select="[slot=menu]" />
+  </header>
+
+  <!-- Activity Bar Area -->
+  <nav class="ide-panel ide-activitybar" role="navigation" aria-label="Activity Bar">
+    <ng-content select="[slot=activitybar]" />
+  </nav>
+
+  <!-- Primary Side Bar Area -->
+  <aside
+    class="ide-panel ide-sidebar"
+    role="complementary"
+    aria-label="Primary Side Bar"
+    [attr.aria-hidden]="!sidebarVisible()"
+  >
+    <ng-content select="[slot=sidebar]" />
+  </aside>
+
+  <!-- Tabbed Workspace Area -->
+  <main class="ide-panel ide-workspace" role="main" aria-label="Workspace">
+    <ng-content select="[slot=workspace]" />
+  </main>
+
+  <!-- Auxiliary Panel Area -->
+  <section
+    class="ide-panel ide-auxiliary"
+    role="region"
+    aria-label="Auxiliary Panel"
+    [attr.aria-hidden]="!auxiliaryVisible()"
+  >
+    <ng-content select="[slot=auxiliary]" />
+  </section>
+
+  <!-- Status Bar Area -->
+  <footer class="ide-panel ide-statusbar" role="contentinfo" aria-label="Status Bar">
+    <ng-content select="[slot=statusbar]" />
+  </footer>
+</div>

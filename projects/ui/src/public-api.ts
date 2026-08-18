@@ -3,6 +3,7 @@
  */
 
 export * from './lib/shell/shell';
+export * from './lib/shell/ide-shell';
 export * from './lib/monaco/monaco-config';
 export * from './lib/monaco/monaco-editor.component';
 export * from './lib/monaco/monaco-diff.component';
