@@ -17,3 +17,4 @@ export * from './lib/command-palette/command-palette';
 export * from './lib/workspace/workspace-tab-strip';
 export * from './lib/workspace/workspace-welcome';
 export * from './lib/menu-bar/menu-bar';
+export * from './lib/system-views/system-view';

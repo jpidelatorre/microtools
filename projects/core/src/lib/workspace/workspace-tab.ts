@@ -20,3 +20,16 @@ export interface WorkspaceTab {
   /** Preserved session state or inputs for this specific tab instance */
   state?: Record<string, unknown>;
 }
+
+export type SystemViewType = 'settings' | 'about' | 'docs' | 'shortcuts';
+
+/** Checks if a given toolId belongs to a system view */
+export function isSystemTab(toolId: string | undefined): boolean {
+  return typeof toolId === 'string' && toolId.startsWith('system:');
+}
+
+/** Extracts the SystemViewType from a system toolId, or null if not a system tab */
+export function getSystemViewType(toolId: string | undefined): SystemViewType | null {
+  if (!isSystemTab(toolId) || !toolId) return null;
+  return toolId.slice(7) as SystemViewType;
+}

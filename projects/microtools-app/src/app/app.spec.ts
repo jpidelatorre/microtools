@@ -227,4 +227,50 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(compiled.querySelector('microtools-offline-indicator')).toBeTruthy();
     expect(compiled.querySelector('.offline-badge')).toBeTruthy();
   });
+
+  it('should open Settings as a first-class System View Tab and preserve tool state in background', () => {
+    // Open a tool tab and enter text
+    component.selectTool('text-data-studio');
+    component['inputText'].set('sample tool payload');
+    fixture.detectChanges();
+
+    // Open Settings System Tab
+    component.openSettings();
+    fixture.detectChanges();
+
+    expect(workspaceTabs.activeTab()?.toolId).toBe('system:settings');
+    expect(component.activeSystemView()).toBe('settings');
+    expect(component.activeTool()).toBeNull();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('microtools-system-view')).toBeTruthy();
+    expect(compiled.textContent).toContain('Workspace Settings');
+
+    // Switch back to tool tab
+    const toolTab = workspaceTabs.openTabs().find((t) => t.toolId === 'text-data-studio');
+    expect(toolTab).toBeTruthy();
+    workspaceTabs.activateTab(toolTab!.id);
+    fixture.detectChanges();
+
+    expect(component.activeSystemView()).toBeNull();
+    expect(component.activeTool()?.id).toBe('text-data-studio');
+    expect(component['inputText']()).toBe('sample tool payload');
+  });
+
+  it('should open About, Documentation, and Shortcuts as System View Tabs', () => {
+    component.openAbout();
+    fixture.detectChanges();
+    expect(workspaceTabs.activeTab()?.toolId).toBe('system:about');
+    expect(component.activeSystemView()).toBe('about');
+
+    component.openDocs();
+    fixture.detectChanges();
+    expect(workspaceTabs.activeTab()?.toolId).toBe('system:docs');
+    expect(component.activeSystemView()).toBe('docs');
+
+    component.openShortcuts();
+    fixture.detectChanges();
+    expect(workspaceTabs.activeTab()?.toolId).toBe('system:shortcuts');
+    expect(component.activeSystemView()).toBe('shortcuts');
+  });
 });

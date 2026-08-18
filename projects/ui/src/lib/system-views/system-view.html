@@ -1,0 +1,358 @@
+<div class="system-view-container" [attr.data-testid]="'system-view-' + view()">
+  <!-- SETTINGS SUBVIEW -->
+  @if (view() === 'settings') {
+    <div class="system-view-content">
+      <header class="view-header">
+        <div class="view-badge">System View</div>
+        <h2 class="view-title">⚙️ Workspace Settings</h2>
+        <p class="view-subtitle">Customize themes, typography, accessibility, and local storage preferences.</p>
+      </header>
+
+      <!-- Theme Selection Section -->
+      <section class="settings-section" aria-labelledby="theme-heading">
+        <h3 id="theme-heading" class="section-title">Color Theme</h3>
+        <div class="theme-grid">
+          <button
+            type="button"
+            class="theme-card"
+            [class.active]="theme() === 'vs-dark'"
+            (click)="setTheme('vs-dark')"
+          >
+            <span class="theme-icon">🌙</span>
+            <div class="theme-info">
+              <span class="theme-name">Dark Mode</span>
+              <span class="theme-desc">Default modern dark IDE aesthetic</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="theme-card"
+            [class.active]="theme() === 'vs-light'"
+            (click)="setTheme('vs-light')"
+          >
+            <span class="theme-icon">☀️</span>
+            <div class="theme-info">
+              <span class="theme-name">Light Mode</span>
+              <span class="theme-desc">Crisp high-contrast daylight theme</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="theme-card"
+            [class.active]="theme() === 'auto'"
+            (click)="setTheme('auto')"
+          >
+            <span class="theme-icon">💻</span>
+            <div class="theme-info">
+              <span class="theme-name">System Default</span>
+              <span class="theme-desc">Matches OS color scheme automatically</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="theme-card"
+            [class.active]="theme() === 'hc-black'"
+            (click)="setTheme('hc-black')"
+          >
+            <span class="theme-icon">👁️</span>
+            <div class="theme-info">
+              <span class="theme-name">High Contrast</span>
+              <span class="theme-desc">Maximum legibility and strict borders</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Typography Section -->
+      <section class="settings-section" aria-labelledby="typography-heading">
+        <h3 id="typography-heading" class="section-title">Typography &amp; Fonts</h3>
+        <div class="form-grid">
+          <label class="form-control">
+            <span class="control-label">UI Font Family</span>
+            <select
+              class="setting-select"
+              [value]="uiFont().family"
+              (change)="onFontFamilyChange('ui', $any($event.target).value)"
+            >
+              @for (font of uiFontOptions; track font) {
+                <option [value]="font">{{ font }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="form-control">
+            <span class="control-label">UI Font Size (px)</span>
+            <input
+              type="number"
+              class="setting-input"
+              [value]="uiFont().size"
+              min="10"
+              max="20"
+              (change)="onFontSizeChange('ui', +$any($event.target).value)"
+            />
+          </label>
+
+          <label class="form-control">
+            <span class="control-label">Editor Font Family</span>
+            <select
+              class="setting-select"
+              [value]="editorFont().family"
+              (change)="onFontFamilyChange('editor', $any($event.target).value)"
+            >
+              @for (font of editorFontOptions; track font) {
+                <option [value]="font">{{ font }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="form-control">
+            <span class="control-label">Editor Font Size (px)</span>
+            <input
+              type="number"
+              class="setting-input"
+              [value]="editorFont().size"
+              min="10"
+              max="24"
+              (change)="onFontSizeChange('editor', +$any($event.target).value)"
+            />
+          </label>
+        </div>
+      </section>
+
+      <!-- Accessibility Section -->
+      <section class="settings-section" aria-labelledby="a11y-heading">
+        <h3 id="a11y-heading" class="section-title">Accessibility &amp; Motion</h3>
+        <label class="toggle-control">
+          <input
+            type="checkbox"
+            class="toggle-checkbox"
+            [checked]="reducedMotion()"
+            (change)="toggleReducedMotion($event)"
+          />
+          <div class="toggle-content">
+            <span class="toggle-title">Reduced Motion</span>
+            <span class="toggle-desc">Disables animations, transitions, and floating effects</span>
+          </div>
+        </label>
+      </section>
+
+      <!-- Privacy & Local Storage Section -->
+      <section class="settings-section" aria-labelledby="storage-heading">
+        <h3 id="storage-heading" class="section-title">Privacy &amp; Local Storage</h3>
+        <div class="storage-card">
+          <div class="storage-info">
+            <span class="storage-title">Local IndexedDB History</span>
+            <span class="storage-desc">All tool states, history, and pinned settings are stored strictly in your browser.</span>
+          </div>
+          <button
+            type="button"
+            class="danger-btn"
+            (click)="clearAllStorage()"
+            [disabled]="storageCleared()"
+          >
+            {{ storageCleared() ? '✅ Cleared!' : 'Clear All History' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+
+  <!-- ABOUT SUBVIEW -->
+  @else if (view() === 'about') {
+    <div class="system-view-content">
+      <header class="view-header">
+        <div class="view-badge">System View</div>
+        <h2 class="view-title">⚡ About Microtools IDE</h2>
+        <p class="view-subtitle">
+          Microtools is a high-performance developer workspace designed for instantaneous, 100% offline utilities.
+        </p>
+      </header>
+
+      <section class="about-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🔒</div>
+          <div class="feature-title">100% Client-Side Privacy</div>
+          <div class="feature-desc">
+            Zero telemetry, zero server APIs, zero cookies. All data parsing, transformations, and diffs occur entirely within your browser engine.
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <div class="feature-title">Sub-Millisecond Execution</div>
+          <div class="feature-desc">
+            Optimized algorithms compiled in pure TypeScript powered by Angular 22 Signals and Monaco Editor models.
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">📦</div>
+          <div class="feature-title">Offline &amp; PWA Ready</div>
+          <div class="feature-desc">
+            Fully installable desktop and mobile Progressive Web App with IndexedDB persistence and Service Worker caching.
+          </div>
+        </div>
+
+        <div class="feature-card">
+          <div class="feature-icon">🔗</div>
+          <div class="feature-title">Zero-Server State Sharing</div>
+          <div class="feature-desc">
+            Share tool states, payloads, and configs securely via client-side compressed URL hash fragments without saving data on any backend.
+          </div>
+        </div>
+      </section>
+
+      <section class="system-info-section">
+        <h3 class="section-title">System Information</h3>
+        <div class="info-table">
+          <div class="info-row">
+            <span class="info-key">Application</span>
+            <span class="info-val">Microtools Developer IDE</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Version</span>
+            <span class="info-val">v0.1.0-alpha (Phase 1 MVP)</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Framework</span>
+            <span class="info-val">Angular 22 (Zoneless Signals Architecture)</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Editor Engine</span>
+            <span class="info-val">Monaco Editor &amp; Native Fallback</span>
+          </div>
+          <div class="info-row">
+            <span class="info-key">Storage Engine</span>
+            <span class="info-val">IndexedDB (microtools-db)</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+
+  <!-- DOCUMENTATION SUBVIEW -->
+  @else if (view() === 'docs') {
+    <div class="system-view-content">
+      <header class="view-header">
+        <div class="view-badge">System View</div>
+        <h2 class="view-title">📖 Documentation &amp; Feature Guides</h2>
+        <p class="view-subtitle">Comprehensive guide to available microtools, transformations, and workflows.</p>
+      </header>
+
+      <div class="docs-section-list">
+        <article class="doc-card">
+          <div class="doc-header">
+            <span class="doc-icon">💻</span>
+            <div>
+              <h3 class="doc-title">Data Format Studio</h3>
+              <span class="doc-category">Structured Data</span>
+            </div>
+          </div>
+          <p class="doc-body">
+            Converts, validates, beautifies, and minifies between <strong>JSON</strong>, <strong>YAML</strong>, <strong>TOML</strong>, <strong>CSV</strong>, and <strong>XML</strong> with instant format auto-detection and structural tree inspector.
+          </p>
+          <div class="doc-actions">
+            <button type="button" class="doc-launch-btn" (click)="openTool.emit('text-data-studio')">
+              Launch Data Format Studio →
+            </button>
+          </div>
+        </article>
+
+        <article class="doc-card">
+          <div class="doc-header">
+            <span class="doc-icon">⚡</span>
+            <div>
+              <h3 class="doc-title">Text Transformer &amp; Codecs</h3>
+              <span class="doc-category">Text &amp; Encodings</span>
+            </div>
+          </div>
+          <p class="doc-body">
+            Transform text casing (camelCase, snake_case, PascalCase, kebab-case, CONSTANT_CASE), encode/decode <strong>Base64</strong>, <strong>Hex</strong>, <strong>Binary</strong>, <strong>URL</strong>, <strong>HTML Entities</strong>, and inspect <strong>JWT tokens</strong> with full header/payload decode.
+          </p>
+          <div class="doc-actions">
+            <button type="button" class="doc-launch-btn" (click)="openTool.emit('text-transformer-studio')">
+              Launch Text Transformer →
+            </button>
+          </div>
+        </article>
+
+        <article class="doc-card">
+          <div class="doc-header">
+            <span class="doc-icon">🔀</span>
+            <div>
+              <h3 class="doc-title">Code &amp; Text Diff Studio</h3>
+              <span class="doc-category">Comparison</span>
+            </div>
+          </div>
+          <p class="doc-body">
+            Compare two documents side-by-side with Monaco Diff editor. Supports granular preprocessing filters (ignore whitespace, ignore letter case, trim line endings, and ignore empty lines) with live additions/deletions statistics.
+          </p>
+          <div class="doc-actions">
+            <button type="button" class="doc-launch-btn" (click)="openTool.emit('diff-studio')">
+              Launch Diff Studio →
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  }
+
+  <!-- SHORTCUTS SUBVIEW -->
+  @else if (view() === 'shortcuts') {
+    <div class="system-view-content">
+      <header class="view-header">
+        <div class="view-badge">System View</div>
+        <h2 class="view-title">⌨️ Keyboard Shortcuts Reference</h2>
+        <p class="view-subtitle">Quick reference of all global and workspace hotkeys.</p>
+      </header>
+
+      <div class="shortcuts-search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input
+          type="search"
+          class="shortcuts-search-input"
+          [value]="shortcutQuery()"
+          (input)="shortcutQuery.set($any($event.target).value)"
+          placeholder="Filter shortcuts by command or hotkey..."
+          aria-label="Filter keyboard shortcuts"
+        />
+      </div>
+
+      <div class="shortcuts-table-container">
+        <table class="shortcuts-table" aria-label="Keyboard Shortcuts Table">
+          <thead>
+            <tr>
+              <th scope="col">Command</th>
+              <th scope="col">Category</th>
+              <th scope="col">Hotkey</th>
+              <th scope="col">Scope</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cmd of filteredCommands(); track cmd.id) {
+              <tr>
+                <td class="cmd-title">{{ cmd.title }}</td>
+                <td><span class="category-badge">{{ cmd.category }}</span></td>
+                <td>
+                  @if (cmd.defaultHotkey) {
+                    <kbd class="hotkey-kbd">{{ cmd.defaultHotkey }}</kbd>
+                  } @else {
+                    <span class="no-hotkey">-</span>
+                  }
+                </td>
+                <td class="cmd-scope">{{ cmd.scope }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="empty-row">No matching commands found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

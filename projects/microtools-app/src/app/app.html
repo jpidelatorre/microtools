@@ -60,7 +60,14 @@
     <!-- Offline Status Alert Banner -->
     <microtools-offline-indicator />
 
-    @if (activeTool(); as tool) {
+    @if (activeSystemView(); as sysView) {
+      <!-- Active System View Tab (Settings, About, Docs, Shortcuts) -->
+      <microtools-system-view
+        [view]="sysView"
+        [commands]="commands()"
+        (openTool)="selectTool($event)"
+      />
+    } @else if (activeTool(); as tool) {
       <!-- Active Tool Workspace -->
       <section class="active-tool-workspace" aria-labelledby="active-tool-title">
         <div class="tool-meta-header">

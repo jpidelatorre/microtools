@@ -11,12 +11,15 @@ import {
   NetworkStatusService,
   SidebarView,
   StorageService,
+  SystemViewType,
   TabStateRegistryService,
   ThemeService,
   ToolRegistryService,
   WorkspaceTab,
   WorkspaceTabService,
+  getSystemViewType,
   getToolIcon,
+  isSystemTab,
 } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import {
@@ -44,6 +47,7 @@ import {
   OfflineIndicator,
   Settings,
   Shell,
+  SystemView,
   ToolExplorer,
   TreeView,
   WorkspaceTabStrip,
@@ -61,6 +65,7 @@ import {
     CommandPalette,
     WorkspaceTabStrip,
     WorkspaceWelcome,
+    SystemView,
     Shell,
     MonacoEditorComponent,
     MonacoDiffComponent,
@@ -94,11 +99,17 @@ export class App implements OnInit {
   /** Pinned favorite tool IDs */
   protected readonly pinnedTools = signal<string[]>([]);
 
-  /** Active selected tool derived from active workspace tab */
+  /** Active selected tool derived from active workspace tab (null if system tab or closed) */
   readonly activeTool = computed<MicrotoolDefinition | null>(() => {
     const tab = this.workspaceTabs.activeTab();
-    if (!tab) return null;
+    if (!tab || isSystemTab(tab.toolId)) return null;
     return this.registry.getTool(tab.toolId) ?? null;
+  });
+
+  /** Active system view type (null if tool tab or closed) */
+  readonly activeSystemView = computed<SystemViewType | null>(() => {
+    const tab = this.workspaceTabs.activeTab();
+    return tab ? getSystemViewType(tab.toolId) : null;
   });
 
   /** Top desktop and mobile menu bar structure */
@@ -211,16 +222,20 @@ export class App implements OnInit {
       items: [
         {
           id: 'help.shortcuts',
-          label: 'Keyboard Shortcuts Cheat Sheet',
+          label: 'Keyboard Shortcuts Reference',
           hotkey: '?',
-          handler: () => this.commandPalette.openShortcuts(),
+          handler: () => this.openShortcuts(),
         },
+        {
+          id: 'help.docs',
+          label: 'Documentation & Guides',
+          handler: () => this.openDocs(),
+        },
+        { id: 'help.div1', label: '', isDivider: true },
         {
           id: 'help.about',
           label: 'About Microtools IDE',
-          handler: () => {
-            this.commandPalette.openShortcuts();
-          },
+          handler: () => this.openAbout(),
         },
       ],
     },
@@ -484,11 +499,18 @@ export class App implements OnInit {
       },
       {
         id: 'workbench.action.showShortcuts',
-        title: 'Keyboard Shortcuts Cheat Sheet',
+        title: 'Keyboard Shortcuts Reference',
         category: 'Help',
         defaultHotkey: '?',
         scope: 'global',
-        handler: () => this.commandPalette.openShortcuts(),
+        handler: () => this.openShortcuts(),
+      },
+      {
+        id: 'workbench.action.openDocs',
+        title: 'Documentation & Feature Guides',
+        category: 'Help',
+        scope: 'global',
+        handler: () => this.openDocs(),
       },
       {
         id: 'workbench.action.closeActiveTab',
@@ -539,7 +561,7 @@ export class App implements OnInit {
         title: 'About Microtools IDE',
         category: 'Help',
         scope: 'global',
-        handler: () => this.commandPalette.openShortcuts(),
+        handler: () => this.openAbout(),
       },
     ]);
   }
@@ -732,7 +754,19 @@ export class App implements OnInit {
   }
 
   openSettings(): void {
-    this.isSettingsOpen.set(true);
+    this.workspaceTabs.openTab('system:settings', { title: 'Settings', icon: '⚙️' });
+  }
+
+  openShortcuts(): void {
+    this.workspaceTabs.openTab('system:shortcuts', { title: 'Keyboard Shortcuts', icon: '⌨️' });
+  }
+
+  openDocs(): void {
+    this.workspaceTabs.openTab('system:docs', { title: 'Documentation', icon: '📖' });
+  }
+
+  openAbout(): void {
+    this.workspaceTabs.openTab('system:about', { title: 'About Microtools', icon: '⚡' });
   }
 
   async shareToolState(): Promise<void> {
