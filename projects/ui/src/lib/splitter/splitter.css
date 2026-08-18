@@ -1,0 +1,63 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  user-select: none;
+  touch-action: none;
+  z-index: 25;
+}
+
+.splitter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  outline: none;
+  position: relative;
+  transition: background-color 0.15s ease;
+  touch-action: none;
+}
+
+.splitter-bar.vertical {
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  margin-left: -3px;
+  margin-right: -3px;
+}
+
+.splitter-bar.horizontal {
+  height: 6px;
+  width: 100%;
+  cursor: row-resize;
+  margin-top: -3px;
+  margin-bottom: -3px;
+}
+
+.splitter-bar:hover,
+.splitter-bar:focus-visible,
+.splitter-bar.dragging {
+  background-color: var(--ide-accent, #007acc);
+}
+
+.splitter-bar.disabled {
+  cursor: default;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.splitter-handle {
+  background-color: transparent;
+  pointer-events: none;
+}
+
+.splitter-bar.vertical .splitter-handle {
+  width: 2px;
+  height: 24px;
+  border-radius: 1px;
+}
+
+.splitter-bar.horizontal .splitter-handle {
+  height: 2px;
+  width: 24px;
+  border-radius: 1px;
+}

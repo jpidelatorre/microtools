@@ -1,7 +1,13 @@
 <microtools-ide-shell
   [sidebarVisible]="layout.sidebarVisible()"
   [sidebarWidth]="layout.sidebarWidth()"
+  [auxiliaryVisible]="layout.auxiliaryVisible()"
+  [auxiliaryHeight]="layout.auxiliaryHeight()"
   [isMobile]="layout.isMobile()"
+  (sidebarResize)="layout.applySidebarDrag($event)"
+  (sidebarCollapseToggle)="layout.toggleSidebarCollapse()"
+  (auxiliaryResize)="layout.applyAuxiliaryDrag($event)"
+  (auxiliaryCollapseToggle)="layout.toggleAuxiliary()"
 >
   <!-- Menu Slot -->
   <header slot="menu" class="app-header" role="banner">

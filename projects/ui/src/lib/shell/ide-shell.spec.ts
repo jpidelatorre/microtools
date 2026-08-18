@@ -12,6 +12,10 @@ import { IdeShell } from './ide-shell';
       [sidebarWidth]="sidebarWidth()"
       [auxiliaryHeight]="auxiliaryHeight()"
       [isMobile]="isMobile()"
+      (sidebarResize)="onSidebarResize($event)"
+      (sidebarCollapseToggle)="onSidebarCollapseToggle()"
+      (auxiliaryResize)="onAuxiliaryResize($event)"
+      (auxiliaryCollapseToggle)="onAuxiliaryCollapseToggle()"
     >
       <div slot="menu" data-testid="menu-content">Menu Bar Content</div>
       <div slot="activitybar" data-testid="activitybar-content">Activity Bar Content</div>
@@ -28,6 +32,27 @@ class TestHostComponent {
   readonly sidebarWidth = signal(260);
   readonly auxiliaryHeight = signal(160);
   readonly isMobile = signal(false);
+
+  lastSidebarResize: number | null = null;
+  lastAuxiliaryResize: number | null = null;
+  sidebarToggleCalled = false;
+  auxiliaryToggleCalled = false;
+
+  onSidebarResize(width: number): void {
+    this.lastSidebarResize = width;
+  }
+
+  onSidebarCollapseToggle(): void {
+    this.sidebarToggleCalled = true;
+  }
+
+  onAuxiliaryResize(height: number): void {
+    this.lastAuxiliaryResize = height;
+  }
+
+  onAuxiliaryCollapseToggle(): void {
+    this.auxiliaryToggleCalled = true;
+  }
 }
 
 describe('IdeShell Component', () => {
@@ -140,5 +165,19 @@ describe('IdeShell Component', () => {
     const container = compiled.querySelector('.ide-container');
 
     expect(container?.classList.contains('mobile-layout')).toBe(true);
+  });
+
+  it('should render vertical splitter and forward events', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sidebarSplitter = compiled.querySelector('.ide-sidebar-splitter');
+    expect(sidebarSplitter).toBeTruthy();
+
+    const separator = sidebarSplitter?.querySelector('[role="separator"]') as HTMLElement;
+    expect(separator).toBeTruthy();
+
+    separator.dispatchEvent(new MouseEvent('dblclick'));
+    fixture.detectChanges();
+
+    expect(hostComponent.sidebarToggleCalled).toBe(true);
   });
 });

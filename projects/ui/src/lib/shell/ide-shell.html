@@ -26,10 +26,39 @@
     <ng-content select="[slot=sidebar]" />
   </aside>
 
+  <!-- Vertical Splitter between Sidebar & Workspace -->
+  <microtools-splitter
+    class="ide-sidebar-splitter"
+    direction="vertical"
+    [current]="sidebarWidth()"
+    [min]="sidebarMinWidth()"
+    [max]="sidebarMaxWidth()"
+    [snapThreshold]="140"
+    [disabled]="!sidebarVisible() || isMobile()"
+    ariaLabel="Resize Primary Side Bar"
+    (resize)="sidebarResize.emit($event)"
+    (collapseToggle)="sidebarCollapseToggle.emit()"
+  />
+
   <!-- Tabbed Workspace Area -->
   <main class="ide-panel ide-workspace" role="main" aria-label="Workspace">
     <ng-content select="[slot=workspace]" />
   </main>
+
+  <!-- Horizontal Splitter between Workspace & Auxiliary Panel -->
+  <microtools-splitter
+    class="ide-auxiliary-splitter"
+    direction="horizontal"
+    [invertDrag]="true"
+    [current]="auxiliaryHeight()"
+    [min]="auxiliaryMinHeight()"
+    [max]="auxiliaryMaxHeight()"
+    [snapThreshold]="80"
+    [disabled]="!auxiliaryVisible() || isMobile()"
+    ariaLabel="Resize Auxiliary Panel"
+    (resize)="auxiliaryResize.emit($event)"
+    (collapseToggle)="auxiliaryCollapseToggle.emit()"
+  />
 
   <!-- Auxiliary Panel Area -->
   <section

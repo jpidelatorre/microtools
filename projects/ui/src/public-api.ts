@@ -12,3 +12,4 @@ export * from './lib/tree-view/tree-view';
 export * from './lib/offline-indicator/offline-indicator';
 export * from './lib/activity-bar/activity-bar';
 export * from './lib/sidebar/tool-explorer';
+export * from './lib/splitter/splitter';

@@ -67,6 +67,14 @@ describe('LayoutService', () => {
     expect(service.sidebarVisible()).toBe(true);
   });
 
+  it('should toggle sidebar collapse on double-click action', () => {
+    expect(service.sidebarVisible()).toBe(true);
+    service.toggleSidebarCollapse();
+    expect(service.sidebarVisible()).toBe(false);
+    service.toggleSidebarCollapse();
+    expect(service.sidebarVisible()).toBe(true);
+  });
+
   it('should set and clamp sidebar width', () => {
     service.setSidebarWidth(350);
     expect(service.sidebarWidth()).toBe(350);
@@ -78,5 +86,42 @@ describe('LayoutService', () => {
     // Clamp maximum to 800
     service.setSidebarWidth(1200);
     expect(service.sidebarWidth()).toBe(800);
+  });
+
+  it('should snap Side Bar to collapsed when dragged below 140px', () => {
+    expect(service.sidebarVisible()).toBe(true);
+    service.applySidebarDrag(120);
+    expect(service.sidebarVisible()).toBe(false);
+
+    // Dragging back above snap threshold restores sidebar
+    service.applySidebarDrag(220);
+    expect(service.sidebarVisible()).toBe(true);
+    expect(service.sidebarWidth()).toBe(220);
+  });
+
+  it('should snap Auxiliary Panel to collapsed when dragged below 80px', () => {
+    service.setAuxiliaryVisible(true);
+    expect(service.auxiliaryVisible()).toBe(true);
+
+    service.applyAuxiliaryDrag(60);
+    expect(service.auxiliaryVisible()).toBe(false);
+
+    // Dragging back above 80px expands and clamps to min 100px
+    service.applyAuxiliaryDrag(90);
+    expect(service.auxiliaryVisible()).toBe(true);
+    expect(service.auxiliaryHeight()).toBe(100); // clamped to min 100
+  });
+
+  it('should toggle and set auxiliary panel visibility and height', () => {
+    expect(service.auxiliaryVisible()).toBe(false);
+    service.toggleAuxiliary();
+    expect(service.auxiliaryVisible()).toBe(true);
+
+    service.setAuxiliaryHeight(250);
+    expect(service.auxiliaryHeight()).toBe(250);
+
+    // Clamp min height 100
+    service.setAuxiliaryHeight(50);
+    expect(service.auxiliaryHeight()).toBe(100);
   });
 });

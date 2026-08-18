@@ -1,0 +1,22 @@
+<div
+  class="splitter-bar"
+  [class.vertical]="direction() === 'vertical'"
+  [class.horizontal]="direction() === 'horizontal'"
+  [class.dragging]="isDragging()"
+  [class.disabled]="disabled()"
+  role="separator"
+  tabindex="0"
+  [attr.aria-orientation]="direction()"
+  [attr.aria-valuenow]="current()"
+  [attr.aria-valuemin]="min()"
+  [attr.aria-valuemax]="max()"
+  [attr.aria-label]="ariaLabel()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+  (dblclick)="onDoubleClick()"
+  (keydown)="onKeydown($event)"
+>
+  <div class="splitter-handle" aria-hidden="true"></div>
+</div>
