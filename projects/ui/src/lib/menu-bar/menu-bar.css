@@ -5,7 +5,9 @@
   background-color: var(--ide-bg-header, #1f1f1f);
   border-bottom: 1px solid var(--ide-border, #2d2d2d);
   user-select: none;
-  z-index: 50;
+  position: relative;
+  z-index: 500;
+  overflow: visible;
 }
 
 .menubar-container {
@@ -16,6 +18,8 @@
   padding: 0 12px;
   width: 100%;
   box-sizing: border-box;
+  position: relative;
+  overflow: visible;
 }
 
 .menubar-left {
@@ -23,6 +27,7 @@
   align-items: center;
   gap: 12px;
   height: 100%;
+  overflow: visible;
 }
 
 .brand {
@@ -55,6 +60,7 @@
   align-items: center;
   height: 100%;
   gap: 2px;
+  overflow: visible;
 }
 
 .menu-group-wrapper {
@@ -62,6 +68,7 @@
   height: 100%;
   display: flex;
   align-items: center;
+  overflow: visible;
 }
 
 .top-menu-btn {
@@ -92,7 +99,7 @@
   border: 1px solid var(--ide-border, #3c3c3c);
   border-radius: 6px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
-  z-index: 1000;
+  z-index: 9999;
   padding: 4px 0;
   animation: menuFadeIn 0.08s ease-out;
 }

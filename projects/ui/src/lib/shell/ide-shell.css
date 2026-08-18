@@ -93,7 +93,8 @@
   grid-area: menu;
   background-color: var(--ide-bg-menu, #1f1f1f);
   border-bottom: 1px solid var(--ide-border, #2d2d2d);
-  z-index: 30;
+  z-index: 100;
+  overflow: visible;
 }
 
 .ide-activitybar {
