@@ -273,4 +273,38 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(workspaceTabs.activeTab()?.toolId).toBe('system:shortcuts');
     expect(component.activeSystemView()).toBe('shortcuts');
   });
+
+  it('should render Auxiliary Panel and report live syntax error diagnostics in Problems tab', () => {
+    component.selectTool('text-data-studio');
+    // Provide invalid JSON payload
+    component['inputText'].set('{"invalid": json');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('microtools-auxiliary-panel')).toBeTruthy();
+
+    const problems = component.diagnosticProblems();
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems[0].severity).toBe('error');
+    expect(compiled.textContent).toContain('Problems');
+  });
+
+  it('should calculate execution metrics and record operations in Output Log', () => {
+    component.selectTool('text-data-studio');
+    component['inputText'].set('{"app":"microtools"}');
+    fixture.detectChanges();
+
+    const metrics = component.executionMetrics();
+    expect(metrics).toBeTruthy();
+    expect(metrics?.inputChars).toBe(20);
+    expect(metrics?.inputBytes).toBe(20);
+
+    const logs = component.outputLogs();
+    expect(logs.length).toBeGreaterThan(0);
+    expect(logs[0].status).toBe('success');
+
+    component.clearLogs();
+    fixture.detectChanges();
+    expect(component.outputLogs().length).toBe(0);
+  });
 });

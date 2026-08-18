@@ -415,6 +415,35 @@
   justify-content: space-between;
 }
 
+.status-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.status-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.status-icon {
+  font-size: 10px;
+}
+
 .privacy-badge {
   display: flex;
   align-items: center;

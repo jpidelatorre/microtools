@@ -1,0 +1,167 @@
+<div class="aux-container" role="region" aria-label="Auxiliary Panel Drawer">
+  <!-- Header Bar with Sub-tabs and Actions -->
+  <header class="aux-header">
+    <nav class="aux-tabs" role="tablist" aria-label="Auxiliary Sub-Tabs">
+      <button
+        type="button"
+        class="aux-tab-btn"
+        [class.active]="activeTab() === 'problems'"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'problems'"
+        (click)="selectTab('problems')"
+      >
+        <span class="tab-icon" aria-hidden="true">⚠️</span>
+        <span class="tab-label">Problems</span>
+        @if (problems().length > 0) {
+          <span class="tab-badge error-badge">{{ problems().length }}</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="aux-tab-btn"
+        [class.active]="activeTab() === 'metrics'"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'metrics'"
+        (click)="selectTab('metrics')"
+      >
+        <span class="tab-icon" aria-hidden="true">📊</span>
+        <span class="tab-label">Metrics</span>
+      </button>
+
+      <button
+        type="button"
+        class="aux-tab-btn"
+        [class.active]="activeTab() === 'output'"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'output'"
+        (click)="selectTab('output')"
+      >
+        <span class="tab-icon" aria-hidden="true">📋</span>
+        <span class="tab-label">Output Log</span>
+        @if (logs().length > 0) {
+          <span class="tab-badge info-badge">{{ logs().length }}</span>
+        }
+      </button>
+    </nav>
+
+    <div class="aux-actions">
+      @if (activeTab() === 'output' && logs().length > 0) {
+        <button
+          type="button"
+          class="aux-action-btn"
+          (click)="clearLogs.emit()"
+          aria-label="Clear Output Log"
+          title="Clear Log"
+        >
+          🗑️ Clear
+        </button>
+      }
+
+      <button
+        type="button"
+        class="aux-action-btn close-btn"
+        (click)="close.emit()"
+        aria-label="Collapse Auxiliary Panel (Mod+J)"
+        title="Collapse Panel (Mod+J)"
+      >
+        ✕
+      </button>
+    </div>
+  </header>
+
+  <!-- Panel Content Area -->
+  <div class="aux-body" role="tabpanel">
+    <!-- PROBLEMS TAB -->
+    @if (activeTab() === 'problems') {
+      <div class="problems-list">
+        @for (p of problems(); track p.id) {
+          <div class="problem-item" [class]="'severity-' + p.severity">
+            <span class="problem-icon" aria-hidden="true">
+              @if (p.severity === 'error') { 🔴 }
+              @else if (p.severity === 'warning') { 🟡 }
+              @else { ℹ️ }
+            </span>
+            <div class="problem-main">
+              <span class="problem-msg">{{ p.message }}</span>
+              <div class="problem-meta">
+                @if (p.source) {
+                  <span class="source-chip">{{ p.source }}</span>
+                }
+                @if (p.line !== undefined) {
+                  <span class="loc-chip">Ln {{ p.line }}, Col {{ p.column ?? 1 }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">✅</span>
+            <span>No problems have been detected in the workspace.</span>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- METRICS TAB -->
+    @else if (activeTab() === 'metrics') {
+      <div class="metrics-dashboard">
+        @if (metrics(); as m) {
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-title">⏱️ Execution Time</div>
+              <div class="metric-value">{{ m.durationMs.toFixed(2) }} <span class="metric-unit">ms</span></div>
+              <div class="metric-desc">Sub-millisecond pure client processing</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-title">📥 Input Payload</div>
+              <div class="metric-value">{{ formatBytes(m.inputBytes) }}</div>
+              <div class="metric-desc">{{ m.inputChars }} chars • {{ m.inputLines }} lines</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-title">📤 Output Payload</div>
+              <div class="metric-value">{{ formatBytes(m.outputBytes) }}</div>
+              <div class="metric-desc">{{ m.outputChars }} chars • {{ m.outputLines }} lines</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-title">📉 Size Delta</div>
+              <div class="metric-value" [class.negative]="m.changePercent < 0" [class.positive]="m.changePercent > 0">
+                {{ m.changePercent > 0 ? '+' : '' }}{{ m.changePercent.toFixed(1) }}%
+              </div>
+              <div class="metric-desc">Payload transformation ratio</div>
+            </div>
+          </div>
+        } @else {
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">📊</span>
+            <span>No execution metrics recorded for the active tool yet.</span>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- OUTPUT LOG TAB -->
+    @else if (activeTab() === 'output') {
+      <div class="output-log-list">
+        @for (log of logs(); track log.id) {
+          <div class="log-entry" [class]="'status-' + log.status">
+            <span class="log-time">{{ formatTime(log.timestamp) }}</span>
+            <span class="log-badge" [class]="'badge-' + log.status">[{{ log.status.toUpperCase() }}]</span>
+            <span class="log-op">{{ log.operation }}</span>
+            @if (log.details) {
+              <span class="log-details">{{ log.details }}</span>
+            }
+          </div>
+        } @empty {
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">📋</span>
+            <span>Output log is empty. Operations will appear here as you work.</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

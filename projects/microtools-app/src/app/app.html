@@ -368,15 +368,55 @@
     <router-outlet />
   </main>
 
+  <!-- Auxiliary Panel Slot -->
+  <microtools-auxiliary-panel
+    slot="auxiliary"
+    [activeTab]="activeAuxiliaryTab()"
+    [problems]="diagnosticProblems()"
+    [metrics]="executionMetrics()"
+    [logs]="outputLogs()"
+    (tabChange)="activeAuxiliaryTab.set($event)"
+    (clearLogs)="clearLogs()"
+    (close)="layout.setAuxiliaryVisible(false)"
+  />
+
   <!-- Status Bar Slot -->
   <footer slot="statusbar" class="app-footer" role="contentinfo">
     <div class="footer-content">
+      <div class="status-left">
+        <button
+          type="button"
+          class="status-btn"
+          (click)="layout.setAuxiliaryVisible(true); activeAuxiliaryTab.set('problems')"
+          [attr.aria-label]="diagnosticProblems().length + ' problems reported'"
+          title="Toggle Problems (Mod+J)"
+        >
+          <span class="status-icon" aria-hidden="true">{{ diagnosticProblems().length > 0 ? '🔴' : '✅' }}</span>
+          <span>{{ diagnosticProblems().length }} Problems</span>
+        </button>
+
+        <button
+          type="button"
+          class="status-btn"
+          (click)="layout.setAuxiliaryVisible(true); activeAuxiliaryTab.set('metrics')"
+          title="Toggle Execution Metrics"
+        >
+          <span class="status-icon" aria-hidden="true">📊</span>
+          @if (executionMetrics(); as m) {
+            <span>{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span>
+          } @else {
+            <span>Metrics</span>
+          }
+        </button>
+      </div>
+
       <div class="privacy-badge">
         <span aria-hidden="true">🔒</span>
         <span>100% Client-Side • Zero Data Sent to Servers • Offline Ready</span>
       </div>
+
       <div class="footer-links">
-        <span>Microtools Suite</span>
+        <span>Microtools IDE</span>
       </div>
     </div>
   </footer>

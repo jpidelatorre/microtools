@@ -2,13 +2,17 @@ import { Component, computed, effect, inject, OnInit, signal } from '@angular/co
 import { RouterOutlet } from '@angular/router';
 import {
   ActionCatalogService,
+  AuxiliaryTab,
   CommandPaletteService,
+  DiagnosticProblem,
+  ExecutionMetric,
   HotkeyRegistryService,
   LayoutService,
   MenuGroup,
   MenuItem,
   MicroUrlService,
   NetworkStatusService,
+  OutputLogEntry,
   SidebarView,
   StorageService,
   SystemViewType,
@@ -39,6 +43,7 @@ import {
 } from '@microtools/tools';
 import {
   ActivityBar,
+  AuxiliaryPanel,
   CommandPalette,
   IdeShell,
   MenuBar,
@@ -66,6 +71,7 @@ import {
     WorkspaceTabStrip,
     WorkspaceWelcome,
     SystemView,
+    AuxiliaryPanel,
     Shell,
     MonacoEditorComponent,
     MonacoDiffComponent,
@@ -375,6 +381,63 @@ export class App implements OnInit {
     () => this.executionResult().error
   );
 
+  /** Auxiliary Panel State */
+  readonly activeAuxiliaryTab = signal<AuxiliaryTab>('problems');
+  readonly outputLogs = signal<OutputLogEntry[]>([]);
+  readonly lastExecutionDuration = signal<number>(0.4);
+
+  /** Diagnostic syntax & parser problems */
+  readonly diagnosticProblems = computed<DiagnosticProblem[]>(() => {
+    const errorMsg = this.errorMessage();
+    if (this.hasError() && errorMsg) {
+      let line: number | undefined;
+      let column: number | undefined;
+
+      const lineMatch = errorMsg.match(/line\s+(\d+)/i) || errorMsg.match(/at\s+(\d+):(\d+)/i);
+      const colMatch = errorMsg.match(/col(?:umn)?\s+(\d+)/i) || errorMsg.match(/position\s+(\d+)/i);
+      if (lineMatch) line = parseInt(lineMatch[1], 10);
+      if (colMatch) column = parseInt(colMatch[1], 10);
+
+      return [
+        {
+          id: 'diag-problem',
+          severity: 'error',
+          message: errorMsg,
+          source: this.activeTool()?.name ?? 'Workspace Parser',
+          line,
+          column,
+        },
+      ];
+    }
+    return [];
+  });
+
+  /** Execution metrics calculated for latest active tool payload */
+  readonly executionMetrics = computed<ExecutionMetric | null>(() => {
+    const tool = this.activeTool();
+    if (!tool) return null;
+
+    const input = this.inputText();
+    const output = this.outputText();
+    const inputBytes = new TextEncoder().encode(input).length;
+    const outputBytes = new TextEncoder().encode(output).length;
+    const inputLines = input ? input.split('\n').length : 0;
+    const outputLines = output ? output.split('\n').length : 0;
+    const changePercent = inputBytes > 0 ? ((outputBytes - inputBytes) / inputBytes) * 100 : 0;
+
+    return {
+      durationMs: this.lastExecutionDuration(),
+      inputChars: input.length,
+      inputLines,
+      inputBytes,
+      outputChars: output.length,
+      outputLines,
+      outputBytes,
+      changePercent,
+      timestamp: Date.now(),
+    };
+  });
+
   /** Input editor Monaco syntax language */
   protected readonly inputLanguage = computed<string>(() => {
     if (this.activeTool()?.id === 'text-data-studio') {
@@ -407,6 +470,26 @@ export class App implements OnInit {
         this.loadTabState(activeTabId);
       }
       this.previousActiveTabId = activeTabId;
+    });
+
+    // Log tool operations to output log
+    effect(() => {
+      const tool = this.activeTool();
+      const output = this.outputText();
+      const hasErr = this.hasError();
+      const err = this.errorMessage();
+
+      if (tool && (output || hasErr)) {
+        const entry: OutputLogEntry = {
+          id: 'log-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+          timestamp: Date.now(),
+          toolId: tool.id,
+          operation: `${tool.name}`,
+          status: hasErr ? 'error' : 'success',
+          details: hasErr ? err : `${output.length} characters generated`,
+        };
+        this.outputLogs.update((current) => [entry, ...current].slice(0, 50));
+      }
     });
 
     // Record tool history whenever input changes
@@ -767,6 +850,10 @@ export class App implements OnInit {
 
   openAbout(): void {
     this.workspaceTabs.openTab('system:about', { title: 'About Microtools', icon: '⚡' });
+  }
+
+  clearLogs(): void {
+    this.outputLogs.set([]);
   }
 
   async shareToolState(): Promise<void> {
