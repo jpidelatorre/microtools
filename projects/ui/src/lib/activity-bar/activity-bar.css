@@ -1,0 +1,116 @@
+:host {
+  display: block;
+  width: var(--ide-activitybar-width, 48px);
+  height: 100%;
+  background-color: var(--ide-bg-activitybar, #181818);
+  box-sizing: border-box;
+}
+
+.activitybar-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+  padding: 4px 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.activitybar-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.activitybar-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  color: var(--ide-fg-secondary, #999999);
+  cursor: pointer;
+  outline: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.activitybar-item:hover,
+.activitybar-item:focus-visible {
+  color: var(--ide-fg-active, #ffffff);
+  background-color: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
+}
+
+.activitybar-item.active {
+  color: var(--ide-fg-active, #ffffff);
+}
+
+.activitybar-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--ide-accent, #007acc);
+}
+
+.item-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.item-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background-color: var(--ide-accent, #007acc);
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 9999px;
+  min-width: 14px;
+  text-align: center;
+}
+
+/* Mobile adjustments (if horizontally oriented on bottom rail) */
+@media (max-width: 767px) {
+  :host {
+    width: 100%;
+    height: var(--ide-activitybar-height, 48px);
+  }
+
+  .activitybar-container {
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 0 8px;
+  }
+
+  .activitybar-group {
+    flex-direction: row;
+    width: auto;
+  }
+
+  .activitybar-item {
+    width: 48px;
+  }
+
+  .activitybar-item.active::before {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: auto;
+    width: 100%;
+    height: 2px;
+  }
+}

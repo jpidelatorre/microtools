@@ -11,10 +11,11 @@ import {
 } from '@microtools/core';
 import { App } from './app';
 
-describe('App Component (Phase 1 MVP Suite)', () => {
+describe('App Component (IDE Shell Integration)', () => {
   let fixture: ComponentFixture<App>;
   let component: App;
   let networkService: NetworkStatusService;
+  let layoutService: LayoutService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -30,6 +31,7 @@ describe('App Component (Phase 1 MVP Suite)', () => {
     }).compileComponents();
 
     networkService = TestBed.inject(NetworkStatusService);
+    layoutService = TestBed.inject(LayoutService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -41,6 +43,38 @@ describe('App Component (Phase 1 MVP Suite)', () => {
     expect(tools.some((t) => t.id === 'text-data-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'text-transformer-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
+  });
+
+  it('should render Activity Bar and Tool Explorer Side Bar components', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('microtools-activity-bar')).toBeTruthy();
+    expect(compiled.querySelector('microtools-tool-explorer')).toBeTruthy();
+  });
+
+  it('should switch active tool when selected from the sidebar', () => {
+    component.selectTool('diff-studio');
+    fixture.detectChanges();
+
+    expect(component['activeTool']()?.id).toBe('diff-studio');
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.diff-dual-inputs')).toBeTruthy();
+  });
+
+  it('should toggle sidebar view on activity bar clicks', () => {
+    // Initially 'tools' is active
+    expect(layoutService.activeSidebarView()).toBe('tools');
+
+    // Click 'tools' again to collapse
+    component.onActivityBarToggle('tools');
+    fixture.detectChanges();
+    expect(layoutService.activeSidebarView()).toBeNull();
+    expect(layoutService.sidebarVisible()).toBe(false);
+
+    // Click 'favorites' to expand
+    component.onActivityBarToggle('favorites');
+    fixture.detectChanges();
+    expect(layoutService.activeSidebarView()).toBe('favorites');
+    expect(layoutService.sidebarVisible()).toBe(true);
   });
 
   it('should render Diff Studio dual input columns without horizontal overflow', () => {

@@ -1,8 +1,10 @@
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import {
+  LayoutService,
   MicroUrlService,
   NetworkStatusService,
+  SidebarView,
   StorageService,
   ThemeService,
   ToolRegistryService,
@@ -24,11 +26,14 @@ import {
   TransformCategory,
 } from '@microtools/tools';
 import {
+  ActivityBar,
+  IdeShell,
   MonacoDiffComponent,
   MonacoEditorComponent,
   OfflineIndicator,
   Settings,
   Shell,
+  ToolExplorer,
   TreeView,
 } from '@microtools/ui';
 
@@ -36,6 +41,9 @@ import {
   selector: 'app-root',
   imports: [
     RouterOutlet,
+    IdeShell,
+    ActivityBar,
+    ToolExplorer,
     Shell,
     MonacoEditorComponent,
     MonacoDiffComponent,
@@ -53,8 +61,12 @@ export class App implements OnInit {
   protected readonly microUrl = inject(MicroUrlService);
   protected readonly theme = inject(ThemeService);
   protected readonly network = inject(NetworkStatusService);
+  protected readonly layout = inject(LayoutService);
 
   protected readonly tools = this.registry.allTools;
+
+  /** Pinned favorite tool IDs */
+  protected readonly pinnedTools = signal<string[]>([]);
 
   /** Active selected tool */
   protected readonly activeTool = signal<MicrotoolDefinition | null>(null);
@@ -242,11 +254,21 @@ export class App implements OnInit {
     });
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.registry.registerTool(tracerTool);
     this.registry.registerTool(dataFormatStudio);
     this.registry.registerTool(textTransformerStudio);
     this.registry.registerTool(diffStudio);
+
+    try {
+      const settings = await this.storage.getSettings();
+      if (settings.pinnedTools) {
+        this.pinnedTools.set(settings.pinnedTools);
+      }
+    } catch (e) {
+      console.warn('Could not load pinned tools from storage:', e);
+    }
+
     this.restoreStateFromUrlOrDefaults();
   }
 
@@ -319,6 +341,26 @@ export class App implements OnInit {
         this.modifiedText.set(secondVal);
       }
     }
+  }
+
+  onActivityBarToggle(view: string): void {
+    if (view === 'settings') {
+      this.openSettings();
+      return;
+    }
+    this.layout.toggleSidebarView(view as SidebarView);
+  }
+
+  togglePinTool(toolId: string): void {
+    const current = new Set(this.pinnedTools());
+    if (current.has(toolId)) {
+      current.delete(toolId);
+    } else {
+      current.add(toolId);
+    }
+    const updated = Array.from(current);
+    this.pinnedTools.set(updated);
+    this.storage.saveSettings({ pinnedTools: updated });
   }
 
   openSettings(): void {

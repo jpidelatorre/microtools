@@ -1,0 +1,306 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--ide-bg-sidebar, #1f1f1f);
+  color: var(--ide-fg-primary, #cccccc);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.sidebar-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Header */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ide-border, #2d2d2d);
+  user-select: none;
+}
+
+.sidebar-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ide-fg-secondary, #999999);
+  text-transform: uppercase;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.header-btn {
+  background: transparent;
+  border: none;
+  color: var(--ide-fg-secondary, #999999);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  outline: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.header-btn:hover,
+.header-btn:focus-visible {
+  color: var(--ide-fg-active, #ffffff);
+  background-color: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
+}
+
+/* Search Box */
+.search-container {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ide-border, #2d2d2d);
+}
+
+.search-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.search-icon {
+  position: absolute;
+  left: 8px;
+  font-size: 0.8rem;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.search-input {
+  width: 100%;
+  padding: 5px 26px 5px 28px;
+  background-color: var(--ide-bg-app, #181818);
+  border: 1px solid var(--ide-border, #2d2d2d);
+  border-radius: 4px;
+  color: var(--ide-fg-primary, #cccccc);
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.search-input:focus {
+  border-color: var(--ide-accent, #007acc);
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 6px;
+  background: transparent;
+  border: none;
+  color: var(--ide-fg-muted, #6e7681);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.clear-search-btn:hover {
+  color: var(--ide-fg-active, #ffffff);
+}
+
+/* Body / Tree View */
+.sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0;
+}
+
+.category-group {
+  margin-bottom: 2px;
+}
+
+.category-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 4px 10px;
+  background: transparent;
+  border: none;
+  color: var(--ide-fg-secondary, #999999);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-align: left;
+  outline: none;
+  user-select: none;
+  gap: 6px;
+}
+
+.category-header:hover,
+.category-header:focus-visible {
+  color: var(--ide-fg-active, #ffffff);
+  background-color: var(--ide-bg-hover, rgba(255, 255, 255, 0.05));
+}
+
+.chevron-icon {
+  font-size: 0.65rem;
+  width: 12px;
+  text-align: center;
+}
+
+.category-title {
+  flex: 1;
+}
+
+.category-count {
+  font-size: 0.7rem;
+  background-color: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
+  padding: 1px 6px;
+  border-radius: 9999px;
+  color: var(--ide-fg-muted, #6e7681);
+}
+
+.tool-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.tool-tree-item {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px 6px 24px;
+  gap: 8px;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.15s ease;
+  user-select: none;
+}
+
+.tool-tree-item:hover,
+.tool-tree-item:focus-visible {
+  background-color: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
+}
+
+.tool-tree-item.selected {
+  background-color: var(--ide-bg-selected, rgba(56, 189, 248, 0.15));
+  border-left: 2px solid var(--ide-accent, #007acc);
+  padding-left: 22px;
+}
+
+.tool-item-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.tool-item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tool-item-name {
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--ide-fg-primary, #cccccc);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tool-tree-item.selected .tool-item-name {
+  color: var(--ide-fg-active, #ffffff);
+  font-weight: 600;
+}
+
+.tool-item-desc {
+  font-size: 0.7rem;
+  color: var(--ide-fg-muted, #6e7681);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tool-item-pin {
+  background: transparent;
+  border: none;
+  color: var(--ide-fg-muted, #6e7681);
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.tool-tree-item:hover .tool-item-pin,
+.tool-tree-item:focus-visible .tool-item-pin,
+.tool-item-pin.pinned {
+  opacity: 1;
+}
+
+.tool-item-pin.pinned {
+  color: #eab308;
+}
+
+.tool-item-pin:hover {
+  color: #eab308;
+}
+
+/* Empty State */
+.sidebar-empty {
+  padding: 20px 14px;
+  text-align: center;
+  color: var(--ide-fg-muted, #6e7681);
+  font-size: 0.8rem;
+}
+
+.sidebar-empty p {
+  margin: 0 0 6px 0;
+}
+
+.sidebar-empty .hint {
+  font-size: 0.725rem;
+}
+
+/* Settings quick pane */
+.settings-quick-pane {
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-desc {
+  font-size: 0.8rem;
+  color: var(--ide-fg-secondary, #999999);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.open-settings-dialog-btn {
+  background-color: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--ide-border, #2d2d2d);
+  color: var(--ide-fg-primary, #cccccc);
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.open-settings-dialog-btn:hover {
+  background-color: var(--ide-bg-active, rgba(255, 255, 255, 0.12));
+  border-color: var(--ide-accent, #007acc);
+  color: var(--ide-fg-active, #ffffff);
+}

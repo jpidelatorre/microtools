@@ -43,4 +43,40 @@ describe('LayoutService', () => {
     service.setIsMobile(false);
     expect(service.effectiveLayout()).toBe('side-by-side');
   });
+
+  it('should initialize with tools sidebar active and visible', () => {
+    expect(service.activeSidebarView()).toBe('tools');
+    expect(service.sidebarVisible()).toBe(true);
+    expect(service.sidebarWidth()).toBe(260);
+  });
+
+  it('should toggle sidebar view: collapse when clicked active, expand when clicked different', () => {
+    // Clicking active 'tools' collapses
+    service.toggleSidebarView('tools');
+    expect(service.activeSidebarView()).toBeNull();
+    expect(service.sidebarVisible()).toBe(false);
+
+    // Clicking 'favorites' expands with favorites
+    service.toggleSidebarView('favorites');
+    expect(service.activeSidebarView()).toBe('favorites');
+    expect(service.sidebarVisible()).toBe(true);
+
+    // Clicking 'settings' switches view
+    service.toggleSidebarView('settings');
+    expect(service.activeSidebarView()).toBe('settings');
+    expect(service.sidebarVisible()).toBe(true);
+  });
+
+  it('should set and clamp sidebar width', () => {
+    service.setSidebarWidth(350);
+    expect(service.sidebarWidth()).toBe(350);
+
+    // Clamp minimum to 180
+    service.setSidebarWidth(100);
+    expect(service.sidebarWidth()).toBe(180);
+
+    // Clamp maximum to 800
+    service.setSidebarWidth(1200);
+    expect(service.sidebarWidth()).toBe(800);
+  });
 });

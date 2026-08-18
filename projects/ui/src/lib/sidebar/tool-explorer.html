@@ -1,0 +1,164 @@
+<div class="sidebar-container">
+  <!-- Side Bar Header -->
+  <div class="sidebar-header">
+    <span class="sidebar-title">
+      @if (activeView() === 'favorites') {
+        FAVORITES &amp; HISTORY
+      } @else if (activeView() === 'settings') {
+        WORKSPACE SETTINGS
+      } @else {
+        EXPLORER: TOOLS
+      }
+    </span>
+    <div class="sidebar-header-actions">
+      <button
+        type="button"
+        class="header-btn"
+        (click)="close.emit()"
+        aria-label="Collapse Side Bar"
+        title="Collapse Side Bar"
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search Filter Input -->
+  @if (activeView() === 'tools' || activeView() === 'favorites') {
+    <div class="search-container">
+      <div class="search-input-wrapper">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          class="search-input"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          placeholder="Filter tools by name, tag..."
+          aria-label="Filter microtools"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="clear-search-btn"
+            (click)="clearSearch()"
+            aria-label="Clear filter"
+          >
+            ✕
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Side Bar Body / Content -->
+  <div class="sidebar-body" role="tree" aria-label="Microtools catalog">
+    @if (activeView() === 'tools') {
+      @for (group of groupedTools(); track group.name) {
+        <div class="category-group">
+          <button
+            type="button"
+            class="category-header"
+            (click)="toggleCategory(group.name)"
+            [attr.aria-expanded]="!isCategoryCollapsed(group.name)"
+            [attr.aria-label]="'Toggle ' + group.name + ' category'"
+          >
+            <span class="chevron-icon" aria-hidden="true">
+              {{ isCategoryCollapsed(group.name) ? '▶' : '▼' }}
+            </span>
+            <span class="category-title">{{ group.name }}</span>
+            <span class="category-count">{{ group.tools.length }}</span>
+          </button>
+
+          @if (!isCategoryCollapsed(group.name)) {
+            <div class="tool-list" role="group">
+              @for (tool of group.tools; track tool.id) {
+                <div
+                  class="tool-tree-item"
+                  [class.selected]="activeToolId() === tool.id"
+                  [attr.data-testid]="'tool-tree-item-' + tool.id"
+                  tabindex="0"
+                  role="treeitem"
+                  [attr.aria-selected]="activeToolId() === tool.id"
+                  [attr.aria-label]="tool.name + ' (' + tool.category + ')'"
+                  (click)="onToolClick(tool)"
+                  (keydown)="onToolKeydown($event, tool)"
+                >
+                  <span class="tool-item-icon" aria-hidden="true">
+                    {{ getToolIcon(tool.icon) }}
+                  </span>
+                  <div class="tool-item-content">
+                    <span class="tool-item-name">{{ tool.name }}</span>
+                    <span class="tool-item-desc">{{ tool.description }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="tool-item-pin"
+                    [class.pinned]="isPinned(tool.id)"
+                    (click)="onTogglePin($event, tool.id)"
+                    [attr.aria-label]="isPinned(tool.id) ? 'Unpin ' + tool.name : 'Pin ' + tool.name"
+                    [title]="isPinned(tool.id) ? 'Unpin from favorites' : 'Pin to favorites'"
+                  >
+                    <span aria-hidden="true">{{ isPinned(tool.id) ? '★' : '☆' }}</span>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="sidebar-empty">
+          <p>No tools found matching "{{ searchQuery() }}"</p>
+        </div>
+      }
+    } @else if (activeView() === 'favorites') {
+      <div class="tool-list" role="group">
+        @for (tool of favoriteTools(); track tool.id) {
+          <div
+            class="tool-tree-item"
+            [class.selected]="activeToolId() === tool.id"
+            [attr.data-testid]="'tool-tree-item-' + tool.id"
+            tabindex="0"
+            role="treeitem"
+            [attr.aria-selected]="activeToolId() === tool.id"
+            [attr.aria-label]="tool.name"
+            (click)="onToolClick(tool)"
+            (keydown)="onToolKeydown($event, tool)"
+          >
+            <span class="tool-item-icon" aria-hidden="true">
+              {{ getToolIcon(tool.icon) }}
+            </span>
+            <div class="tool-item-content">
+              <span class="tool-item-name">{{ tool.name }}</span>
+              <span class="tool-item-desc">{{ tool.description }}</span>
+            </div>
+            <button
+              type="button"
+              class="tool-item-pin pinned"
+              (click)="onTogglePin($event, tool.id)"
+              [attr.aria-label]="'Unpin ' + tool.name"
+              title="Unpin from favorites"
+            >
+              <span aria-hidden="true">★</span>
+            </button>
+          </div>
+        } @empty {
+          <div class="sidebar-empty">
+            <p>No favorites pinned yet.</p>
+            <span class="hint">Click ☆ next to any tool to pin it here.</span>
+          </div>
+        }
+      </div>
+    } @else if (activeView() === 'settings') {
+      <div class="settings-quick-pane">
+        <p class="settings-desc">Manage theme, fonts, and storage preferences.</p>
+        <button
+          type="button"
+          class="open-settings-dialog-btn"
+          (click)="openSettings.emit()"
+        >
+          <span>⚙️ Open Workspace Settings</span>
+        </button>
+      </div>
+    }
+  </div>
+</div>

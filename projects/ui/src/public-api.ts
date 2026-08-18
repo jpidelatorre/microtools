@@ -10,3 +10,5 @@ export * from './lib/monaco/monaco-diff.component';
 export * from './lib/settings/settings';
 export * from './lib/tree-view/tree-view';
 export * from './lib/offline-indicator/offline-indicator';
+export * from './lib/activity-bar/activity-bar';
+export * from './lib/sidebar/tool-explorer';
