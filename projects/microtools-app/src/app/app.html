@@ -300,6 +300,15 @@
                       />
                       <span>Ignore Blank Lines</span>
                     </label>
+
+                    <button
+                      type="button"
+                      class="swap-btn"
+                      (click)="swapDiffInputs()"
+                      aria-label="Swap original and modified inputs"
+                    >
+                      ⇄ Swap
+                    </button>
                   </div>
 
                   @if (diffData()?.stats; as stats) {

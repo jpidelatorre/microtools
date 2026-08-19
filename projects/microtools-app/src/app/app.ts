@@ -658,6 +658,13 @@ export class App implements OnInit {
     ]);
   }
 
+  swapDiffInputs(): void {
+    const currentOriginal = this.inputText();
+    const currentModified = this.modifiedText();
+    this.inputText.set(currentModified);
+    this.modifiedText.set(currentOriginal);
+  }
+
   private restoreStateFromUrlOrDefaults(): void {
     if (typeof window !== 'undefined' && window.location.hash) {
       const restored = this.microUrl.restoreFromHash(window.location.hash);

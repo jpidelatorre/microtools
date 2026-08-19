@@ -458,4 +458,36 @@ describe('App Component (IDE Shell Integration)', () => {
 
     expect(component['outputText']()).toBe('HelloWorld');
   });
+
+  it('should render Diff Studio dual input columns, allow swapping inputs, and display stats badges', () => {
+    component.selectTool('diff-studio');
+    fixture.detectChanges();
+
+    component['inputText'].set('Line A\nLine B');
+    component['modifiedText'].set('Line A\nLine C');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const cols = compiled.querySelectorAll('.diff-input-col');
+    expect(cols.length).toBe(2);
+    expect(cols[0].textContent).toContain('Original (Before)');
+    expect(cols[1].textContent).toContain('Modified (After)');
+
+    // Test Swap button
+    const swapBtn = compiled.querySelector('.swap-btn') as HTMLButtonElement;
+    expect(swapBtn).toBeTruthy();
+
+    swapBtn.click();
+    fixture.detectChanges();
+
+    expect(component['inputText']()).toBe('Line A\nLine C');
+    expect(component['modifiedText']()).toBe('Line A\nLine B');
+
+    // Test Stats bar
+    const statsBar = compiled.querySelector('.diff-stats-bar');
+    expect(statsBar).toBeTruthy();
+    expect(statsBar?.textContent).toContain('Added');
+    expect(statsBar?.textContent).toContain('Removed');
+    expect(statsBar?.textContent).toContain('% Match');
+  });
 });
