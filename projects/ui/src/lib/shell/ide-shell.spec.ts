@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
+import { DeviceTier } from '@microtools/core';
 import { IdeShell } from './ide-shell';
 
 @Component({
@@ -11,11 +12,15 @@ import { IdeShell } from './ide-shell';
       [auxiliaryVisible]="auxiliaryVisible()"
       [sidebarWidth]="sidebarWidth()"
       [auxiliaryHeight]="auxiliaryHeight()"
+      [deviceTier]="deviceTier()"
       [isMobile]="isMobile()"
+      [isTablet]="isTablet()"
       (sidebarResize)="onSidebarResize($event)"
       (sidebarCollapseToggle)="onSidebarCollapseToggle()"
       (auxiliaryResize)="onAuxiliaryResize($event)"
       (auxiliaryCollapseToggle)="onAuxiliaryCollapseToggle()"
+      (backdropClick)="onBackdropClick()"
+      (auxiliaryBackdropClick)="onAuxiliaryBackdropClick()"
     >
       <div slot="menu" data-testid="menu-content">Menu Bar Content</div>
       <div slot="activitybar" data-testid="activitybar-content">Activity Bar Content</div>
@@ -31,12 +36,16 @@ class TestHostComponent {
   readonly auxiliaryVisible = signal(false);
   readonly sidebarWidth = signal(260);
   readonly auxiliaryHeight = signal(160);
+  readonly deviceTier = signal<DeviceTier>('desktop');
   readonly isMobile = signal(false);
+  readonly isTablet = signal(false);
 
   lastSidebarResize: number | null = null;
   lastAuxiliaryResize: number | null = null;
   sidebarToggleCalled = false;
   auxiliaryToggleCalled = false;
+  backdropClickCalled = false;
+  auxiliaryBackdropClickCalled = false;
 
   onSidebarResize(width: number): void {
     this.lastSidebarResize = width;
@@ -52,6 +61,14 @@ class TestHostComponent {
 
   onAuxiliaryCollapseToggle(): void {
     this.auxiliaryToggleCalled = true;
+  }
+
+  onBackdropClick(): void {
+    this.backdropClickCalled = true;
+  }
+
+  onAuxiliaryBackdropClick(): void {
+    this.auxiliaryBackdropClickCalled = true;
   }
 }
 
@@ -157,14 +174,44 @@ describe('IdeShell Component', () => {
     expect(container.style.getPropertyValue('--ide-auxiliary-height')).toBe('220px');
   });
 
-  it('should apply mobile layout class when isMobile is true', () => {
-    hostComponent.isMobile.set(true);
+  it('should apply mobile and tablet layout classes and render backdrops', () => {
+    // Desktop mode
+    hostComponent.deviceTier.set('desktop');
+    hostComponent.isMobile.set(false);
+    hostComponent.isTablet.set(false);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     const container = compiled.querySelector('.ide-container');
+    expect(container?.classList.contains('tier-desktop')).toBe(true);
+    expect(compiled.querySelector('.ide-sidebar-backdrop')).toBeFalsy();
 
-    expect(container?.classList.contains('mobile-layout')).toBe(true);
+    // Tablet mode with sidebar visible -> renders overlay backdrop
+    hostComponent.deviceTier.set('tablet');
+    hostComponent.isTablet.set(true);
+    hostComponent.sidebarVisible.set(true);
+    fixture.detectChanges();
+
+    expect(container?.classList.contains('tier-tablet')).toBe(true);
+    const backdrop = compiled.querySelector('.ide-sidebar-backdrop') as HTMLElement;
+    expect(backdrop).toBeTruthy();
+
+    backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(hostComponent.backdropClickCalled).toBe(true);
+
+    // Mobile mode with auxiliary visible -> renders auxiliary bottom sheet backdrop
+    hostComponent.deviceTier.set('mobile');
+    hostComponent.isTablet.set(false);
+    hostComponent.isMobile.set(true);
+    hostComponent.auxiliaryVisible.set(true);
+    fixture.detectChanges();
+
+    expect(container?.classList.contains('tier-mobile')).toBe(true);
+    const auxBackdrop = compiled.querySelector('.ide-auxiliary-backdrop') as HTMLElement;
+    expect(auxBackdrop).toBeTruthy();
+
+    auxBackdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(hostComponent.auxiliaryBackdropClickCalled).toBe(true);
   });
 
   it('should render vertical splitter and forward events', () => {

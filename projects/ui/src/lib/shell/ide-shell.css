@@ -43,7 +43,7 @@
   display: none;
 }
 
-/* When Sidebar is hidden / collapsed */
+/* When Sidebar is hidden / collapsed on Desktop */
 .ide-container.sidebar-hidden {
   grid-template-columns: var(--ide-activitybar-width, 48px) 0px 1fr;
 }
@@ -53,10 +53,143 @@
   display: none;
 }
 
-/* Mobile Responsive Layout (< 768px) */
+/* Backdrops */
+.ide-sidebar-backdrop,
+.ide-auxiliary-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 60;
+  animation: ideBackdropFade 0.15s ease-out;
+}
+
+@keyframes ideBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   2. Tablet Responsive Mode (768px - 1023px)
+   - Persistent Activity Bar (left rail)
+   - Side Bar as an overlay push drawer over Workspace
+   - Workspace defaults to Side-by-Side
+   ========================================================================== */
+.ide-container.tier-tablet {
+  grid-template-columns: var(--ide-activitybar-width, 48px) 1fr;
+  grid-template-areas:
+    "menu menu"
+    "activitybar workspace"
+    "activitybar auxiliary"
+    "statusbar statusbar";
+}
+
+.ide-container.tier-tablet .ide-sidebar-splitter {
+  display: none;
+}
+
+.ide-container.tier-tablet .ide-sidebar {
+  position: absolute;
+  left: var(--ide-activitybar-width, 48px);
+  top: var(--ide-menu-height, 35px);
+  bottom: var(--ide-statusbar-height, 24px);
+  width: min(var(--ide-sidebar-width, 280px), calc(100vw - 64px));
+  max-width: 400px;
+  z-index: 70;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+  animation: ideDrawerSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ide-container.tier-tablet.sidebar-hidden .ide-sidebar {
+  display: none;
+}
+
+@keyframes ideDrawerSlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================================
+   3. Mobile Responsive Mode (< 768px)
+   - Activity Bar relocated to bottom rail
+   - Side Bar full-width slide-over drawer
+   - Auxiliary Panel bottom sheet
+   ========================================================================== */
+.ide-container.mobile-layout,
+.ide-container.tier-mobile {
+  grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-activitybar-height, 48px) var(--ide-statusbar-height, 24px);
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "menu"
+    "workspace"
+    "activitybar"
+    "statusbar";
+}
+
+.ide-container.mobile-layout .ide-sidebar-splitter,
+.ide-container.tier-mobile .ide-sidebar-splitter,
+.ide-container.mobile-layout .ide-auxiliary-splitter,
+.ide-container.tier-mobile .ide-auxiliary-splitter {
+  display: none;
+}
+
+/* Mobile Slide-Over Drawer */
+.ide-container.mobile-layout .ide-sidebar,
+.ide-container.tier-mobile .ide-sidebar {
+  position: fixed;
+  inset: var(--ide-menu-height, 35px) 0 calc(var(--ide-activitybar-height, 48px) + var(--ide-statusbar-height, 24px)) 0;
+  width: 100vw;
+  z-index: 95;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+  animation: ideDrawerSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ide-container.mobile-layout.sidebar-hidden .ide-sidebar,
+.ide-container.tier-mobile.sidebar-hidden .ide-sidebar {
+  display: none;
+}
+
+/* Mobile Bottom Sheet Auxiliary Panel */
+.ide-container.mobile-layout .ide-auxiliary,
+.ide-container.tier-mobile .ide-auxiliary {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--ide-activitybar-height, 48px) + var(--ide-statusbar-height, 24px));
+  max-height: 65dvh;
+  height: min(var(--ide-auxiliary-height, 240px), 65dvh);
+  z-index: 95;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.6);
+  border-top: 1px solid var(--ide-border, #3c3c3c);
+  animation: ideSheetSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ide-container.mobile-layout.auxiliary-hidden .ide-auxiliary,
+.ide-container.tier-mobile.auxiliary-hidden .ide-auxiliary {
+  display: none;
+}
+
+@keyframes ideSheetSlide {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Media Queries for Viewport Fallback */
 @media (max-width: 767px) {
-  .ide-container,
-  .ide-container.mobile-layout {
+  .ide-container {
     grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-activitybar-height, 48px) var(--ide-statusbar-height, 24px);
     grid-template-columns: 1fr;
     grid-template-areas:
@@ -64,20 +197,6 @@
       "workspace"
       "activitybar"
       "statusbar";
-  }
-
-  .ide-container.mobile-layout .ide-sidebar,
-  .ide-container .ide-sidebar,
-  .ide-container.mobile-layout .ide-sidebar-splitter,
-  .ide-container .ide-sidebar-splitter {
-    display: none;
-  }
-
-  .ide-container.mobile-layout .ide-auxiliary,
-  .ide-container .ide-auxiliary,
-  .ide-container.mobile-layout .ide-auxiliary-splitter,
-  .ide-container .ide-auxiliary-splitter {
-    display: none;
   }
 }
 

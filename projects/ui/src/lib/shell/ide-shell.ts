@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { DeviceTier } from '@microtools/core';
 import { Splitter } from '../splitter/splitter';
 
 @Component({
@@ -20,8 +21,14 @@ export class IdeShell {
   /** Height in pixels for the bottom Auxiliary Panel */
   readonly auxiliaryHeight = input<number>(160);
 
+  /** 3-tier device form-factor classification */
+  readonly deviceTier = input<DeviceTier>('desktop');
+
   /** Responsive mobile mode override */
   readonly isMobile = input<boolean>(false);
+
+  /** Responsive tablet mode override */
+  readonly isTablet = input<boolean>(false);
 
   /** Minimum and maximum limits for sidebar resizing */
   readonly sidebarMinWidth = input<number>(180);
@@ -48,4 +55,10 @@ export class IdeShell {
 
   /** Event emitted when user double-clicks auxiliary splitter to toggle collapse */
   readonly auxiliaryCollapseToggle = output<void>();
+
+  /** Event emitted when user clicks the overlay drawer backdrop to dismiss */
+  readonly backdropClick = output<void>();
+
+  /** Event emitted when user clicks the auxiliary bottom sheet backdrop to dismiss */
+  readonly auxiliaryBackdropClick = output<void>();
 }

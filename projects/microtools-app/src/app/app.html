@@ -3,11 +3,15 @@
   [sidebarWidth]="layout.sidebarWidth()"
   [auxiliaryVisible]="layout.auxiliaryVisible()"
   [auxiliaryHeight]="layout.auxiliaryHeight()"
+  [deviceTier]="layout.deviceTier()"
   [isMobile]="layout.isMobile()"
+  [isTablet]="layout.isTablet()"
   (sidebarResize)="layout.applySidebarDrag($event)"
   (sidebarCollapseToggle)="layout.toggleSidebarCollapse()"
   (auxiliaryResize)="layout.applyAuxiliaryDrag($event)"
   (auxiliaryCollapseToggle)="layout.toggleAuxiliary()"
+  (backdropClick)="layout.setActiveSidebarView(null)"
+  (auxiliaryBackdropClick)="layout.setAuxiliaryVisible(false)"
 >
   <!-- Menu Slot -->
   <microtools-menu-bar

@@ -344,4 +344,40 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(parsed.auxiliaryHeight).toBe(220);
     expect(parsed.auxiliaryVisible).toBe(true);
   });
+
+  it('should support 3-tier responsive breakpoints (Desktop, Tablet, Mobile) and preserve state across transitions', () => {
+    // 1. Setup workspace session with open tool and data
+    component.selectTool('text-data-studio');
+    component['inputText'].set('{"breakpoint":"preservation"}');
+    fixture.detectChanges();
+
+    // 2. Desktop Mode (>= 1024px)
+    layoutService.setViewportWidth(1280);
+    fixture.detectChanges();
+    expect(layoutService.deviceTier()).toBe('desktop');
+    expect(layoutService.isDesktop()).toBe(true);
+    expect(layoutService.isTablet()).toBe(false);
+    expect(layoutService.isMobile()).toBe(false);
+    expect(component['inputText']()).toBe('{"breakpoint":"preservation"}');
+
+    // 3. Tablet Mode (768px - 1023px)
+    layoutService.setViewportWidth(900);
+    fixture.detectChanges();
+    expect(layoutService.deviceTier()).toBe('tablet');
+    expect(layoutService.isDesktop()).toBe(false);
+    expect(layoutService.isTablet()).toBe(true);
+    expect(layoutService.isMobile()).toBe(false);
+    expect(component['inputText']()).toBe('{"breakpoint":"preservation"}');
+    expect(workspaceTabs.activeTab()?.toolId).toBe('text-data-studio');
+
+    // 4. Mobile Mode (< 768px)
+    layoutService.setViewportWidth(480);
+    fixture.detectChanges();
+    expect(layoutService.deviceTier()).toBe('mobile');
+    expect(layoutService.isDesktop()).toBe(false);
+    expect(layoutService.isTablet()).toBe(false);
+    expect(layoutService.isMobile()).toBe(true);
+    expect(component['inputText']()).toBe('{"breakpoint":"preservation"}');
+    expect(workspaceTabs.activeTab()?.toolId).toBe('text-data-studio');
+  });
 });

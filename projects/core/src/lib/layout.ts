@@ -1,5 +1,6 @@
 import { Injectable, signal, computed } from '@angular/core';
 
+export type DeviceTier = 'desktop' | 'tablet' | 'mobile';
 export type MobileLayoutMode = 'single' | 'stacked';
 export type ActiveTab = 'input' | 'options' | 'output';
 export type EffectiveLayout = 'single' | 'stacked' | 'side-by-side';
@@ -15,13 +16,15 @@ export interface LayoutPersistenceState {
 }
 
 const LAYOUT_STORAGE_KEY = 'microtools:layout';
+export const MOBILE_BREAKPOINT = 768;
+export const TABLET_BREAKPOINT = 1024;
 
 @Injectable({
   providedIn: 'root',
 })
 export class LayoutService {
-  private readonly _isMobile = signal<boolean>(
-    typeof window !== 'undefined' ? window.innerWidth < 768 : true
+  private readonly _viewportWidth = signal<number>(
+    typeof window !== 'undefined' ? window.innerWidth : 1200
   );
   private readonly _mobileMode = signal<MobileLayoutMode>('single');
   private readonly _activeTab = signal<ActiveTab>('input');
@@ -33,8 +36,25 @@ export class LayoutService {
   private readonly _auxiliaryVisible = signal<boolean>(false);
   private readonly _auxiliaryHeight = signal<number>(160);
 
-  /** Whether the current viewport is considered mobile (<768px) */
-  readonly isMobile = this._isMobile.asReadonly();
+  /** Current window viewport width in pixels */
+  readonly viewportWidth = this._viewportWidth.asReadonly();
+
+  /** 3-tier device form-factor classification */
+  readonly deviceTier = computed<DeviceTier>(() => {
+    const w = this._viewportWidth();
+    if (w < MOBILE_BREAKPOINT) return 'mobile';
+    if (w < TABLET_BREAKPOINT) return 'tablet';
+    return 'desktop';
+  });
+
+  /** Whether the current viewport is mobile (< 768px) */
+  readonly isMobile = computed<boolean>(() => this.deviceTier() === 'mobile');
+
+  /** Whether the current viewport is tablet (768px - 1023px) */
+  readonly isTablet = computed<boolean>(() => this.deviceTier() === 'tablet');
+
+  /** Whether the current viewport is desktop (>= 1024px) */
+  readonly isDesktop = computed<boolean>(() => this.deviceTier() === 'desktop');
 
   /** Active mobile presentation mode: 'single' (tabbed) or 'stacked' (up/down) */
   readonly mobileMode = this._mobileMode.asReadonly();
@@ -59,7 +79,7 @@ export class LayoutService {
 
   /** Effective layout mode based on viewport and user preference */
   readonly effectiveLayout = computed<EffectiveLayout>(() => {
-    if (this._isMobile()) {
+    if (this.isMobile()) {
       return this._mobileMode();
     }
     return 'side-by-side';
@@ -67,6 +87,17 @@ export class LayoutService {
 
   constructor() {
     this.loadLayoutState();
+    this.initResizeListener();
+  }
+
+  /** Set viewport width directly (used in tests and window resize events) */
+  setViewportWidth(width: number): void {
+    this._viewportWidth.set(width);
+  }
+
+  /** Set mobile viewport status manually */
+  setIsMobile(isMobile: boolean): void {
+    this.setViewportWidth(isMobile ? 500 : 1200);
   }
 
   /** Toggle mobile mode between single pane and stacked up/down */
@@ -84,11 +115,6 @@ export class LayoutService {
   /** Set active single pane tab */
   setActiveTab(tab: ActiveTab): void {
     this._activeTab.set(tab);
-  }
-
-  /** Set mobile viewport status */
-  setIsMobile(isMobile: boolean): void {
-    this._isMobile.set(isMobile);
   }
 
   /** Set or change the active sidebar view (null closes sidebar) */
@@ -190,6 +216,17 @@ export class LayoutService {
     this._auxiliaryVisible.set(false);
     this._auxiliaryHeight.set(160);
     this.saveLayoutState();
+  }
+
+  private initResizeListener(): void {
+    if (typeof window === 'undefined') return;
+    window.addEventListener(
+      'resize',
+      () => {
+        this._viewportWidth.set(window.innerWidth);
+      },
+      { passive: true }
+    );
   }
 
   private loadLayoutState(): void {

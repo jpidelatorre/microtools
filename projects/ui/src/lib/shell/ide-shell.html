@@ -3,6 +3,9 @@
   [class.sidebar-hidden]="!sidebarVisible()"
   [class.auxiliary-hidden]="!auxiliaryVisible()"
   [class.mobile-layout]="isMobile()"
+  [class.tier-desktop]="deviceTier() === 'desktop'"
+  [class.tier-tablet]="deviceTier() === 'tablet'"
+  [class.tier-mobile]="deviceTier() === 'mobile'"
   [style.--ide-sidebar-width.px]="sidebarWidth()"
   [style.--ide-auxiliary-height.px]="auxiliaryHeight()"
 >
@@ -16,6 +19,15 @@
     <ng-content select="[slot=activitybar]" />
   </nav>
 
+  <!-- Primary Side Bar Overlay Backdrop for Tablet & Mobile -->
+  @if ((isTablet() || isMobile()) && sidebarVisible()) {
+    <div
+      class="ide-sidebar-backdrop"
+      (click)="backdropClick.emit()"
+      aria-hidden="true"
+    ></div>
+  }
+
   <!-- Primary Side Bar Area -->
   <aside
     class="ide-panel ide-sidebar"
@@ -26,7 +38,7 @@
     <ng-content select="[slot=sidebar]" />
   </aside>
 
-  <!-- Vertical Splitter between Sidebar & Workspace -->
+  <!-- Vertical Splitter between Sidebar & Workspace (Desktop only) -->
   <microtools-splitter
     class="ide-sidebar-splitter"
     direction="vertical"
@@ -34,7 +46,7 @@
     [min]="sidebarMinWidth()"
     [max]="sidebarMaxWidth()"
     [snapThreshold]="140"
-    [disabled]="!sidebarVisible() || isMobile()"
+    [disabled]="!sidebarVisible() || isMobile() || isTablet()"
     ariaLabel="Resize Primary Side Bar"
     (resize)="sidebarResize.emit($event)"
     (collapseToggle)="sidebarCollapseToggle.emit()"
@@ -45,7 +57,16 @@
     <ng-content select="[slot=workspace]" />
   </main>
 
-  <!-- Horizontal Splitter between Workspace & Auxiliary Panel -->
+  <!-- Auxiliary Bottom Sheet Backdrop for Mobile -->
+  @if (isMobile() && auxiliaryVisible()) {
+    <div
+      class="ide-auxiliary-backdrop"
+      (click)="auxiliaryBackdropClick.emit()"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <!-- Horizontal Splitter between Workspace & Auxiliary Panel (Desktop & Tablet) -->
   <microtools-splitter
     class="ide-auxiliary-splitter"
     direction="horizontal"

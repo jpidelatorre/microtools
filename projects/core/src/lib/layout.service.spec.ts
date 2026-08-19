@@ -125,4 +125,30 @@ describe('LayoutService', () => {
     service.setAuxiliaryHeight(50);
     expect(service.auxiliaryHeight()).toBe(100);
   });
+
+  it('should accurately classify 3-tier responsive form factors and layout modes', () => {
+    // Desktop >= 1024px
+    service.setViewportWidth(1280);
+    expect(service.deviceTier()).toBe('desktop');
+    expect(service.isDesktop()).toBe(true);
+    expect(service.isTablet()).toBe(false);
+    expect(service.isMobile()).toBe(false);
+    expect(service.effectiveLayout()).toBe('side-by-side');
+
+    // Tablet 768px - 1023px
+    service.setViewportWidth(850);
+    expect(service.deviceTier()).toBe('tablet');
+    expect(service.isDesktop()).toBe(false);
+    expect(service.isTablet()).toBe(true);
+    expect(service.isMobile()).toBe(false);
+    expect(service.effectiveLayout()).toBe('side-by-side');
+
+    // Mobile < 768px
+    service.setViewportWidth(480);
+    expect(service.deviceTier()).toBe('mobile');
+    expect(service.isDesktop()).toBe(false);
+    expect(service.isTablet()).toBe(false);
+    expect(service.isMobile()).toBe(true);
+    expect(service.effectiveLayout()).toBe('single');
+  });
 });
