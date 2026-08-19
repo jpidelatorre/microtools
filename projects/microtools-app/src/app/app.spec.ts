@@ -425,4 +425,37 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
     expect(themeService.theme()).toBe('vs-dark');
   });
+
+  it('should render unified options toolbar and pane headers for Data Format Studio and Text Transformer Studio', () => {
+    // 1. Data Format Studio
+    component.selectTool('text-data-studio');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const optionsBar = compiled.querySelector('.shell-options-bar');
+    expect(optionsBar).toBeTruthy();
+
+    const formatSelects = compiled.querySelectorAll('.studio-select');
+    expect(formatSelects.length).toBeGreaterThanOrEqual(3);
+
+    const paneHeaders = compiled.querySelectorAll('.pane-header');
+    expect(paneHeaders.length).toBe(2);
+    expect(paneHeaders[0].textContent?.trim()).toBe('Input');
+    expect(paneHeaders[1].textContent?.trim()).toBe('Output');
+
+    // 2. Text Transformer Studio
+    component.selectTool('text-transformer-studio');
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.shell-options-bar')).toBeTruthy();
+    expect(compiled.querySelector('select[aria-label="Transform Category"]')).toBeTruthy();
+
+    // Verify transformation execution in new layout
+    component['inputText'].set('hello_world');
+    component['transformCategory'].set('case');
+    component['caseType'].set('pascal');
+    fixture.detectChanges();
+
+    expect(component['outputText']()).toBe('HelloWorld');
+  });
 });

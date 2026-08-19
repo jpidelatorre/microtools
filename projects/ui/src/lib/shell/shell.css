@@ -83,11 +83,18 @@
 
 /* Shell Options Bar */
 .shell-options-bar {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  box-sizing: border-box;
   background: var(--ide-bg-sidebar, #1f1f1f);
   border-bottom: 1px solid var(--ide-border, #2d2d2d);
-  padding: 0.4rem 0.75rem;
+  padding: 0 12px;
   display: flex;
   align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
   z-index: 10;
 }
 
@@ -113,14 +120,21 @@
 }
 
 .pane-header {
-  padding: 0.35rem 0.6rem;
-  font-size: 0.725rem;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ide-fg-secondary, #999999);
   border-bottom: 1px solid var(--ide-border, #2d2d2d);
   background: var(--ide-bg-sidebar, #1f1f1f);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .pane-body {
