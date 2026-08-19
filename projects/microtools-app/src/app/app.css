@@ -131,16 +131,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  padding: 6px 10px;
-  border-radius: 4px;
-  color: #fca5a5;
-  font-size: 0.8rem;
+  background: var(--ide-error-bg, rgba(239, 68, 68, 0.15));
+  border: 1px solid var(--ide-error-border, rgba(239, 68, 68, 0.4));
+  padding: 4px 8px;
+  border-radius: 2px;
+  color: var(--ide-error-fg, #fca5a5);
+  font-size: 0.775rem;
 }
 
 .error-icon {
-  font-size: 1rem;
+  font-size: 0.9rem;
 }
 
 .error-content {
@@ -196,16 +196,16 @@
 
 .col-title {
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ide-fg-secondary, #999999);
-  padding: 2px 4px;
+  padding: 2px 6px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 /* Options Drawer Controls */
 .options-drawer {
-  padding: 4px 2px;
+  padding: 2px 0;
   width: 100%;
 }
 
@@ -242,8 +242,8 @@
 }
 
 .filter-checkbox-label input[type="checkbox"] {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   cursor: pointer;
 }
 
@@ -257,25 +257,25 @@
   font-size: 0.7rem;
   font-weight: 700;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .stat-badge.added {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  background: var(--ide-success-bg, rgba(34, 197, 94, 0.15));
+  color: var(--ide-success-fg, #4ade80);
+  border: 1px solid var(--ide-success-border, rgba(34, 197, 94, 0.3));
 }
 
 .stat-badge.removed {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--ide-error-bg, rgba(239, 68, 68, 0.15));
+  color: var(--ide-error-fg, #f87171);
+  border: 1px solid var(--ide-error-border, rgba(239, 68, 68, 0.3));
 }
 
 .stat-badge.similarity {
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: var(--ide-bg-selected, rgba(56, 189, 248, 0.15));
+  color: var(--ide-accent, #007acc);
+  border: 1px solid var(--ide-border-active, #007acc);
 }
 
 .option-control {
@@ -291,9 +291,9 @@
   background: var(--ide-bg-app, #181818);
   border: 1px solid var(--ide-border, #2d2d2d);
   color: var(--ide-fg-primary, #cccccc);
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 0.775rem;
+  padding: 3px 6px;
+  border-radius: 2px;
+  font-size: 0.75rem;
   outline: none;
   cursor: pointer;
 }
@@ -301,6 +301,7 @@
 .studio-select:hover,
 .studio-select:focus {
   border-color: var(--ide-accent, #007acc);
+  outline: 1px solid var(--ide-focus-ring, #007fd4);
 }
 
 .select-with-badge {
@@ -312,11 +313,11 @@
 .detected-badge {
   font-size: 0.675rem;
   font-weight: 700;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.15);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: var(--ide-accent, #007acc);
+  background: var(--ide-bg-selected, rgba(56, 189, 248, 0.15));
+  border: 1px solid var(--ide-border-active, #007acc);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   white-space: nowrap;
 }
 

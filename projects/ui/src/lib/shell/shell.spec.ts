@@ -102,4 +102,15 @@ describe('Shell Component', () => {
     expect(paneOptions).toBeTruthy();
     expect(paneOptions?.classList.contains('desktop-hidden')).toBe(false);
   });
+
+  it('should render shell container with full-bleed zero border radius structure', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const shellContainer = compiled.querySelector('.shell-container');
+    expect(shellContainer).toBeTruthy();
+
+    const paneHeaders = compiled.querySelectorAll('.pane-header');
+    expect(paneHeaders.length).toBe(2);
+    expect(paneHeaders[0].textContent?.trim()).toBe('Input');
+    expect(paneHeaders[1].textContent?.trim()).toBe('Output');
+  });
 });

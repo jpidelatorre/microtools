@@ -46,6 +46,13 @@
   --ide-accent: #007acc;
   --ide-accent-hover: #0098ff;
   --ide-focus-ring: #007fd4;
+
+  --ide-error-bg: rgba(239, 68, 68, 0.15);
+  --ide-error-border: rgba(239, 68, 68, 0.4);
+  --ide-error-fg: #fca5a5;
+  --ide-success-bg: rgba(34, 197, 94, 0.15);
+  --ide-success-border: rgba(34, 197, 94, 0.3);
+  --ide-success-fg: #4ade80;
 }
 
 /* Explicit Dark Theme */
@@ -72,6 +79,13 @@
   --ide-accent: #007acc;
   --ide-accent-hover: #0098ff;
   --ide-focus-ring: #007fd4;
+
+  --ide-error-bg: rgba(239, 68, 68, 0.15);
+  --ide-error-border: rgba(239, 68, 68, 0.4);
+  --ide-error-fg: #fca5a5;
+  --ide-success-bg: rgba(34, 197, 94, 0.15);
+  --ide-success-border: rgba(34, 197, 94, 0.3);
+  --ide-success-fg: #4ade80;
 }
 
 /* Light Theme (vs-light) */
@@ -98,6 +112,13 @@
   --ide-accent: #007acc;
   --ide-accent-hover: #005fb8;
   --ide-focus-ring: #0090f1;
+
+  --ide-error-bg: #fef2f2;
+  --ide-error-border: #f87171;
+  --ide-error-fg: #991b1b;
+  --ide-success-bg: #f0fdf4;
+  --ide-success-border: #86efac;
+  --ide-success-fg: #166534;
 }
 
 /* High Contrast Black Theme (hc-black) */
@@ -124,6 +145,13 @@
   --ide-accent: #f38518;
   --ide-accent-hover: #ff9e3b;
   --ide-focus-ring: #f38518;
+
+  --ide-error-bg: #000000;
+  --ide-error-border: #ff5555;
+  --ide-error-fg: #ff5555;
+  --ide-success-bg: #000000;
+  --ide-success-border: #50fa7b;
+  --ide-success-fg: #50fa7b;
 }
 
 /* Automatic Theme Preference Handling */
@@ -151,5 +179,12 @@
     --ide-accent: #007acc;
     --ide-accent-hover: #005fb8;
     --ide-focus-ring: #0090f1;
+
+    --ide-error-bg: #fef2f2;
+    --ide-error-border: #f87171;
+    --ide-error-fg: #991b1b;
+    --ide-success-bg: #f0fdf4;
+    --ide-success-border: #86efac;
+    --ide-success-fg: #166534;
   }
 }

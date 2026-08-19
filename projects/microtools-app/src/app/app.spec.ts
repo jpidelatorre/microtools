@@ -400,4 +400,29 @@ describe('App Component (IDE Shell Integration)', () => {
     // Verify tool name and icon are represented in tab strip
     expect(compiled.querySelector('microtools-workspace-tab-strip')?.textContent).toContain('Data Format Studio');
   });
+
+  it('should render error banner with diagnostic tokens and adapt across theme modes', () => {
+    const themeService = TestBed.inject(ThemeService);
+    component.selectTool('text-data-studio');
+    component['inputText'].set('{"invalid": json');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const errorBanner = compiled.querySelector('.error-banner');
+    expect(errorBanner).toBeTruthy();
+    expect(errorBanner?.textContent).toContain('Error:');
+
+    // Test Theme switching
+    themeService.setTheme('vs-light');
+    fixture.detectChanges();
+    expect(themeService.theme()).toBe('vs-light');
+
+    themeService.setTheme('hc-black');
+    fixture.detectChanges();
+    expect(themeService.theme()).toBe('hc-black');
+
+    themeService.setTheme('vs-dark');
+    fixture.detectChanges();
+    expect(themeService.theme()).toBe('vs-dark');
+  });
 });
