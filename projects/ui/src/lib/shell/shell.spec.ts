@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LayoutService } from '@microtools/core';
@@ -7,14 +7,16 @@ import { Shell } from './shell';
 @Component({
   imports: [Shell],
   template: `
-    <microtools-shell>
+    <microtools-shell [orientation]="orientation()">
       <div slot="input" data-testid="input-pane">Input Content</div>
       <div slot="options" data-testid="options-pane">Options Content</div>
       <div slot="output" data-testid="output-pane">Output Content</div>
     </microtools-shell>
   `,
 })
-class TestHostComponent {}
+class TestHostComponent {
+  readonly orientation = signal<'vertical' | 'horizontal'>('vertical');
+}
 
 describe('Shell Component', () => {
   let fixture: ComponentFixture<TestHostComponent>;
@@ -197,5 +199,64 @@ describe('Shell Component', () => {
     expect(layoutService.mobileMode()).toBe('stacked');
     expect(compiled.querySelector('.layout-stacked')).toBeTruthy();
     expect(modeBtn.textContent).toContain('⧉ Single');
+  });
+
+  it('should render horizontal split layout with top/bottom pane heights and draggable horizontal splitter', () => {
+    layoutService.setIsMobile(false);
+    fixture.componentInstance.orientation.set('horizontal');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const content = compiled.querySelector('.shell-content') as HTMLElement;
+    expect(content.classList.contains('layout-horizontal')).toBe(true);
+
+    const inputPane = compiled.querySelector('.pane-input') as HTMLElement;
+    const outputPane = compiled.querySelector('.pane-output') as HTMLElement;
+    const splitter = compiled.querySelector('.splitter.splitter-horizontal') as HTMLElement;
+
+    expect(inputPane.style.height).toBe('50%');
+    expect(outputPane.style.height).toBe('50%');
+    expect(splitter).toBeTruthy();
+    expect(splitter.getAttribute('aria-orientation')).toBe('horizontal');
+
+    // Mock bounding rect of container
+    vi.spyOn(content, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 600,
+      right: 1000,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    });
+
+    splitter.setPointerCapture = vi.fn();
+    splitter.releasePointerCapture = vi.fn();
+
+    // Drag from clientY = 300 to clientY = 180 (30% height)
+    splitter.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        clientX: 500,
+        clientY: 300,
+        pointerId: 1,
+        bubbles: true,
+      })
+    );
+    fixture.detectChanges();
+
+    splitter.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: 500,
+        clientY: 180,
+        pointerId: 1,
+        bubbles: true,
+      })
+    );
+    fixture.detectChanges();
+
+    expect(inputPane.style.height).toBe('30%');
+    expect(outputPane.style.height).toBe('70%');
   });
 });

@@ -88,7 +88,7 @@
 
         <!-- Responsive Shell Component -->
         <div class="shell-wrapper">
-          <microtools-shell>
+          <microtools-shell [orientation]="tool.id === 'diff-studio' ? 'horizontal' : 'vertical'">
             <!-- Input Slot -->
             <div slot="input" class="pane-fill">
               @if (tool.id === 'diff-studio') {

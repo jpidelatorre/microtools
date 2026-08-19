@@ -489,5 +489,9 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(statsBar?.textContent).toContain('Added');
     expect(statsBar?.textContent).toContain('Removed');
     expect(statsBar?.textContent).toContain('% Match');
+
+    // Test Horizontal Split layout
+    const shellContent = compiled.querySelector('.shell-content');
+    expect(shellContent?.classList.contains('layout-horizontal')).toBe(true);
   });
 });

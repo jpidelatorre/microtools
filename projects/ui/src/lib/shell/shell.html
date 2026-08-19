@@ -1,8 +1,8 @@
-<div class="shell-container" [attr.data-layout]="effectiveLayout()">
+<div class="shell-container" [attr.data-layout]="computedLayout()">
   @if (isMobile()) {
     <!-- Mobile Controls Bar: Tab Navigation & Mode Switcher -->
     <div class="mobile-controls-bar">
-      @if (effectiveLayout() === 'single') {
+      @if (computedLayout() === 'single') {
         <nav class="tab-bar" role="tablist" aria-label="Tool views">
           <button
             type="button"
@@ -45,10 +45,10 @@
         class="mode-switch-btn"
         (click)="toggleMobileMode()"
         [attr.aria-label]="
-          effectiveLayout() === 'single' ? 'Switch to Stacked View' : 'Switch to Single Pane View'
+          computedLayout() === 'single' ? 'Switch to Stacked View' : 'Switch to Single Pane View'
         "
       >
-        <span aria-hidden="true">{{ effectiveLayout() === 'single' ? '⬍ Stacked' : '⧉ Single' }}</span>
+        <span aria-hidden="true">{{ computedLayout() === 'single' ? '⬍ Stacked' : '⧉ Single' }}</span>
       </button>
     </div>
   }
@@ -56,7 +56,7 @@
   <!-- Options Toolbar (Visible on Desktop across the top, and in Mobile Options tab / Stacked mode) -->
   <div
     class="shell-options-bar"
-    [class.mobile-hidden]="effectiveLayout() === 'single' && activeTab() !== 'options'"
+    [class.mobile-hidden]="computedLayout() === 'single' && activeTab() !== 'options'"
     role="region"
     aria-label="Tool Controls and Options"
   >
@@ -66,15 +66,17 @@
   <!-- Unified Shell Layout -->
   <div
     class="shell-content"
-    [class.layout-single]="effectiveLayout() === 'single'"
-    [class.layout-stacked]="effectiveLayout() === 'stacked'"
-    [class.layout-side-by-side]="effectiveLayout() === 'side-by-side'"
+    [class.layout-single]="computedLayout() === 'single'"
+    [class.layout-stacked]="computedLayout() === 'stacked'"
+    [class.layout-side-by-side]="computedLayout() === 'side-by-side'"
+    [class.layout-horizontal]="computedLayout() === 'horizontal'"
   >
     <!-- Input Pane -->
     <section
       class="pane pane-input"
-      [class.active]="effectiveLayout() !== 'single' || activeTab() === 'input'"
-      [style.width.%]="effectiveLayout() === 'side-by-side' ? splitPercent() : null"
+      [class.active]="computedLayout() !== 'single' || activeTab() === 'input'"
+      [style.width.%]="computedLayout() === 'side-by-side' ? splitPercent() : null"
+      [style.height.%]="computedLayout() === 'horizontal' ? splitPercent() : null"
       role="region"
       aria-label="Input Panel"
     >
@@ -84,14 +86,15 @@
       </div>
     </section>
 
-    <!-- Splitter Handle (Desktop Side-by-Side) -->
-    @if (effectiveLayout() === 'side-by-side') {
+    <!-- Splitter Handle (Desktop Side-by-Side or Horizontal) -->
+    @if (computedLayout() === 'side-by-side' || computedLayout() === 'horizontal') {
       <div
         class="splitter"
+        [class.splitter-horizontal]="computedLayout() === 'horizontal'"
         [class.dragging]="isDragging()"
         role="separator"
         tabindex="0"
-        aria-orientation="vertical"
+        [attr.aria-orientation]="computedLayout() === 'horizontal' ? 'horizontal' : 'vertical'"
         [attr.aria-valuenow]="splitPercent()"
         aria-valuemin="20"
         aria-valuemax="80"
@@ -110,8 +113,9 @@
     <!-- Output Pane -->
     <section
       class="pane pane-output"
-      [class.active]="effectiveLayout() !== 'single' || activeTab() === 'output'"
-      [style.width.%]="effectiveLayout() === 'side-by-side' ? 100 - splitPercent() : null"
+      [class.active]="computedLayout() !== 'single' || activeTab() === 'output'"
+      [style.width.%]="computedLayout() === 'side-by-side' ? 100 - splitPercent() : null"
+      [style.height.%]="computedLayout() === 'horizontal' ? 100 - splitPercent() : null"
       role="region"
       aria-label="Output Panel"
     >

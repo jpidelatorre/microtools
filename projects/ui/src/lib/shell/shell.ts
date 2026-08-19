@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { ActiveTab, LayoutService } from '@microtools/core';
 
 @Component({
@@ -7,13 +7,23 @@ import { ActiveTab, LayoutService } from '@microtools/core';
   styleUrl: './shell.css',
 })
 export class Shell {
+  /** Desired desktop split orientation: 'vertical' (side-by-side) or 'horizontal' (top-down stacked split) */
+  readonly orientation = input<'vertical' | 'horizontal'>('vertical');
+
   protected readonly layoutService = inject(LayoutService);
   protected readonly isMobile = this.layoutService.isMobile;
-  protected readonly effectiveLayout = this.layoutService.effectiveLayout;
   protected readonly activeTab = this.layoutService.activeTab;
   protected readonly mobileMode = this.layoutService.mobileMode;
 
-  /** Split position percentage (0–100) for side-by-side mode */
+  /** Effective layout mode taking responsive breakpoints and desktop orientation into account */
+  readonly computedLayout = computed<string>(() => {
+    if (this.isMobile()) {
+      return this.layoutService.effectiveLayout();
+    }
+    return this.orientation() === 'horizontal' ? 'horizontal' : 'side-by-side';
+  });
+
+  /** Split position percentage (0–100) for side-by-side or horizontal split mode */
   readonly splitPercent = signal<number>(50);
   readonly isDragging = signal<boolean>(false);
 
@@ -57,10 +67,10 @@ export class Shell {
   }
 
   onSplitterKeydown(event: KeyboardEvent): void {
-    if (event.key === 'ArrowLeft') {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
       this.splitPercent.update((p) => Math.max(20, p - 5));
       event.preventDefault();
-    } else if (event.key === 'ArrowRight') {
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
       this.splitPercent.update((p) => Math.min(80, p + 5));
       event.preventDefault();
     }
@@ -72,10 +82,18 @@ export class Shell {
     if (!container) return;
 
     const rect = container.getBoundingClientRect();
-    if (rect.width > 0) {
-      const percent = ((event.clientX - rect.left) / rect.width) * 100;
-      const clamped = Math.max(20, Math.min(80, Math.round(percent)));
-      this.splitPercent.set(clamped);
+    if (this.computedLayout() === 'horizontal') {
+      if (rect.height > 0) {
+        const percent = ((event.clientY - rect.top) / rect.height) * 100;
+        const clamped = Math.max(20, Math.min(80, Math.round(percent)));
+        this.splitPercent.set(clamped);
+      }
+    } else {
+      if (rect.width > 0) {
+        const percent = ((event.clientX - rect.left) / rect.width) * 100;
+        const clamped = Math.max(20, Math.min(80, Math.round(percent)));
+        this.splitPercent.set(clamped);
+      }
     }
   }
 }
