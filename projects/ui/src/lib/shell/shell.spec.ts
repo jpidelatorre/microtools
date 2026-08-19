@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LayoutService } from '@microtools/core';
 import { Shell } from './shell';
 
@@ -84,10 +84,77 @@ describe('Shell Component', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const sideBySideContainer = compiled.querySelector('.layout-side-by-side');
-    const splitter = compiled.querySelector('[role="separator"]');
+    const splitter = compiled.querySelector('[role="separator"]') as HTMLElement;
 
     expect(sideBySideContainer).toBeTruthy();
     expect(splitter).toBeTruthy();
+  });
+
+  it('should resize input and output pane widths when dragging the splitter with pointer events', () => {
+    layoutService.setIsMobile(false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const splitter = compiled.querySelector('.splitter') as HTMLElement;
+    const inputPane = compiled.querySelector('.pane-input') as HTMLElement;
+    const content = compiled.querySelector('.shell-content') as HTMLElement;
+
+    // Mock bounding rect of container
+    vi.spyOn(content, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 1000,
+      height: 600,
+      right: 1000,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    });
+
+    // Mock pointer capture methods
+    splitter.setPointerCapture = vi.fn();
+    splitter.releasePointerCapture = vi.fn();
+
+    // Initial width is 50%
+    expect(inputPane.style.width).toBe('50%');
+
+    // Simulate drag start at clientX = 500
+    splitter.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        clientX: 500,
+        clientY: 300,
+        pointerId: 1,
+        bubbles: true,
+      })
+    );
+    fixture.detectChanges();
+
+    // Simulate drag move to clientX = 700 (70% width)
+    splitter.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: 700,
+        clientY: 300,
+        pointerId: 1,
+        bubbles: true,
+      })
+    );
+    fixture.detectChanges();
+
+    expect(inputPane.style.width).toBe('70%');
+
+    // Simulate drag end
+    splitter.dispatchEvent(
+      new PointerEvent('pointerup', {
+        clientX: 700,
+        clientY: 300,
+        pointerId: 1,
+        bubbles: true,
+      })
+    );
+    fixture.detectChanges();
+
+    expect(inputPane.style.width).toBe('70%');
   });
 
   it('should render options content in desktop side-by-side mode', () => {

@@ -88,6 +88,7 @@
     @if (effectiveLayout() === 'side-by-side') {
       <div
         class="splitter"
+        [class.dragging]="isDragging()"
         role="separator"
         tabindex="0"
         aria-orientation="vertical"
@@ -95,6 +96,11 @@
         aria-valuemin="20"
         aria-valuemax="80"
         aria-label="Resize panels"
+        (pointerdown)="onSplitterPointerDown($event)"
+        (pointermove)="onSplitterPointerMove($event)"
+        (pointerup)="onSplitterPointerUp($event)"
+        (pointercancel)="onSplitterPointerUp($event)"
+        (dblclick)="onSplitterDoubleClick()"
         (keydown)="onSplitterKeydown($event)"
       >
         <div class="splitter-handle" aria-hidden="true"></div>

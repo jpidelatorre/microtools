@@ -219,10 +219,12 @@
   justify-content: center;
   transition: background 0.15s ease;
   user-select: none;
+  touch-action: none;
 }
 
 .splitter:hover,
-.splitter:focus-visible {
+.splitter:focus-visible,
+.splitter.dragging {
   background: var(--ide-accent, #007acc);
   outline: none;
 }
