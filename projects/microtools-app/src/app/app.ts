@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import {
   ActionCatalogService,
@@ -463,13 +463,15 @@ export class App implements OnInit {
     // Synchronize per-tab isolated state on tab activation / switching
     effect(() => {
       const activeTabId = this.workspaceTabs.activeTabId();
-      if (this.previousActiveTabId && this.previousActiveTabId !== activeTabId) {
-        this.saveCurrentTabState(this.previousActiveTabId);
-      }
-      if (activeTabId && activeTabId !== this.previousActiveTabId) {
-        this.loadTabState(activeTabId);
-      }
-      this.previousActiveTabId = activeTabId;
+      untracked(() => {
+        if (this.previousActiveTabId && this.previousActiveTabId !== activeTabId) {
+          this.saveCurrentTabState(this.previousActiveTabId);
+        }
+        if (activeTabId && activeTabId !== this.previousActiveTabId) {
+          this.loadTabState(activeTabId);
+        }
+        this.previousActiveTabId = activeTabId;
+      });
     });
 
     // Log tool operations to output log

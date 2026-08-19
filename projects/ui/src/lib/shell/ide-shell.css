@@ -56,12 +56,17 @@
 /* Backdrops */
 .ide-sidebar-backdrop,
 .ide-auxiliary-backdrop {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: var(--ide-menu-height, 35px) 0 var(--ide-statusbar-height, 24px) var(--ide-activitybar-width, 48px);
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(2px);
   z-index: 60;
   animation: ideBackdropFade 0.15s ease-out;
+}
+
+.ide-container.tier-desktop .ide-sidebar-backdrop,
+.ide-container.tier-desktop .ide-auxiliary-backdrop {
+  display: none;
 }
 
 @keyframes ideBackdropFade {
@@ -90,6 +95,10 @@
 
 .ide-container.tier-tablet .ide-sidebar-splitter {
   display: none;
+}
+
+.ide-container.tier-tablet .ide-sidebar-backdrop {
+  inset: var(--ide-menu-height, 35px) 0 var(--ide-statusbar-height, 24px) var(--ide-activitybar-width, 48px);
 }
 
 .ide-container.tier-tablet .ide-sidebar {
@@ -139,6 +148,11 @@
 .ide-container.mobile-layout .ide-auxiliary-splitter,
 .ide-container.tier-mobile .ide-auxiliary-splitter {
   display: none;
+}
+
+.ide-container.mobile-layout .ide-sidebar-backdrop,
+.ide-container.tier-mobile .ide-sidebar-backdrop {
+  inset: var(--ide-menu-height, 35px) 0 calc(var(--ide-activitybar-height, 48px) + var(--ide-statusbar-height, 24px)) 0;
 }
 
 /* Mobile Slide-Over Drawer */
@@ -220,7 +234,7 @@
   grid-area: activitybar;
   background-color: var(--ide-bg-activitybar, #181818);
   border-right: 1px solid var(--ide-border, #2d2d2d);
-  z-index: 20;
+  z-index: 80;
 }
 
 .ide-sidebar {
@@ -264,7 +278,7 @@
   grid-area: statusbar;
   background-color: var(--ide-bg-statusbar, #007acc);
   color: var(--ide-fg-statusbar, #ffffff);
-  z-index: 40;
+  z-index: 100;
   display: flex;
   align-items: center;
 }

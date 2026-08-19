@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Microtool Transformation Seam', () => {
-  test('converts JSON to YAML client-side in Data Format Studio', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await page.goto('/');
+  });
 
+  test('converts JSON to YAML client-side in Data Format Studio', async ({ page }) => {
     // Select Data Format Studio if not already active
-    await page.locator('[data-testid="tool-text-data-studio"]').click();
-    await expect(page.locator('#active-tool-title')).toHaveText('Data Format Studio');
+    await page.locator('[data-testid="tool-tree-item-text-data-studio"]').click();
+    await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
 
     // Switch input & output to plain text mode for straightforward reliable DOM interaction
     await page.locator('[slot="input"] .fallback-toggle-btn').click();
@@ -26,11 +28,9 @@ test.describe('Microtool Transformation Seam', () => {
   });
 
   test('transforms case and encodes Base64 client-side in Text Transformer', async ({ page }) => {
-    await page.goto('/');
-
     // Select Text Transformer & Decoder tool
-    await page.locator('[data-testid="tool-text-transformer-studio"]').click();
-    await expect(page.locator('#active-tool-title')).toHaveText('Text Transformer & Decoder');
+    await page.locator('[data-testid="tool-tree-item-text-transformer-studio"]').click();
+    await expect(page.locator('.tab-item.active')).toContainText('Text Transformer & Decoder');
 
     // Switch input & output to plain text mode
     await page.locator('[slot="input"] .fallback-toggle-btn').click();
@@ -51,5 +51,28 @@ test.describe('Microtool Transformation Seam', () => {
 
     await inputArea.fill('Hello Microtools!');
     await expect(outputArea).toHaveValue('SGVsbG8gTWljcm90b29scyE=');
+  });
+
+  test('computes side-by-side diff in Diff Studio', async ({ page }) => {
+    // Select Diff Studio
+    await page.locator('[data-testid="tool-tree-item-diff-studio"]').click();
+    await expect(page.locator('.tab-item.active')).toContainText('Diff Studio');
+
+    // Switch left, right, and diff to native textareas
+    const originalCol = page.locator('.diff-input-col').nth(0);
+    const modifiedCol = page.locator('.diff-input-col').nth(1);
+
+    await originalCol.locator('.fallback-toggle-btn').click();
+    await modifiedCol.locator('.fallback-toggle-btn').click();
+
+    // Fill original and modified text
+    await originalCol.locator('.native-textarea').fill('line 1\nline 2 original');
+    await modifiedCol.locator('.native-textarea').fill('line 1\nline 2 modified');
+
+    // Verify diff statistics bar reflects changes
+    const statsBar = page.locator('.diff-stats-bar');
+    await expect(statsBar).toBeVisible();
+    await expect(statsBar.locator('.stat-badge.added')).toContainText('+1 Added');
+    await expect(statsBar.locator('.stat-badge.removed')).toContainText('-1 Removed');
   });
 });
