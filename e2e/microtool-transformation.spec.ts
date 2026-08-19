@@ -5,7 +5,26 @@ test.describe('Microtool Transformation Seam', () => {
     await page.goto('/');
   });
 
-  test('converts JSON to YAML client-side in Data Format Studio', async ({ page }) => {
+  test('verifies full-bleed zero-radius layout and absence of in-editor tool headers', async ({ page }) => {
+    await page.locator('[data-testid="tool-tree-item-text-data-studio"]').click();
+    await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
+
+    // In-editor meta header should be removed from DOM
+    await expect(page.locator('.tool-meta-header')).toBeHidden();
+    await expect(page.locator('.active-tool-name')).toBeHidden();
+
+    // Active tool workspace should exist with full-bleed accessible region
+    const workspace = page.locator('.active-tool-workspace');
+    await expect(workspace).toBeVisible();
+    await expect(workspace).toHaveAttribute('role', 'region');
+    await expect(workspace).toHaveAttribute('aria-label', /Data Format Studio/);
+
+    // Options toolbar renders at top
+    const optionsBar = page.locator('.shell-options-bar');
+    await expect(optionsBar).toBeVisible();
+  });
+
+  test('converts JSON to YAML client-side in Data Format Studio and displays auto-detect badge', async ({ page }) => {
     // Select Data Format Studio if not already active
     await page.locator('[data-testid="tool-tree-item-text-data-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
@@ -17,6 +36,11 @@ test.describe('Microtool Transformation Seam', () => {
     // Type JSON payload in input textarea
     const inputArea = page.locator('[slot="input"] .native-textarea');
     await inputArea.fill('{"name":"Microtools","privacy":"offline-first"}');
+
+    // Verify auto-detected format badge
+    const detectedBadge = page.locator('.detected-badge');
+    await expect(detectedBadge).toBeVisible();
+    await expect(detectedBadge).toContainText('JSON');
 
     // Select Convert Format and YAML output
     await page.locator('select[aria-label="Data Operation"]').selectOption('convert');
@@ -53,7 +77,7 @@ test.describe('Microtool Transformation Seam', () => {
     await expect(outputArea).toHaveValue('SGVsbG8gTWljcm90b29scyE=');
   });
 
-  test('computes side-by-side diff in Diff Studio', async ({ page }) => {
+  test('computes side-by-side diff in Diff Studio and supports input swapping', async ({ page }) => {
     // Select Diff Studio
     await page.locator('[data-testid="tool-tree-item-diff-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Diff Studio');
@@ -66,13 +90,24 @@ test.describe('Microtool Transformation Seam', () => {
     await modifiedCol.locator('.fallback-toggle-btn').click();
 
     // Fill original and modified text
-    await originalCol.locator('.native-textarea').fill('line 1\nline 2 original');
-    await modifiedCol.locator('.native-textarea').fill('line 1\nline 2 modified');
+    const origTextarea = originalCol.locator('.native-textarea');
+    const modTextarea = modifiedCol.locator('.native-textarea');
+
+    await origTextarea.fill('line 1\nline 2 original');
+    await modTextarea.fill('line 1\nline 2 modified');
 
     // Verify diff statistics bar reflects changes
     const statsBar = page.locator('.diff-stats-bar');
     await expect(statsBar).toBeVisible();
     await expect(statsBar.locator('.stat-badge.added')).toContainText('+1 Added');
     await expect(statsBar.locator('.stat-badge.removed')).toContainText('-1 Removed');
+
+    // Test Swap button
+    const swapBtn = page.locator('.swap-btn');
+    await expect(swapBtn).toBeVisible();
+    await swapBtn.click();
+
+    await expect(origTextarea).toHaveValue('line 1\nline 2 modified');
+    await expect(modTextarea).toHaveValue('line 1\nline 2 original');
   });
 });
