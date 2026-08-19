@@ -113,4 +113,22 @@ describe('Shell Component', () => {
     expect(paneHeaders[0].textContent?.trim()).toBe('Input');
     expect(paneHeaders[1].textContent?.trim()).toBe('Output');
   });
+
+  it('should toggle mobile layout mode between single and stacked via mode switcher button', () => {
+    layoutService.setIsMobile(true);
+    layoutService.setMobileMode('single');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const modeBtn = compiled.querySelector('.mode-switch-btn') as HTMLButtonElement;
+    expect(modeBtn).toBeTruthy();
+    expect(modeBtn.textContent).toContain('⬍ Stacked');
+
+    modeBtn.click();
+    fixture.detectChanges();
+
+    expect(layoutService.mobileMode()).toBe('stacked');
+    expect(compiled.querySelector('.layout-stacked')).toBeTruthy();
+    expect(modeBtn.textContent).toContain('⧉ Single');
+  });
 });

@@ -17,36 +17,52 @@
 
 /* Mobile Controls Bar */
 .mobile-controls-bar {
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.4rem 0.6rem;
+  padding: 0 8px;
   background: var(--ide-bg-sidebar, #1f1f1f);
   border-bottom: 1px solid var(--ide-border, #2d2d2d);
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .tab-bar {
   display: flex;
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  box-sizing: border-box;
   background: var(--ide-bg-app, #181818);
   border: 1px solid var(--ide-border, #2d2d2d);
   border-radius: 2px;
-  padding: 2px;
+  padding: 1px;
   gap: 2px;
   flex: 1;
+  align-items: center;
 }
 
 .tab-btn {
   flex: 1;
-  min-height: 32px;
+  height: 24px;
+  min-height: 24px;
   min-width: 44px;
+  box-sizing: border-box;
   background: transparent;
   border: none;
   color: var(--ide-fg-secondary, #999999);
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   border-radius: 2px;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.15s ease;
 }
 
@@ -61,17 +77,22 @@
 }
 
 .mode-switch-btn {
-  min-height: 32px;
+  height: 28px;
+  min-height: 28px;
   min-width: 44px;
-  padding: 0.3rem 0.6rem;
+  box-sizing: border-box;
+  padding: 0 8px;
   background: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
   border: 1px solid var(--ide-border, #2d2d2d);
   color: var(--ide-fg-primary, #cccccc);
-  font-size: 0.75rem;
+  font-size: 11px;
   font-weight: 600;
   border-radius: 2px;
   cursor: pointer;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.15s ease;
 }
 
