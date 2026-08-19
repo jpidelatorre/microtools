@@ -443,14 +443,3 @@
 .status-icon {
   font-size: 10px;
 }
-
-.privacy-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-}
-
-.footer-links {
-  font-weight: 600;
-}
