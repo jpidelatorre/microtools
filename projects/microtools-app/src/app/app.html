@@ -73,19 +73,8 @@
       />
     } @else if (activeTool(); as tool) {
       <!-- Active Tool Workspace -->
-      <section class="active-tool-workspace" aria-labelledby="active-tool-title">
-        <div class="tool-meta-header">
-          <div class="tool-meta-info">
-            <span class="tool-meta-icon" aria-hidden="true">{{ getToolIcon(tool.icon) }}</span>
-            <div>
-              <h2 id="active-tool-title" class="active-tool-name">{{ tool.name }}</h2>
-              <p class="active-tool-desc">{{ tool.description }}</p>
-            </div>
-          </div>
-          <div class="tool-meta-badges">
-            <span class="tool-category-badge">{{ tool.category }}</span>
-          </div>
-        </div>
+      <section class="active-tool-workspace" role="region" [attr.aria-label]="tool.name + ' workspace'">
+        <!-- Syntax Error Diagnostics Banner -->
 
         <!-- Syntax Error Diagnostics Banner -->
         @if (hasError()) {

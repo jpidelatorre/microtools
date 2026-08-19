@@ -380,4 +380,24 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(component['inputText']()).toBe('{"breakpoint":"preservation"}');
     expect(workspaceTabs.activeTab()?.toolId).toBe('text-data-studio');
   });
+
+  it('should eliminate in-editor tool header and render full-bleed accessible workspace', () => {
+    component.selectTool('text-data-studio');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    // Verify legacy header is removed from DOM
+    expect(compiled.querySelector('.tool-meta-header')).toBeNull();
+    expect(compiled.querySelector('.active-tool-name')).toBeNull();
+    expect(compiled.querySelector('.active-tool-desc')).toBeNull();
+
+    // Verify accessible region labeling on workspace container
+    const workspace = compiled.querySelector('.active-tool-workspace');
+    expect(workspace).toBeTruthy();
+    expect(workspace?.getAttribute('role')).toBe('region');
+    expect(workspace?.getAttribute('aria-label')).toBe('Data Format Studio workspace');
+
+    // Verify tool name and icon are represented in tab strip
+    expect(compiled.querySelector('microtools-workspace-tab-strip')?.textContent).toContain('Data Format Studio');
+  });
 });

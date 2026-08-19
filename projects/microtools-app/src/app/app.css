@@ -103,65 +103,27 @@
   flex: 1;
   height: 100%;
   width: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 12px;
+  overflow: hidden;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
   box-sizing: border-box;
+  background-color: var(--ide-bg-workspace, #181818);
 }
 
 .active-tool-workspace {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: var(--ide-bg-hover, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--ide-border, #2d2d2d);
-  border-radius: 6px;
-  padding: 12px;
+  gap: 0;
+  background: var(--ide-bg-workspace, #181818);
+  border: none;
+  border-radius: 0;
+  padding: 0;
   flex: 1;
   min-height: 0;
-}
-
-.tool-meta-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-
-.tool-meta-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.tool-meta-icon {
-  font-size: 1.5rem;
-}
-
-.active-tool-name {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--ide-fg-active, #ffffff);
-  margin: 0;
-}
-
-.active-tool-desc {
-  font-size: 0.8rem;
-  color: var(--ide-fg-secondary, #999999);
-  margin: 2px 0 0 0;
-}
-
-.tool-category-badge {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: #a5b4fc;
-  background: rgba(99, 102, 241, 0.15);
-  padding: 2px 8px;
-  border-radius: 4px;
+  width: 100%;
+  height: 100%;
 }
 
 /* Syntax Error Banner */
