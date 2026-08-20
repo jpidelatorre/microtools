@@ -49,6 +49,7 @@ export const diffStudio: MicrotoolDefinition<DiffStudioInput, DiffStudioOutput> 
     'Compare two documents with customizable preprocessing filters (whitespace, casing, empty lines) and visual diff view.',
   icon: 'git-compare',
   tags: ['diff', 'compare', 'code', 'text', 'merge', 'changes', 'patch'],
+  workspaceType: 'diff-editor',
   inputs: [
     {
       id: 'originalText',

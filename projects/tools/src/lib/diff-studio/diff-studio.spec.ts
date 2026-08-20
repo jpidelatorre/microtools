@@ -6,6 +6,7 @@ describe('diffStudio Microtool', () => {
     expect(diffStudio.id).toBe('diff-studio');
     expect(diffStudio.name).toBe('Code & Text Diff Studio');
     expect(diffStudio.category).toBe('text');
+    expect(diffStudio.workspaceType).toBe('diff-editor');
   });
 
   it('should compute diff and return statistics', async () => {

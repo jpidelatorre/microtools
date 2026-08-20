@@ -54,6 +54,7 @@ export const textTransformerStudio: MicrotoolDefinition<
     'decoder',
     'transformer',
   ],
+  workspaceType: 'dual-editor',
   inputs: [
     {
       id: 'inputText',

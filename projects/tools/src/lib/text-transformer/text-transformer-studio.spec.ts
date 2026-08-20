@@ -6,6 +6,7 @@ describe('textTransformerStudio Microtool', () => {
     expect(textTransformerStudio.id).toBe('text-transformer-studio');
     expect(textTransformerStudio.name).toBe('Text Transformer & Decoder');
     expect(textTransformerStudio.category).toBe('text');
+    expect(textTransformerStudio.workspaceType).toBe('dual-editor');
   });
 
   it('should transform case accurately', async () => {

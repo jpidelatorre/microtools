@@ -6,6 +6,7 @@ describe('dataFormatStudio Microtool', () => {
     expect(dataFormatStudio.id).toBe('text-data-studio');
     expect(dataFormatStudio.name).toBe('Data Format Studio');
     expect(dataFormatStudio.category).toBe('text');
+    expect(dataFormatStudio.workspaceType).toBe('dual-editor');
     expect(dataFormatStudio.inputs.length).toBeGreaterThan(0);
     expect(dataFormatStudio.outputs.length).toBeGreaterThan(0);
   });

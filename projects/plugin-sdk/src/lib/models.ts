@@ -1,4 +1,5 @@
 export type ToolCategory = 'text' | 'web' | 'media';
+export type WorkspaceType = 'dual-editor' | 'diff-editor' | 'custom';
 
 export interface MicrotoolInputParam<T = unknown> {
   id: string;
@@ -30,6 +31,7 @@ export interface MicrotoolDefinition<TInput = any, TOutput = any> {
   description: string;
   icon: string;
   tags: string[];
+  workspaceType?: WorkspaceType;
   defaultSettings?: Record<string, unknown>;
   inputs: MicrotoolInputParam[];
   outputs: MicrotoolOutputParam[];

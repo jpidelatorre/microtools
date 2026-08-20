@@ -55,6 +55,7 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
     'tree',
     'autodetect',
   ],
+  workspaceType: 'dual-editor',
   inputs: [
     {
       id: 'sourceText',
