@@ -18,7 +18,9 @@ graph TD
 ## 1. Workspace Host Architecture
 
 ### 1.1 Tool Definition Workspace Extension (`MicrotoolDefinition`)
+
 In `projects/plugin-sdk/src/lib/models.ts`:
+
 ```typescript
 export type WorkspaceType = 'dual-editor' | 'diff-editor' | 'custom';
 
@@ -33,6 +35,7 @@ export interface MicrotoolDefinition<TInput = any, TOutput = any> {
 - `diff-studio`: `workspaceType: 'diff-editor'` (Mounts single full-bleed `microtools-monaco-diff`).
 
 ### 1.2 Full-Bleed Layout
+
 - When `tool.workspaceType === 'diff-editor'`, the outer workspace container bypasses dual-pane shell wrappers and headers, rendering:
   1. Top `32px` Options Toolbar (`.shell-options-bar`) with flush borders (`1px solid var(--ide-border)`).
   2. Full-bleed `microtools-monaco-diff` taking 100% remaining height and width with `0px` margin and `0px` border radius.
@@ -42,6 +45,7 @@ export interface MicrotoolDefinition<TInput = any, TOutput = any> {
 ## 2. Monaco Diff Component Architecture (`MonacoDiffComponent`)
 
 ### 2.1 Component Inputs & Signals
+
 ```typescript
 @Component({
   selector: 'microtools-monaco-diff',
@@ -72,13 +76,16 @@ export class MonacoDiffComponent {
 ```
 
 ### 2.2 Bidirectional Live Editing
+
 - `originalEditable: true` and `readOnly: false`.
 - Direct user typing in the Original pane emits updates to `original` signal via `originalModel.onDidChangeContent()`.
 - Direct user typing in the Modified pane emits updates to `modified` signal via `modifiedModel.onDidChangeContent()`.
 - Diff computations and inline decorations update reactively with zero debounce delay.
 
 ### 2.3 Reactive Configuration Updates
+
 - Changes to `renderSideBySide`, `ignoreTrimWhitespace`, or `syncScroll` invoke:
+
   ```typescript
   this.diffEditorInstance.updateOptions({
     renderSideBySide: this.renderSideBySide(),
@@ -86,6 +93,7 @@ export class MonacoDiffComponent {
     enableSplitViewResizing: true,
   });
   ```
+
   Editor models and undo history are preserved without recreation.
 
 ---
@@ -106,19 +114,23 @@ graph LR
 ```
 
 ### 3.1 Comparison Mode Segmented Toggle
+
 - Segmented button pair:
   - `⧉ Split`: `renderSideBySide = true`
   - `☰ Inline`: `renderSideBySide = false`
 - `22px` height with `var(--ide-accent)` active indicator.
 
 ### 3.2 Whitespace Toggling
+
 - Checkbox toggle labeled `Ignore Whitespace` updating `ignoreTrimWhitespace` option.
 
 ### 3.3 Source Swapping
+
 - Action button: `⇄ Swap`
 - Swaps `original` and `modified` strings, triggering instant diff reversal.
 
 ### 3.4 Change Stepper Navigation HUD
+
 - Integrates `monaco.editor.createDiffNavigator(diffEditor, { followsCaret: true, ignoreCharChanges: false })`.
 - Stepper buttons:
   - `▲ Prev` (`navigator.previous()`, keyboard shortcut `Shift+F7`)
@@ -126,9 +138,11 @@ graph LR
 - Change Index indicator: `Diff X of Y` (e.g., `Diff 1 of 5`).
 
 ### 3.5 Synchronized Scrolling Toggle
+
 - Button `🔗 Sync Scroll` (active by default).
 
 ### 3.6 Export Diff / Patch Engine
+
 - Uses `diff.createTwoFilesPatch('original', 'modified', originalText, modifiedText, '', '', { context: 3 })`.
 - Produces GNU unified patch format.
 - Actions:
@@ -136,6 +150,7 @@ graph LR
   - `📋 Copy Patch`: Copies unified patch string to system clipboard.
 
 ### 3.7 Diff Statistics Badges
+
 - `+N added`: Green badge (`#4ade80`).
 - `-N removed`: Red badge (`#f87171`).
 - `X% match`: Accent badge (`var(--ide-accent)`).

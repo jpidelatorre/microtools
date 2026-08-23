@@ -114,6 +114,7 @@ The persistent footer bar displaying contextual telemetry and quick settings:
 Modal quick-access interface providing keyboard-first operation across all features.
 
 - **Catalog Model**:
+
   ```typescript
   export interface CommandDefinition {
     id: string;
@@ -126,6 +127,7 @@ Modal quick-access interface providing keyboard-first operation across all featu
     handler: (context?: unknown) => void | Promise<void>;
   }
   ```
+
 - **Modes**:
   - `>` (or `Mod+Shift+P`): **Commands Mode** (fuzzy search all application actions).
   - `(empty)` (or `Mod+P`): **Quick Open Tools Mode** (fuzzy search registered microtools by name, category, and tags).
