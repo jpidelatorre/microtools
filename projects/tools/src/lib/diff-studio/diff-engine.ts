@@ -1,10 +1,18 @@
-import { diffLines, Change } from 'diff';
+import { diffLines, Change, createTwoFilesPatch } from 'diff';
 
 export interface DiffFilterOptions {
   ignoreWhitespace?: boolean;
   ignoreCase?: boolean;
   trimLines?: boolean;
   ignoreEmptyLines?: boolean;
+}
+
+export interface UnifiedPatchOptions extends DiffFilterOptions {
+  oldFileName?: string;
+  newFileName?: string;
+  oldHeader?: string;
+  newHeader?: string;
+  context?: number;
 }
 
 export interface DiffResult {
@@ -100,4 +108,101 @@ export function computeDiff(
     similarityPercent,
     changes,
   };
+}
+
+/**
+ * Generates a standard GNU unified diff patch string.
+ */
+export function generateUnifiedPatch(
+  original: string,
+  modified: string,
+  options: UnifiedPatchOptions = {}
+): string {
+  const filteredOriginal = preprocessText(original ?? '', options);
+  const filteredModified = preprocessText(modified ?? '', options);
+
+  const oldFileName = options.oldFileName ?? 'original';
+  const newFileName = options.newFileName ?? 'modified';
+  const oldHeader = options.oldHeader ?? '';
+  const newHeader = options.newHeader ?? '';
+  const context = options.context ?? 3;
+
+  return createTwoFilesPatch(
+    oldFileName,
+    newFileName,
+    filteredOriginal,
+    filteredModified,
+    oldHeader,
+    newHeader,
+    { context }
+  );
+}
+
+/**
+ * Triggers a client-side download of the patch file.
+ */
+export function downloadPatchFile(
+  patchText: string,
+  fileName = 'changes.patch'
+): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+
+  try {
+    const blob = new Blob([patchText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 100);
+    return true;
+  } catch (err) {
+    console.warn('Failed to download patch file:', err);
+    return false;
+  }
+}
+
+/**
+ * Copies the unified diff patch string to clipboard.
+ */
+export async function copyPatchToClipboard(patchText: string): Promise<boolean> {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.writeText === 'function'
+  ) {
+    try {
+      await navigator.clipboard.writeText(patchText);
+      return true;
+    } catch {
+      // Fall through to fallback
+    }
+  }
+
+  if (typeof document !== 'undefined' && typeof (document as any).execCommand === 'function') {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = patchText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const success = (document as any).execCommand('copy');
+      document.body.removeChild(textarea);
+      return Boolean(success);
+    } catch (err) {
+      console.warn('Failed to copy patch to clipboard:', err);
+      return false;
+    }
+  }
+
+  return false;
 }
