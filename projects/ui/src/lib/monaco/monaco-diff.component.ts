@@ -4,6 +4,8 @@ import {
   inject,
   input,
   model,
+  signal,
+  output,
   OnDestroy,
   OnInit,
   viewChild,
@@ -14,6 +16,13 @@ import { LayoutService, ThemeService } from '@microtools/core';
 import type * as MonacoType from 'monaco-editor';
 import { getAdaptiveMonacoOptions } from './monaco-config';
 import { loadMonaco } from './monaco-loader';
+
+export interface DiffMetrics {
+  added: number;
+  removed: number;
+  changesCount: number;
+  currentIndex: number;
+}
 
 @Component({
   selector: 'microtools-monaco-diff',
@@ -40,7 +49,8 @@ import { loadMonaco } from './monaco-loader';
             <textarea
               class="native-textarea"
               [value]="original()"
-              readonly
+              [readonly]="readOnly()"
+              (input)="onOriginalInput($event)"
               aria-label="Original text"
             ></textarea>
           </div>
@@ -49,7 +59,8 @@ import { loadMonaco } from './monaco-loader';
             <textarea
               class="native-textarea"
               [value]="modified()"
-              readonly
+              [readonly]="readOnly()"
+              (input)="onModifiedInput($event)"
               aria-label="Modified text"
             ></textarea>
           </div>
@@ -177,23 +188,57 @@ import { loadMonaco } from './monaco-loader';
   `,
 })
 export class MonacoDiffComponent implements OnInit, OnDestroy {
-  readonly original = input<string>('');
-  readonly modified = input<string>('');
+  /** Original (left) text model content */
+  readonly original = model<string>('');
+
+  /** Modified (right) text model content */
+  readonly modified = model<string>('');
+
+  /** Editor syntax language */
   readonly language = input<string>('plaintext');
-  readonly inlineView = input<boolean>(false);
+
+  /** Comparison mode: true for side-by-side, false for unified inline */
+  readonly renderSideBySide = input<boolean>(true);
+
+  /** Whether to ignore trailing/leading whitespace differences */
+  readonly ignoreTrimWhitespace = input<boolean>(true);
+
+  /** Whether scrolling is synchronized across original and modified views */
+  readonly syncScroll = input<boolean>(true);
+
+  /** Read-only mode override (defaults to false for bidirectional editing) */
+  readonly readOnly = input<boolean>(false);
+
+  /** Native fallback mode (e.g. testing / low-resource / mobile) */
   readonly useNativeFallback = model<boolean>(false);
+
+  /** Computed line changes from Monaco diff engine */
+  readonly lineChanges = signal<MonacoType.editor.ILineChange[]>([]);
+
+  /** Aggregated diff metrics (added, removed, count, current index) */
+  readonly diffMetrics = signal<DiffMetrics>({
+    added: 0,
+    removed: 0,
+    changesCount: 0,
+    currentIndex: 0,
+  });
+
+  /** Output event emitted when diff metrics are recomputed */
+  readonly diffMetricsChange = output<DiffMetrics>();
 
   private readonly layoutService = inject(LayoutService);
   private readonly themeService = inject(ThemeService);
   protected readonly isMobile = this.layoutService.isMobile;
 
   readonly diffContainer = viewChild<ElementRef<HTMLDivElement>>('diffContainer');
-  private diffEditorInstance: MonacoType.editor.IStandaloneDiffEditor | null = null;
-  private originalModel: MonacoType.editor.ITextModel | null = null;
-  private modifiedModel: MonacoType.editor.ITextModel | null = null;
+  private readonly diffEditorInstance = signal<MonacoType.editor.IStandaloneDiffEditor | null>(null);
+  private readonly originalModel = signal<MonacoType.editor.ITextModel | null>(null);
+  private readonly modifiedModel = signal<MonacoType.editor.ITextModel | null>(null);
+  private diffNavigator: any = null;
   private monacoApi: typeof MonacoType | null = null;
   private resizeObserver?: ResizeObserver;
   private resizeRafId?: number;
+  private disposables: Array<{ dispose: () => void }> = [];
 
   constructor() {
     afterNextRender(() => {
@@ -202,15 +247,35 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Reactive effect for models content updates
+    // Reactive effect for models content updates from input signals
     effect(() => {
       const orig = this.original();
-      const mod = this.modified();
-      if (this.originalModel && this.originalModel.getValue() !== orig) {
-        this.originalModel.setValue(orig ?? '');
+      const origModel = this.originalModel();
+      if (origModel && origModel.getValue() !== orig) {
+        origModel.setValue(orig ?? '');
       }
-      if (this.modifiedModel && this.modifiedModel.getValue() !== mod) {
-        this.modifiedModel.setValue(mod ?? '');
+    });
+
+    effect(() => {
+      const mod = this.modified();
+      const modModel = this.modifiedModel();
+      if (modModel && modModel.getValue() !== mod) {
+        modModel.setValue(mod ?? '');
+      }
+    });
+
+    // Reactive effect for language updates
+    effect(() => {
+      const lang = this.language();
+      const origModel = this.originalModel();
+      const modModel = this.modifiedModel();
+      if (this.monacoApi) {
+        if (origModel) {
+          this.monacoApi.editor.setModelLanguage(origModel, lang);
+        }
+        if (modModel) {
+          this.monacoApi.editor.setModelLanguage(modModel, lang);
+        }
       }
     });
 
@@ -223,6 +288,25 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
         );
       }
     });
+
+    // Reactive effect for diff editor options (side-by-side, whitespace, readOnly, syncScroll)
+    effect(() => {
+      const diffEditor = this.diffEditorInstance();
+      const sideBySide = this.renderSideBySide() && !this.isMobile();
+      const ignoreTrim = this.ignoreTrimWhitespace();
+      const readOnly = this.readOnly();
+      const _sync = this.syncScroll();
+
+      if (diffEditor) {
+        diffEditor.updateOptions({
+          renderSideBySide: sideBySide,
+          ignoreTrimWhitespace: ignoreTrim,
+          readOnly: readOnly,
+          originalEditable: !readOnly,
+          enableSplitViewResizing: true,
+        });
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -233,7 +317,7 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
 
   async initDiffMonaco(): Promise<void> {
     const container = this.diffContainer()?.nativeElement;
-    if (!container || this.diffEditorInstance) return;
+    if (!container || this.diffEditorInstance()) return;
 
     try {
       this.monacoApi = await loadMonaco();
@@ -241,25 +325,67 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
       const options = getAdaptiveMonacoOptions({
         isMobile: this.isMobile(),
         language: this.language(),
-        readOnly: true,
+        readOnly: this.readOnly(),
         theme: theme === 'vs-light' ? 'vs' : theme === 'hc-black' ? 'hc-black' : 'vs-dark',
       });
 
-      this.diffEditorInstance = this.monacoApi.editor.createDiffEditor(container, {
+      const editor = this.monacoApi.editor.createDiffEditor(container, {
         ...options,
-        renderSideBySide: !this.inlineView() && !this.isMobile(),
-        readOnly: true,
-        originalEditable: false,
+        renderSideBySide: this.renderSideBySide() && !this.isMobile(),
+        readOnly: this.readOnly(),
+        originalEditable: !this.readOnly(),
+        ignoreTrimWhitespace: this.ignoreTrimWhitespace(),
+        enableSplitViewResizing: true,
         automaticLayout: false, // Managed manually via throttled ResizeObserver
       });
+      this.diffEditorInstance.set(editor);
 
-      this.originalModel = this.monacoApi.editor.createModel(this.original(), this.language());
-      this.modifiedModel = this.monacoApi.editor.createModel(this.modified(), this.language());
+      const origModel = this.monacoApi.editor.createModel(this.original(), this.language());
+      const modModel = this.monacoApi.editor.createModel(this.modified(), this.language());
+      this.originalModel.set(origModel);
+      this.modifiedModel.set(modModel);
 
-      this.diffEditorInstance.setModel({
-        original: this.originalModel,
-        modified: this.modifiedModel,
+      editor.setModel({
+        original: origModel,
+        modified: modModel,
       });
+
+      // Bidirectional updates: Model changes -> Component signals
+      const origSub = origModel.onDidChangeContent(() => {
+        const val = origModel.getValue();
+        if (this.original() !== val) {
+          this.original.set(val);
+        }
+      });
+      this.disposables.push(origSub);
+
+      const modSub = modModel.onDidChangeContent(() => {
+        const val = modModel.getValue();
+        if (this.modified() !== val) {
+          this.modified.set(val);
+        }
+      });
+      this.disposables.push(modSub);
+
+      // Diff Navigator instantiation
+      if (typeof (this.monacoApi.editor as any).createDiffNavigator === 'function') {
+        this.diffNavigator = (this.monacoApi.editor as any).createDiffNavigator(
+          editor,
+          {
+            followsCaret: true,
+            ignoreCharChanges: false,
+          }
+        );
+      }
+
+      // Diff calculation listener
+      const diffSub = editor.onDidUpdateDiff(() => {
+        this.updateDiffMetrics();
+      });
+      this.disposables.push(diffSub);
+
+      // Initial metrics calculation
+      this.updateDiffMetrics();
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
@@ -267,11 +393,12 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
             cancelAnimationFrame(this.resizeRafId);
           }
           this.resizeRafId = requestAnimationFrame(() => {
-            if (this.diffEditorInstance && container) {
+            const currentEditor = this.diffEditorInstance();
+            if (currentEditor && container) {
               const width = container.clientWidth;
               const height = container.clientHeight;
               if (width > 0 && height > 0) {
-                this.diffEditorInstance.layout({ width, height });
+                currentEditor.layout({ width, height });
               }
             }
           });
@@ -282,6 +409,82 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
       console.warn('Monaco diff editor initialization failed, falling back to plain text:', e);
       this.useNativeFallback.set(true);
     }
+  }
+
+  private updateDiffMetrics(): void {
+    const editor = this.diffEditorInstance();
+    if (!editor) return;
+    const changes = editor.getLineChanges() ?? [];
+    this.lineChanges.set(changes);
+
+    let added = 0;
+    let removed = 0;
+    for (const change of changes) {
+      if (
+        change.originalEndLineNumber >= change.originalStartLineNumber &&
+        change.originalStartLineNumber > 0
+      ) {
+        removed += change.originalEndLineNumber - change.originalStartLineNumber + 1;
+      }
+      if (
+        change.modifiedEndLineNumber >= change.modifiedStartLineNumber &&
+        change.modifiedStartLineNumber > 0
+      ) {
+        added += change.modifiedEndLineNumber - change.modifiedStartLineNumber + 1;
+      }
+    }
+
+    const metrics: DiffMetrics = {
+      added,
+      removed,
+      changesCount: changes.length,
+      currentIndex: 0,
+    };
+    this.diffMetrics.set(metrics);
+    this.diffMetricsChange.emit(metrics);
+  }
+
+  onOriginalInput(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.original.set(value);
+  }
+
+  onModifiedInput(event: Event): void {
+    const value = (event.target as HTMLTextAreaElement).value;
+    this.modified.set(value);
+  }
+
+  nextChange(): void {
+    const editor = this.diffEditorInstance();
+    if (this.diffNavigator && typeof this.diffNavigator.next === 'function') {
+      this.diffNavigator.next();
+    } else if (editor && typeof editor.goToDiff === 'function') {
+      editor.goToDiff('next');
+    }
+  }
+
+  prevChange(): void {
+    const editor = this.diffEditorInstance();
+    if (this.diffNavigator && typeof this.diffNavigator.previous === 'function') {
+      this.diffNavigator.previous();
+    } else if (editor && typeof editor.goToDiff === 'function') {
+      editor.goToDiff('previous');
+    }
+  }
+
+  swap(): void {
+    const orig = this.original();
+    const mod = this.modified();
+    this.original.set(mod);
+    this.modified.set(orig);
+  }
+
+  getDiffEditor(): MonacoType.editor.IStandaloneDiffEditor | null {
+    return this.diffEditorInstance();
+  }
+
+  getDiffNavigator(): any {
+    return this.diffNavigator;
   }
 
   toggleFallback(): void {
@@ -304,17 +507,29 @@ export class MonacoDiffComponent implements OnInit, OnDestroy {
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }
-    if (this.diffEditorInstance) {
-      this.diffEditorInstance.dispose();
-      this.diffEditorInstance = null;
+    for (const d of this.disposables) {
+      d.dispose();
     }
-    if (this.originalModel) {
-      this.originalModel.dispose();
-      this.originalModel = null;
+    this.disposables = [];
+
+    if (this.diffNavigator && typeof this.diffNavigator.dispose === 'function') {
+      this.diffNavigator.dispose();
+      this.diffNavigator = null;
     }
-    if (this.modifiedModel) {
-      this.modifiedModel.dispose();
-      this.modifiedModel = null;
+    const editor = this.diffEditorInstance();
+    if (editor) {
+      editor.dispose();
+      this.diffEditorInstance.set(null);
+    }
+    const origModel = this.originalModel();
+    if (origModel) {
+      origModel.dispose();
+      this.originalModel.set(null);
+    }
+    const modModel = this.modifiedModel();
+    if (modModel) {
+      modModel.dispose();
+      this.modifiedModel.set(null);
     }
   }
 

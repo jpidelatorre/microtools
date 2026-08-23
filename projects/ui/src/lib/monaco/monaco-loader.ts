@@ -21,3 +21,10 @@ export async function loadMonaco(): Promise<typeof import('monaco-editor')> {
   }
   return monacoPromise;
 }
+
+/** Testing helper to inject a mock Monaco instance or reset */
+export function setMonacoLoaderPromise(
+  promise: Promise<typeof import('monaco-editor')> | null
+): void {
+  monacoPromise = promise;
+}
