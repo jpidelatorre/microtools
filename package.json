@@ -7,7 +7,7 @@
     "build:libs": "ng build plugin-sdk && ng build core && ng build ui && ng build tools",
     "build": "npm run build:libs && ng build microtools-app",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test --watch=false",
+    "test": "ng test --watch=false --runner-config=vitest-base.config.ts",
     "test:e2e": "playwright test",
     "changelog": "commit-and-tag-version --skip.bump --skip.tag --skip.commit --release-count 0",
     "release": "commit-and-tag-version",
