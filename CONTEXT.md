@@ -30,6 +30,10 @@ _Avoid_: Addon, sub-plugin, handler
 The active presentation layout configured for viewing inputs and outputs across mobile or desktop viewports.
 _Avoid_: View mode, screen state
 
+**Workspace Session**:
+The coordinated lifecycle of open Workspace Tabs, Tab State Registry entries, active Microtool state, and Local State persistence across startup, switching, and sharing.
+_Avoid_: App state, tab controller
+
 ### Viewports & Presentation
 
 **Menu Bar**:
