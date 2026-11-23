@@ -1,4 +1,4 @@
-import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import { computeDiff, DiffFilterOptions } from './diff-engine';
 
 export interface DiffStudioInput {
@@ -18,13 +18,10 @@ export interface DiffStudioStats {
   similarity: number;
 }
 
-export interface DiffStudioOutput {
+export interface DiffStudioData {
   original: string;
   modified: string;
   stats: DiffStudioStats;
-  summary: string;
-  isValid: boolean;
-  error?: string;
 }
 
 const DEFAULT_ORIGINAL_SAMPLE = `function calculateTotal(items) {
@@ -41,7 +38,10 @@ const DEFAULT_MODIFIED_SAMPLE = `function calculateTotal(items, taxRate = 0.05) 
   return subtotal + tax;
 }`;
 
-export const diffStudio: MicrotoolDefinition<DiffStudioInput, DiffStudioOutput> = {
+export const diffStudio: MicrotoolDefinition<
+  DiffStudioInput,
+  MicrotoolExecutionResult<DiffStudioData>
+> = {
   id: 'diff-studio',
   name: 'Code & Text Diff Studio',
   category: 'text',
@@ -53,40 +53,48 @@ export const diffStudio: MicrotoolDefinition<DiffStudioInput, DiffStudioOutput> 
   inputs: [
     {
       id: 'originalText',
-      label: 'Original Document',
+      label: 'Original (Before)',
       type: 'code',
+      role: 'primary',
       defaultValue: DEFAULT_ORIGINAL_SAMPLE,
       language: 'typescript',
+      placeholder: 'Original text/code...',
     },
     {
       id: 'modifiedText',
-      label: 'Modified Document',
+      label: 'Modified (After)',
       type: 'code',
+      role: 'secondary',
       defaultValue: DEFAULT_MODIFIED_SAMPLE,
       language: 'typescript',
+      placeholder: 'Modified text/code...',
     },
     {
       id: 'ignoreWhitespace',
       label: 'Ignore Whitespace',
       type: 'boolean',
+      role: 'option',
       defaultValue: false,
     },
     {
       id: 'ignoreCase',
       label: 'Ignore Casing',
       type: 'boolean',
+      role: 'option',
       defaultValue: false,
     },
     {
       id: 'trimLines',
       label: 'Trim Lines',
       type: 'boolean',
+      role: 'option',
       defaultValue: false,
     },
     {
       id: 'ignoreEmptyLines',
       label: 'Ignore Blank Lines',
       type: 'boolean',
+      role: 'option',
       defaultValue: false,
     },
   ],
@@ -97,7 +105,9 @@ export const diffStudio: MicrotoolDefinition<DiffStudioInput, DiffStudioOutput> 
       type: 'text',
     },
   ],
-  execute: (inputs: DiffStudioInput): DiffStudioOutput => {
+  execute: (inputs: DiffStudioInput): MicrotoolExecutionResult<DiffStudioData> => {
+    const languages = { input: 'typescript', output: 'typescript' };
+
     try {
       const filters: DiffFilterOptions = {
         ignoreWhitespace: inputs.ignoreWhitespace ?? false,
@@ -118,20 +128,26 @@ export const diffStudio: MicrotoolDefinition<DiffStudioInput, DiffStudioOutput> 
       const summary = `Diff Analysis: +${stats.added} added, -${stats.removed} removed, ${stats.similarity}% similarity`;
 
       return {
-        original: result.filteredOriginal,
-        modified: result.filteredModified,
-        stats,
-        summary,
+        output: summary,
         isValid: true,
+        data: {
+          original: result.filteredOriginal,
+          modified: result.filteredModified,
+          stats,
+        },
+        languages,
       };
     } catch (e) {
       return {
-        original: inputs.originalText ?? '',
-        modified: inputs.modifiedText ?? '',
-        stats: { added: 0, removed: 0, unchanged: 0, similarity: 0 },
-        summary: '',
+        output: '',
         isValid: false,
         error: e instanceof Error ? e.message : String(e),
+        data: {
+          original: inputs.originalText ?? '',
+          modified: inputs.modifiedText ?? '',
+          stats: { added: 0, removed: 0, unchanged: 0, similarity: 0 },
+        },
+        languages,
       };
     }
   },

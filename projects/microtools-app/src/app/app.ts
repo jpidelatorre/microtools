@@ -25,7 +25,7 @@ import {
   getToolIcon,
   isSystemTab,
 } from '@microtools/core';
-import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import {
   CaseType,
   CodecDirection,
@@ -34,7 +34,7 @@ import {
   DataOperation,
   detectFormat,
   diffStudio,
-  DiffStudioStats,
+  DiffStudioData,
   FormatType,
   SourceFormatOption,
   textTransformerStudio,
@@ -287,86 +287,51 @@ export class App implements OnInit {
   });
 
   /** Active execution result */
-  protected readonly executionResult = computed(() => {
+  protected readonly executionResult = computed<MicrotoolExecutionResult>(() => {
     const tool = this.activeTool();
     const input = this.inputText();
     if (!tool) {
-      return { output: '', parsedData: null, isValid: true, error: undefined };
+      return { output: '', data: null, isValid: true, error: undefined };
     }
 
     try {
       if (tool.id === 'text-data-studio') {
-        const res = tool.execute({
+        return tool.execute({
           sourceText: input,
           sourceFormat: this.sourceFormat(),
           targetFormat: this.targetFormat(),
           operation: this.operation(),
           indentSize: this.indentSize(),
-        }) as {
-          output: string;
-          parsedData: unknown;
-          detectedFormat?: FormatType;
-          isValid: boolean;
-          error?: string;
-        };
-        return res;
+        }) as MicrotoolExecutionResult;
       }
 
       if (tool.id === 'text-transformer-studio') {
-        const res = tool.execute({
+        return tool.execute({
           inputText: input,
           transformCategory: this.transformCategory(),
           caseType: this.caseType(),
           codecType: this.codecType(),
           codecDirection: this.codecDirection(),
-        }) as {
-          output: string;
-          isValid: boolean;
-          error?: string;
-        };
-        return {
-          output: res.output,
-          parsedData: null,
-          isValid: res.isValid,
-          error: res.error,
-        };
+        }) as MicrotoolExecutionResult;
       }
 
       if (tool.id === 'diff-studio') {
-        const res = tool.execute({
+        return tool.execute({
           originalText: input,
           modifiedText: this.modifiedText(),
           ignoreWhitespace: this.ignoreWhitespace(),
           ignoreCase: this.ignoreCase(),
           trimLines: this.trimLines(),
           ignoreEmptyLines: this.ignoreEmptyLines(),
-        }) as {
-          original: string;
-          modified: string;
-          stats: DiffStudioStats;
-          summary: string;
-          isValid: boolean;
-          error?: string;
-        };
-        return {
-          output: res.summary,
-          diffData: res,
-          isValid: res.isValid,
-          error: res.error,
-        };
+        }) as MicrotoolExecutionResult<DiffStudioData>;
       }
 
       // Default generic tool runner (tracerTool etc.)
-      const res = tool.execute({ input }) as Record<string, unknown>;
-      return {
-        output: JSON.stringify(res, null, 2),
-        parsedData: res,
-        isValid: true,
-      };
+      return tool.execute({ input }) as MicrotoolExecutionResult;
     } catch (e: unknown) {
       return {
         output: '',
-        parsedData: null,
+        data: null,
         isValid: false,
         error: e instanceof Error ? e.message : String(e),
       };
@@ -374,8 +339,11 @@ export class App implements OnInit {
   });
 
   protected readonly outputText = computed<string>(() => this.executionResult().output ?? '');
-  protected readonly parsedData = computed<unknown>(() => (this.executionResult() as any).parsedData);
-  protected readonly diffData = computed(() => (this.executionResult() as any).diffData);
+  protected readonly parsedData = computed<unknown>(() => this.executionResult().data ?? null);
+  protected readonly diffData = computed<DiffStudioData | undefined>(() => {
+    if (this.activeTool()?.id !== 'diff-studio') return undefined;
+    return this.executionResult().data as DiffStudioData | undefined;
+  });
   protected readonly hasError = computed<boolean>(() => !this.executionResult().isValid);
   protected readonly errorMessage = computed<string | undefined>(
     () => this.executionResult().error

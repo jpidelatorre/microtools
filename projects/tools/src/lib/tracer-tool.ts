@@ -1,4 +1,4 @@
-import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 
 export interface TracerInput {
   input: string;
@@ -9,7 +9,10 @@ export interface TracerOutput {
   length: number;
 }
 
-export const tracerTool: MicrotoolDefinition<TracerInput, TracerOutput> = {
+export const tracerTool: MicrotoolDefinition<
+  TracerInput,
+  MicrotoolExecutionResult<TracerOutput>
+> = {
   id: 'tracer-text-tool',
   name: 'Tracer Text Tool',
   category: 'text',
@@ -21,6 +24,7 @@ export const tracerTool: MicrotoolDefinition<TracerInput, TracerOutput> = {
       id: 'input',
       label: 'Input Text',
       type: 'text',
+      role: 'primary',
       defaultValue: 'Hello Microtools',
       placeholder: 'Type text here...',
     },
@@ -37,11 +41,17 @@ export const tracerTool: MicrotoolDefinition<TracerInput, TracerOutput> = {
       type: 'number',
     },
   ],
-  execute: (inputs: TracerInput): TracerOutput => {
+  execute: (inputs: TracerInput): MicrotoolExecutionResult<TracerOutput> => {
     const raw = inputs.input ?? '';
-    return {
+    const data: TracerOutput = {
       uppercase: raw.toUpperCase(),
       length: raw.length,
+    };
+    return {
+      output: JSON.stringify(data, null, 2),
+      isValid: true,
+      data,
+      languages: { input: 'plaintext', output: 'json' },
     };
   },
 };
