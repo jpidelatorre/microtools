@@ -82,4 +82,51 @@ describe('TabStateRegistryService', () => {
     service.clearAll();
     expect(service.getTabState('tab-2')).toBeUndefined();
   });
+
+  it('should initialize values to empty object or defaults in getOrCreateTabState', () => {
+    const empty = service.getOrCreateTabState('tab-empty', 'text-data-studio');
+    expect(empty.values).toEqual({});
+
+    const seeded = service.getOrCreateTabState('tab-seeded', 'text-data-studio', {
+      values: { sourceText: '{"a":1}', indentSize: 4 },
+    });
+    expect(seeded.values).toEqual({ sourceText: '{"a":1}', indentSize: 4 });
+  });
+
+  it('should merge values updates in saveTabSnapshot without losing existing keys', () => {
+    service.getOrCreateTabState('tab-1', 'text-data-studio', {
+      values: { sourceText: '{"a":1}', targetFormat: 'yaml', indentSize: 2 },
+    });
+
+    service.saveTabSnapshot('tab-1', {
+      values: { targetFormat: 'xml' },
+    });
+
+    const state = service.getTabState('tab-1');
+    expect(state?.values).toEqual({
+      sourceText: '{"a":1}',
+      targetFormat: 'xml',
+      indentSize: 2,
+    });
+  });
+
+  it('should isolate values between separate tab instances', () => {
+    service.getOrCreateTabState('tab-1', 'diff-studio', {
+      values: { originalText: 'A1', modifiedText: 'B1' },
+    });
+    service.getOrCreateTabState('tab-2', 'diff-studio', {
+      values: { originalText: 'A2', modifiedText: 'B2' },
+    });
+
+    service.saveTabSnapshot('tab-1', { values: { originalText: 'A1-edited' } });
+
+    expect(service.getTabState('tab-1')?.values).toEqual({
+      originalText: 'A1-edited',
+      modifiedText: 'B1',
+    });
+    expect(service.getTabState('tab-2')?.values).toEqual({
+      originalText: 'A2',
+      modifiedText: 'B2',
+    });
+  });
 });

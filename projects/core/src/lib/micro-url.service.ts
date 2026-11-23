@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { MicrotoolDefinition, resolveInputRole } from '@microtools/plugin-sdk';
 import LZString from 'lz-string';
 
 export interface ToolStatePayload {
@@ -53,5 +54,33 @@ export class MicroUrlService {
     if (!compressedPayload) return null;
 
     return this.decompressState(compressedPayload);
+  }
+
+  /**
+   * Normalizes a deserialized Micro-URL payload into a flat values map keyed by the tool's input param IDs.
+   * Preserves backwards compatibility with legacy `{ inputs: { input: '...' } }` payloads.
+   */
+  normalizeInputsForTool(
+    tool: MicrotoolDefinition,
+    payload: ToolStatePayload
+  ): Record<string, unknown> {
+    const merged: Record<string, unknown> = {
+      ...(payload.options ?? {}),
+      ...(payload.inputs ?? {}),
+    };
+
+    const primaryParam = tool.inputs.find(
+      (param) => resolveInputRole(param, tool.inputs, tool.workspaceType) === 'primary'
+    );
+
+    if (
+      primaryParam &&
+      merged[primaryParam.id] === undefined &&
+      typeof payload.inputs?.['input'] === 'string'
+    ) {
+      merged[primaryParam.id] = payload.inputs['input'];
+    }
+
+    return merged;
   }
 }
