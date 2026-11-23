@@ -5,6 +5,16 @@ import {
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
+import { provideMicrotools, provideWorkbench } from '@microtools/core';
+import {
+  dataFormatStudio,
+  dataFormatStudioUi,
+  diffStudio,
+  diffStudioUi,
+  textTransformerStudio,
+  tracerTool,
+} from '@microtools/tools';
+import { provideToolUi } from '@microtools/ui';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -15,5 +25,8 @@ export const appConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
+    provideMicrotools(tracerTool, dataFormatStudio, textTransformerStudio, diffStudio),
+    provideWorkbench({ defaultToolId: dataFormatStudio.id }),
+    provideToolUi(dataFormatStudioUi, diffStudioUi),
   ],
 };
