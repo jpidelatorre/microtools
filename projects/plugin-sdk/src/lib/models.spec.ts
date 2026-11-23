@@ -74,7 +74,6 @@ describe('resolveInputRole', () => {
       role: 'secondary',
     };
     expect(resolveInputRole(param, [param], 'dual-editor')).toBe('secondary');
-    expect(resolveInputRole(param, 0, 'dual-editor')).toBe('secondary');
   });
 
   it('infers primary for the first code/text input and secondary for the second in diff-editor', () => {
@@ -96,16 +95,6 @@ describe('resolveInputRole', () => {
     expect(resolveInputRole(first, inputs, 'dual-editor')).toBe('primary');
     expect(resolveInputRole(second, inputs, 'dual-editor')).toBe('option');
     expect(resolveInputRole(second, inputs)).toBe('option');
-  });
-
-  it('supports numeric index parameter for backwards/index-based callers', () => {
-    const codeParam: MicrotoolInputParam = { id: 'a', label: 'A', type: 'code' };
-    const boolParam: MicrotoolInputParam = { id: 'flag', label: 'Flag', type: 'boolean' };
-
-    expect(resolveInputRole(codeParam, 0, 'dual-editor')).toBe('primary');
-    expect(resolveInputRole(codeParam, 1, 'diff-editor')).toBe('secondary');
-    expect(resolveInputRole(codeParam, 1, 'dual-editor')).toBe('option');
-    expect(resolveInputRole(boolParam, 0, 'dual-editor')).toBe('option');
   });
 });
 

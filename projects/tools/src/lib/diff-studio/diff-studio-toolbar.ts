@@ -97,7 +97,7 @@ import { DiffStudioData, DiffStudioStats, diffStudio } from './diff-studio';
     }
   `,
 })
-export class DiffStudioToolbarComponent {
+export class DiffStudioToolbar {
   private readonly execution = inject(ToolExecutionService);
 
   readonly stats = computed<DiffStudioStats | null>(
@@ -114,5 +114,5 @@ export class DiffStudioToolbarComponent {
  */
 export const diffStudioUi: ToolUiContribution = {
   toolId: diffStudio.id,
-  optionsExtraComponent: DiffStudioToolbarComponent,
+  optionsExtraComponent: DiffStudioToolbar,
 };

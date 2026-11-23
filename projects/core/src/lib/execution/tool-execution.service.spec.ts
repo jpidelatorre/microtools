@@ -280,4 +280,67 @@ describe('ToolExecutionService', () => {
     vi.advanceTimersByTime(200);
     expect(executeSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('should reset isExecuting to false during debounce after cancelling an in-flight async run', async () => {
+    vi.useFakeTimers();
+    const resolvers: Array<(val: { output: string; isValid: boolean }) => void> = [];
+
+    const debouncedAsyncTool: MicrotoolDefinition = {
+      id: 'debounced-async-tool',
+      name: 'Debounced Async Tool',
+      category: 'web',
+      description: 'Debounced async',
+      icon: 'clock',
+      tags: [],
+      debounceMs: 150,
+      inputs: [{ id: 'query', label: 'Query', type: 'text', role: 'primary', defaultValue: 'first' }],
+      outputs: [{ id: 'out', label: 'Out', type: 'text' }],
+      execute: () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    };
+
+    service.loadTool(debouncedAsyncTool);
+    vi.advanceTimersByTime(150);
+    expect(service.isExecuting()).toBe(true);
+    expect(resolvers.length).toBe(1);
+
+    // Updating a value cancels the in-flight async run and starts a new debounce timer
+    service.setValue('query', 'second');
+    expect(service.isExecuting()).toBe(false);
+
+    // Waiting inside debounce window should remain false
+    vi.advanceTimersByTime(100);
+    expect(service.isExecuting()).toBe(false);
+
+    // Once debounce fires, the new async run starts
+    vi.advanceTimersByTime(50);
+    expect(service.isExecuting()).toBe(true);
+    expect(resolvers.length).toBe(2);
+
+    resolvers[1]({ output: 'done', isValid: true });
+    await Promise.resolve();
+    expect(service.isExecuting()).toBe(false);
+    expect(service.result().output).toBe('done');
+  });
+
+  it('should report hasPrimaryInputContent accurately across tool states', () => {
+    expect(service.hasPrimaryInputContent()).toBe(false);
+
+    service.loadTool(syncTool);
+    expect(service.hasPrimaryInputContent()).toBe(true);
+
+    service.clearPrimaryInputs();
+    expect(service.hasPrimaryInputContent()).toBe(false);
+
+    service.setValue('upper', true);
+    expect(service.hasPrimaryInputContent()).toBe(false);
+
+    service.loadTool(diffTool, { left: '', right: 'B' });
+    expect(service.hasPrimaryInputContent()).toBe(true);
+
+    service.clearPrimaryInputs();
+    expect(service.hasPrimaryInputContent()).toBe(false);
+  });
 });

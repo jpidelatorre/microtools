@@ -72,7 +72,7 @@ export interface MicrotoolDefinition<TInput = any, TOutput = MicrotoolExecutionR
  */
 export function resolveInputRole(
   param: MicrotoolInputParam,
-  inputsOrIndex: readonly MicrotoolInputParam[] | number,
+  inputs: readonly MicrotoolInputParam[],
   workspaceType?: WorkspaceType
 ): MicrotoolInputRole {
   if (param.role) {
@@ -83,12 +83,9 @@ export function resolveInputRole(
     return 'option';
   }
 
-  const position =
-    typeof inputsOrIndex === 'number'
-      ? inputsOrIndex
-      : inputsOrIndex
-          .filter((p) => p.type === 'code' || p.type === 'text')
-          .findIndex((p) => p === param || p.id === param.id);
+  const position = inputs
+    .filter((p) => p.type === 'code' || p.type === 'text')
+    .findIndex((p) => p === param || p.id === param.id);
 
   if (position === 0) {
     return 'primary';

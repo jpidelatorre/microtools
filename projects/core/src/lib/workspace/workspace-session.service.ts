@@ -5,7 +5,7 @@ import { MicroUrlService } from '../micro-url.service';
 import { StorageService } from '../storage.service';
 import { ToolRegistryService } from '../tool-registry.service';
 import { TabStateRegistryService } from './tab-state-registry.service';
-import { SystemViewType, getSystemViewType, isSystemTab } from './workspace-tab';
+import { SystemViewType, WorkspaceTab, getSystemViewType, isSystemTab } from './workspace-tab';
 import { WorkspaceTabService } from './workspace-tab.service';
 
 const SESSION_STORAGE_KEY = 'microtools:session';
@@ -125,51 +125,33 @@ export class WorkspaceSessionService {
   }
 
   closeOtherTabs(tabId: string): void {
-    this.saveActiveTabSnapshot();
     const toRemove = this.workspaceTabs
       .openTabs()
       .filter((t) => !t.isPinned && t.id !== tabId);
-    for (const tab of toRemove) {
-      this.tabStateRegistry.clearTabState(tab.id);
-    }
-
-    const prevActiveId = this.workspaceTabs.activeTabId();
-    this.workspaceTabs.closeOtherTabs(tabId);
-    const nextActiveId = this.workspaceTabs.activeTabId();
-    if (prevActiveId !== nextActiveId) {
-      this.loadTabIntoExecution(nextActiveId);
-    }
-    this.saveSession();
+    this.closeTabsAndReload(toRemove, () => this.workspaceTabs.closeOtherTabs(tabId));
   }
 
   closeTabsToRight(tabId: string): void {
-    this.saveActiveTabSnapshot();
     const currentTabs = this.workspaceTabs.openTabs();
     const idx = currentTabs.findIndex((t) => t.id === tabId);
-    if (idx !== -1) {
-      const toRemove = currentTabs.filter((t, i) => i > idx && !t.isPinned);
-      for (const tab of toRemove) {
-        this.tabStateRegistry.clearTabState(tab.id);
-      }
-    }
-
-    const prevActiveId = this.workspaceTabs.activeTabId();
-    this.workspaceTabs.closeTabsToRight(tabId);
-    const nextActiveId = this.workspaceTabs.activeTabId();
-    if (prevActiveId !== nextActiveId) {
-      this.loadTabIntoExecution(nextActiveId);
-    }
-    this.saveSession();
+    const toRemove = idx === -1 ? [] : currentTabs.filter((t, i) => i > idx && !t.isPinned);
+    this.closeTabsAndReload(toRemove, () => this.workspaceTabs.closeTabsToRight(tabId));
   }
 
   closeAllTabs(): void {
+    this.closeTabsAndReload(this.workspaceTabs.unpinnedTabs(), () =>
+      this.workspaceTabs.closeAllTabs()
+    );
+  }
+
+  private closeTabsAndReload(tabsToClear: WorkspaceTab[], applyClose: () => void): void {
     this.saveActiveTabSnapshot();
-    for (const tab of this.workspaceTabs.unpinnedTabs()) {
+    for (const tab of tabsToClear) {
       this.tabStateRegistry.clearTabState(tab.id);
     }
 
     const prevActiveId = this.workspaceTabs.activeTabId();
-    this.workspaceTabs.closeAllTabs();
+    applyClose();
     const nextActiveId = this.workspaceTabs.activeTabId();
     if (prevActiveId !== nextActiveId) {
       this.loadTabIntoExecution(nextActiveId);
