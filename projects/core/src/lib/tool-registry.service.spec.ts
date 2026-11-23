@@ -15,7 +15,10 @@ describe('ToolRegistryService', () => {
     tags: ['json', 'format', 'beautify'],
     inputs: [{ id: 'raw', label: 'Raw JSON', type: 'code', language: 'json' }],
     outputs: [{ id: 'formatted', label: 'Formatted JSON', type: 'code', language: 'json' }],
-    execute: (inputs) => ({ formatted: JSON.stringify(inputs['raw'], null, 2) }),
+    execute: (inputs) => ({
+      output: JSON.stringify(inputs['raw'], null, 2),
+      isValid: true,
+    }),
   };
 
   const mockTool2: MicrotoolDefinition = {
@@ -27,7 +30,7 @@ describe('ToolRegistryService', () => {
     tags: ['color', 'hex', 'rgb'],
     inputs: [{ id: 'color', label: 'Color', type: 'text' }],
     outputs: [{ id: 'result', label: 'Result', type: 'text' }],
-    execute: (inputs) => ({ result: inputs['color'] }),
+    execute: (inputs) => ({ output: String(inputs['color'] ?? ''), isValid: true }),
   };
 
   beforeEach(() => {

@@ -14,7 +14,7 @@ const MOCK_TOOLS: MicrotoolDefinition[] = [
     tags: ['json', 'format', 'beautify'],
     inputs: [],
     outputs: [],
-    execute: () => ({}),
+    execute: () => ({ output: '', isValid: true }),
   },
   {
     id: 'diff-studio',
@@ -25,7 +25,7 @@ const MOCK_TOOLS: MicrotoolDefinition[] = [
     tags: ['diff', 'compare'],
     inputs: [],
     outputs: [],
-    execute: () => ({}),
+    execute: () => ({ output: '', isValid: true }),
   },
   {
     id: 'jwt-inspector',
@@ -36,7 +36,7 @@ const MOCK_TOOLS: MicrotoolDefinition[] = [
     tags: ['jwt', 'token', 'auth'],
     inputs: [],
     outputs: [],
-    execute: () => ({}),
+    execute: () => ({ output: '', isValid: true }),
   },
 ];
 

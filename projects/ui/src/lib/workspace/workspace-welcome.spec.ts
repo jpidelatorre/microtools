@@ -24,7 +24,7 @@ class TestHostComponent {
       tags: ['diff'],
       inputs: [],
       outputs: [],
-      execute: async () => ({}),
+      execute: async () => ({ output: '', isValid: true }),
     },
     {
       id: 'text-data-studio',
@@ -35,7 +35,7 @@ class TestHostComponent {
       tags: ['json'],
       inputs: [],
       outputs: [],
-      execute: async () => ({}),
+      execute: async () => ({ output: '', isValid: true }),
     },
   ]);
 

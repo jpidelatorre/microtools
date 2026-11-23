@@ -33,7 +33,7 @@ class TestHostComponent {
       tags: ['json', 'xml', 'yaml'],
       inputs: [],
       outputs: [],
-      execute: async () => ({}),
+      execute: async () => ({ output: '', isValid: true }),
     },
     {
       id: 'diff-studio',
@@ -44,7 +44,7 @@ class TestHostComponent {
       tags: ['diff', 'compare'],
       inputs: [],
       outputs: [],
-      execute: async () => ({}),
+      execute: async () => ({ output: '', isValid: true }),
     },
   ]);
 
