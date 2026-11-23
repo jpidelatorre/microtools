@@ -8,7 +8,9 @@
     "declarationMap": true,
     "types": [],
     "paths": {
-      "@microtools/plugin-sdk": ["../../dist/plugin-sdk"]
+      "@microtools/plugin-sdk": ["../../dist/plugin-sdk"],
+      "@microtools/core": ["../../dist/core"],
+      "@microtools/ui": ["../../dist/ui"]
     }
   },
   "include": ["src/**/*.ts"],
