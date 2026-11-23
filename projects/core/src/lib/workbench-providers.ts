@@ -5,11 +5,12 @@ import {
   makeEnvironmentProviders,
   provideAppInitializer,
 } from '@angular/core';
-import { MicrotoolDefinition, resolveInputRole } from '@microtools/plugin-sdk';
+import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { ActionCatalogService } from './action-catalog/action-catalog.service';
 import { CommandPaletteService } from './action-catalog/command-palette.service';
 import { HotkeyRegistryService } from './action-catalog/hotkey-registry.service';
 import { MenuService } from './action-catalog/menu.service';
+import { AuxiliaryPanelService } from './auxiliary/auxiliary-panel.service';
 import { ToolExecutionService } from './execution/tool-execution.service';
 import { LayoutService } from './layout';
 import { PinnedToolsService } from './pinned-tools.service';
@@ -151,17 +152,7 @@ export function provideWorkbenchCommands(): EnvironmentProviders {
           title: 'Clear Current Input',
           category: 'Workspace',
           scope: 'tool',
-          isEnabled: () => {
-            const tool = execution.activeTool();
-            if (!tool) return false;
-            const values = execution.values();
-            return tool.inputs.some((param) => {
-              const role = resolveInputRole(param, tool.inputs, tool.workspaceType);
-              if (role !== 'primary' && role !== 'secondary') return false;
-              const val = values[param.id];
-              return typeof val === 'string' && val.length > 0;
-            });
-          },
+          isEnabled: () => execution.hasPrimaryInputContent(),
           handler: () => execution.clearPrimaryInputs(),
         },
         {
@@ -316,9 +307,10 @@ export function provideWorkbench(options?: WorkbenchOptions): EnvironmentProvide
       const provided = inject(MICROTOOLS, { optional: true });
       registerProvidedMicrotools(registry, provided);
 
-      // Eagerly activate global keyboard shortcut listener and theme DOM sync
+      // Eagerly activate global keyboard shortcut listener, theme DOM sync, and auxiliary log recording
       inject(HotkeyRegistryService);
       inject(ThemeService);
+      inject(AuxiliaryPanelService);
 
       const pinnedTools = inject(PinnedToolsService);
       const session = inject(WorkspaceSessionService);

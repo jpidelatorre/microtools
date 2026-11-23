@@ -31,7 +31,7 @@ import { dataFormatStudio } from './data-format-studio';
     }
   `,
 })
-export class DataFormatBadgeComponent {
+export class DataFormatBadge {
   private readonly execution = inject(ToolExecutionService);
 
   readonly showBadge = computed(() => this.execution.values()['sourceFormat'] === 'auto');
@@ -46,7 +46,7 @@ export class DataFormatBadgeComponent {
  */
 export const dataFormatStudioUi: ToolUiContribution = {
   toolId: dataFormatStudio.id,
-  optionsExtraComponent: DataFormatBadgeComponent,
+  optionsExtraComponent: DataFormatBadge,
   resolveOutputComponent: (values, result) =>
     values['operation'] === 'tree' ? { component: TreeView, inputs: { data: result.data } } : null,
 };

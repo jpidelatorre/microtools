@@ -2,19 +2,19 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ToolExecutionService } from '@microtools/core';
 import { diffStudio } from './diff-studio';
-import { DiffStudioToolbarComponent, diffStudioUi } from './diff-studio-ui';
+import { DiffStudioToolbar, diffStudioUi } from './diff-studio-toolbar';
 
-describe('DiffStudioToolbarComponent', () => {
-  let fixture: ComponentFixture<DiffStudioToolbarComponent>;
+describe('DiffStudioToolbar', () => {
+  let fixture: ComponentFixture<DiffStudioToolbar>;
   let execution: ToolExecutionService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DiffStudioToolbarComponent],
+      imports: [DiffStudioToolbar],
     }).compileComponents();
 
     execution = TestBed.inject(ToolExecutionService);
-    fixture = TestBed.createComponent(DiffStudioToolbarComponent);
+    fixture = TestBed.createComponent(DiffStudioToolbar);
   });
 
   it('should render swap button and omit stats bar when no diff data is available', async () => {
@@ -69,8 +69,8 @@ describe('DiffStudioToolbarComponent', () => {
 });
 
 describe('diffStudioUi contribution', () => {
-  it('should bind to diffStudio.id and register DiffStudioToolbarComponent as optionsExtraComponent', () => {
+  it('should bind to diffStudio.id and register DiffStudioToolbar as optionsExtraComponent', () => {
     expect(diffStudioUi.toolId).toBe(diffStudio.id);
-    expect(diffStudioUi.optionsExtraComponent).toBe(DiffStudioToolbarComponent);
+    expect(diffStudioUi.optionsExtraComponent).toBe(DiffStudioToolbar);
   });
 });

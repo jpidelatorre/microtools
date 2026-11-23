@@ -112,6 +112,11 @@ export class AuxiliaryPanelService {
   constructor() {
     const unsubscribe = this.toolExecution.onRunComplete((run) => this.recordRun(run));
     this.destroyRef.onDestroy(unsubscribe);
+
+    const latest = this.toolExecution.lastCompletedRun();
+    if (latest) {
+      this.recordRun(latest);
+    }
   }
 
   setActiveTab(tab: AuxiliaryTab): void {

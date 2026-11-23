@@ -6,6 +6,7 @@ import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { ActionCatalogService } from './action-catalog/action-catalog.service';
 import { CommandPaletteService } from './action-catalog/command-palette.service';
 import { MenuService } from './action-catalog/menu.service';
+import { AuxiliaryPanelService } from './auxiliary/auxiliary-panel.service';
 import { ToolExecutionService } from './execution/tool-execution.service';
 import { LayoutService } from './layout';
 import { PinnedToolsService } from './pinned-tools.service';
@@ -159,9 +160,12 @@ describe('workbench-providers', () => {
 
     const session = TestBed.inject(WorkspaceSessionService);
     const pinned = TestBed.inject(PinnedToolsService);
+    const auxiliary = TestBed.inject(AuxiliaryPanelService);
 
     expect(session.activeTool()?.id).toBe('tool-b');
     expect(pinned.isPinned('tool-a')).toBe(true);
+    expect(auxiliary.outputLogs().length).toBe(1);
+    expect(auxiliary.outputLogs()[0].toolId).toBe('tool-b');
   });
 
   it('provideWorkbench should skip restoreOnStartup when autoRestore is false', async () => {

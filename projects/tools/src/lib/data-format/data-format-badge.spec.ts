@@ -4,19 +4,19 @@ import { ToolExecutionService } from '@microtools/core';
 import { MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import { TreeView } from '@microtools/ui';
 import { dataFormatStudio } from './data-format-studio';
-import { DataFormatBadgeComponent, dataFormatStudioUi } from './data-format-ui';
+import { DataFormatBadge, dataFormatStudioUi } from './data-format-badge';
 
-describe('DataFormatBadgeComponent', () => {
-  let fixture: ComponentFixture<DataFormatBadgeComponent>;
+describe('DataFormatBadge', () => {
+  let fixture: ComponentFixture<DataFormatBadge>;
   let execution: ToolExecutionService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DataFormatBadgeComponent],
+      imports: [DataFormatBadge],
     }).compileComponents();
 
     execution = TestBed.inject(ToolExecutionService);
-    fixture = TestBed.createComponent(DataFormatBadgeComponent);
+    fixture = TestBed.createComponent(DataFormatBadge);
   });
 
   it('should render detected format badge in uppercase when sourceFormat is auto', async () => {
@@ -65,9 +65,9 @@ describe('DataFormatBadgeComponent', () => {
 });
 
 describe('dataFormatStudioUi contribution', () => {
-  it('should bind to dataFormatStudio.id and register DataFormatBadgeComponent as optionsExtraComponent', () => {
+  it('should bind to dataFormatStudio.id and register DataFormatBadge as optionsExtraComponent', () => {
     expect(dataFormatStudioUi.toolId).toBe(dataFormatStudio.id);
-    expect(dataFormatStudioUi.optionsExtraComponent).toBe(DataFormatBadgeComponent);
+    expect(dataFormatStudioUi.optionsExtraComponent).toBe(DataFormatBadge);
   });
 
   it('should resolve TreeView with result.data when operation is tree', () => {

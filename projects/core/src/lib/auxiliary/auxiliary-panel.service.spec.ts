@@ -149,4 +149,19 @@ describe('AuxiliaryPanelService', () => {
     service.clearLogs();
     expect(service.outputLogs().length).toBe(0);
   });
+
+  it('should capture a completed run that occurred before AuxiliaryPanelService was instantiated', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [ToolExecutionService, AuxiliaryPanelService],
+    });
+
+    const freshExecution = TestBed.inject(ToolExecutionService);
+    freshExecution.loadTool(sampleTool);
+
+    const lateAuxiliary = TestBed.inject(AuxiliaryPanelService);
+    expect(lateAuxiliary.outputLogs().length).toBe(1);
+    expect(lateAuxiliary.outputLogs()[0].toolId).toBe('sample-tool');
+    expect(lateAuxiliary.outputLogs()[0].status).toBe('success');
+  });
 });

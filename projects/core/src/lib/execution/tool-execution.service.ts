@@ -163,6 +163,19 @@ export class ToolExecutionService {
     this.scheduleExecution();
   }
 
+  hasPrimaryInputContent(): boolean {
+    const tool = this._activeTool();
+    if (!tool) return false;
+
+    const values = this._values();
+    return tool.inputs.some((param) => {
+      const role = resolveInputRole(param, tool.inputs, tool.workspaceType);
+      if (role !== 'primary' && role !== 'secondary') return false;
+      const val = values[param.id];
+      return typeof val === 'string' && val.length > 0;
+    });
+  }
+
   getSnapshot(): Record<string, unknown> {
     return { ...this._values() };
   }
@@ -184,6 +197,7 @@ export class ToolExecutionService {
       this.activeAbortController = null;
     }
     this.currentRunId++;
+    this._isExecuting.set(false);
   }
 
   private scheduleExecution(): void {
@@ -227,13 +241,7 @@ export class ToolExecutionService {
           },
           (err: unknown) => {
             if (runId !== this.currentRunId || controller.signal.aborted) return;
-            const durationMs = performance.now() - startTime;
-            const errorResult: MicrotoolExecutionResult = {
-              output: '',
-              isValid: false,
-              error: err instanceof Error ? err.message : String(err),
-            };
-            this.finishRun(tool, snapshot, errorResult, durationMs);
+            this.recordExecutionError(tool, snapshot, err, startTime);
           }
         );
       } else {
@@ -241,14 +249,23 @@ export class ToolExecutionService {
         this.finishRun(tool, snapshot, outputOrPromise, durationMs);
       }
     } catch (err: unknown) {
-      const durationMs = performance.now() - startTime;
-      const errorResult: MicrotoolExecutionResult = {
-        output: '',
-        isValid: false,
-        error: err instanceof Error ? err.message : String(err),
-      };
-      this.finishRun(tool, snapshot, errorResult, durationMs);
+      this.recordExecutionError(tool, snapshot, err, startTime);
     }
+  }
+
+  private recordExecutionError(
+    tool: MicrotoolDefinition,
+    snapshot: Record<string, unknown>,
+    err: unknown,
+    startTime: number
+  ): void {
+    const durationMs = performance.now() - startTime;
+    const errorResult: MicrotoolExecutionResult = {
+      output: '',
+      isValid: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+    this.finishRun(tool, snapshot, errorResult, durationMs);
   }
 
   private finishRun(
