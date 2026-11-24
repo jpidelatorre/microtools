@@ -22,7 +22,7 @@ import {
   diffStudio,
   diffStudioUi,
   textTransformerStudio,
-  tracerTool,
+  textTransformerStudioUi,
 } from '@microtools/tools';
 import { provideToolUi } from '@microtools/ui';
 import { App } from './app';
@@ -45,9 +45,9 @@ describe('App Component (IDE Shell Integration)', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideMicrotools(tracerTool, dataFormatStudio, textTransformerStudio, diffStudio),
+        provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
         provideWorkbench({ defaultToolId: dataFormatStudio.id }),
-        provideToolUi(dataFormatStudioUi, diffStudioUi),
+        provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
       ],
     }).compileComponents();
 
@@ -68,12 +68,12 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
   });
 
-  it('should register all 4 MVP tools, core IDE commands, and render 5 top menus', () => {
+  it('should register only the 3 production studios, core IDE commands, and render 5 top menus', () => {
     expect(component).toBeTruthy();
 
     const tools = toolRegistry.allTools();
-    expect(tools.length).toBe(4);
-    expect(tools.some((t) => t.id === 'tracer-text-tool')).toBe(true);
+    expect(tools.length).toBe(3);
+    expect(tools.some((t) => t.id === 'tracer-text-tool')).toBe(false);
     expect(tools.some((t) => t.id === 'text-data-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'text-transformer-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);

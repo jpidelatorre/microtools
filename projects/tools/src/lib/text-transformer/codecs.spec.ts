@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   encodeBase64,
   decodeBase64,
+  encodeBase64Url,
+  decodeBase64Url,
   encodeUrl,
   decodeUrl,
   encodeHex,
@@ -33,6 +35,15 @@ describe('TextCodecs', () => {
       expect(urlSafe).not.toContain('+');
       expect(urlSafe).not.toContain('/');
       expect(decodeBase64(urlSafe)).toBe(sample);
+    });
+
+    it('should provide explicit encodeBase64Url and decodeBase64Url helpers', () => {
+      const sample = 'subjects?_d=1&test=true';
+      const encoded = encodeBase64Url(sample);
+      expect(encoded).not.toContain('+');
+      expect(encoded).not.toContain('/');
+      expect(encoded).not.toContain('=');
+      expect(decodeBase64Url(encoded)).toBe(sample);
     });
   });
 
