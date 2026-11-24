@@ -92,6 +92,66 @@ describe('SystemView Component', () => {
     expect(themeService.theme()).toBe('vs-light');
   });
 
+  it('should render UI and Editor letterSpacing controls (-1 to 3, step 0.5) and Live Font Preview Box synced to theme tokens', () => {
+    host.view.set('settings');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const uiSpacingInput = compiled.querySelector('[data-testid="ui-letter-spacing-input"]') as HTMLInputElement;
+    const editorSpacingInput = compiled.querySelector('[data-testid="editor-letter-spacing-input"]') as HTMLInputElement;
+    expect(uiSpacingInput).toBeTruthy();
+    expect(editorSpacingInput).toBeTruthy();
+    expect(uiSpacingInput.min).toBe('-1');
+    expect(uiSpacingInput.max).toBe('3');
+    expect(uiSpacingInput.step).toBe('0.5');
+    expect(editorSpacingInput.min).toBe('-1');
+    expect(editorSpacingInput.max).toBe('3');
+    expect(editorSpacingInput.step).toBe('0.5');
+
+    uiSpacingInput.value = '1.5';
+    uiSpacingInput.dispatchEvent(new Event('change'));
+    editorSpacingInput.value = '0.5';
+    editorSpacingInput.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(themeService.uiFont().letterSpacing).toBe(1.5);
+    expect(themeService.editorFont().letterSpacing).toBe(0.5);
+
+    const previewBox = compiled.querySelector('[data-testid="live-font-preview"]') as HTMLElement;
+    expect(previewBox).toBeTruthy();
+    const uiPreview = previewBox.querySelector('.preview-ui-sample') as HTMLElement;
+    const editorPreview = previewBox.querySelector('.preview-editor-sample') as HTMLElement;
+    expect(uiPreview).toBeTruthy();
+    expect(editorPreview).toBeTruthy();
+    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-ui')).toBe('1.5px');
+    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-editor')).toBe('0.5px');
+  });
+
+  it('should describe redesigned studios accurately in Documentation view without CSV', () => {
+    host.view.set('docs');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const cards = Array.from(compiled.querySelectorAll('.doc-card'));
+    expect(cards.length).toBe(3);
+
+    const dataCard = cards[0].textContent ?? '';
+    expect(dataCard).toContain('JSON');
+    expect(dataCard).toContain('YAML');
+    expect(dataCard).toContain('TOML');
+    expect(dataCard).toContain('XML');
+    expect(dataCard).not.toContain('CSV');
+
+    const transformerCard = cards[1].textContent ?? '';
+    expect(transformerCard).toContain('Slugifier');
+    expect(transformerCard).toContain('Base64URL');
+    expect(transformerCard).toContain('Line Utilities');
+
+    const diffCard = cards[2].textContent ?? '';
+    expect(diffCard).toContain('.patch');
+    expect(diffCard).toContain('Inline');
+  });
+
   it('should render About view with privacy & architecture guarantees', () => {
     host.view.set('about');
     fixture.detectChanges();

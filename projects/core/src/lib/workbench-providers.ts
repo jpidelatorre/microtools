@@ -180,6 +180,7 @@ export function provideWorkbenchMenus(): EnvironmentProviders {
       const menuService = inject(MenuService);
       const toolRegistry = inject(ToolRegistryService);
       const session = inject(WorkspaceSessionService);
+      const pinnedTools = inject(PinnedToolsService);
 
       menuService.registerGroups([
         {
@@ -229,13 +230,36 @@ export function provideWorkbenchMenus(): EnvironmentProviders {
         {
           id: 'tools',
           label: 'Tools',
-          items: () =>
-            toolRegistry.allTools().map((tool) => ({
+          items: () => {
+            const allTools = toolRegistry.allTools();
+            const pinnedIds = pinnedTools.pinnedTools();
+            const pinnedItems = pinnedIds
+              .map((id) => allTools.find((t) => t.id === id))
+              .filter((tool): tool is NonNullable<typeof tool> => Boolean(tool))
+              .map((tool) => ({
+                id: `pinned.${tool.id}`,
+                label: tool.name,
+                icon: tool.icon,
+                handler: () => session.selectTool(tool.id),
+              }));
+
+            const allItems = allTools.map((tool) => ({
               id: `tool.${tool.id}`,
               label: tool.name,
               icon: tool.icon,
               handler: () => session.selectTool(tool.id),
-            })),
+            }));
+
+            if (pinnedItems.length === 0) {
+              return allItems;
+            }
+
+            return [
+              ...pinnedItems,
+              { id: 'tools.pinned-divider', label: '', isDivider: true },
+              ...allItems,
+            ];
+          },
         },
         {
           id: 'view',

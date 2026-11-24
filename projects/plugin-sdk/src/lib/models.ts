@@ -39,6 +39,7 @@ export interface MicrotoolExecutionResult<TData = unknown> {
   diagnostics?: DiagnosticProblem[];
   data?: TData;
   languages?: { input?: string; output?: string };
+  statusLabel?: string;
   metadata?: Record<string, unknown>;
 }
 
