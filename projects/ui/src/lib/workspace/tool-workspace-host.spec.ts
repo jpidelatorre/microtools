@@ -5,8 +5,8 @@ import { By } from '@angular/platform-browser';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ToolExecutionService } from '@microtools/core';
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
-import { MonacoDiffComponent } from '../monaco/monaco-diff.component';
-import { MonacoEditorComponent } from '../monaco/monaco-editor.component';
+import { MonacoDiff } from '../monaco/monaco-diff';
+import { MonacoEditor } from '../monaco/monaco-editor';
 import { ToolUiRegistryService } from './tool-ui-registry.service';
 import { ToolWorkspaceHost } from './tool-workspace-host';
 
@@ -283,8 +283,8 @@ describe('ToolWorkspaceHost', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.error-banner')).toBeNull();
 
-    const editorDes = fixture.debugElement.queryAll(By.directive(MonacoEditorComponent));
-    const primaryEditor = editorDes[0].componentInstance as MonacoEditorComponent;
+    const editorDes = fixture.debugElement.queryAll(By.directive(MonacoEditor));
+    const primaryEditor = editorDes[0].componentInstance as MonacoEditor;
     primaryEditor.value.set('INVALID');
     fixture.detectChanges();
 
@@ -297,7 +297,7 @@ describe('ToolWorkspaceHost', () => {
     expect(el.querySelector('.error-banner')).toBeNull();
   });
 
-  it('should render diff-editor with horizontal shell, dual input columns, and MonacoDiffComponent output', () => {
+  it('should render diff-editor with horizontal shell, dual input columns, and MonacoDiff output', () => {
     execution.loadTool(diffTool);
     fixture.detectChanges();
 
@@ -313,15 +313,15 @@ describe('ToolWorkspaceHost', () => {
     expect(cols[0].querySelector('.col-title')?.textContent?.trim()).toBe('Original (Before)');
     expect(cols[1].querySelector('.col-title')?.textContent?.trim()).toBe('Modified (After)');
 
-    const diffComp = fixture.debugElement.query(By.directive(MonacoDiffComponent))
-      .componentInstance as MonacoDiffComponent;
+    const diffComp = fixture.debugElement.query(By.directive(MonacoDiff))
+      .componentInstance as MonacoDiff;
     expect(diffComp.original()).toBe('const a = 1;');
     expect(diffComp.modified()).toBe('const a = 2;');
 
     // Update both input editors and verify diff output updates
     const inputEditors = fixture.debugElement
       .queryAll(By.css('.diff-input-col microtools-monaco-editor'))
-      .map((de) => de.componentInstance as MonacoEditorComponent);
+      .map((de) => de.componentInstance as MonacoEditor);
     inputEditors[0].value.set('line1');
     inputEditors[1].value.set('line2');
     fixture.detectChanges();

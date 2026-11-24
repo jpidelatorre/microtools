@@ -2,25 +2,25 @@ import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { LayoutService, ThemeService, StorageService } from '@microtools/core';
-import { MonacoDiffComponent, DiffMetrics } from './monaco-diff.component';
+import { MonacoDiff, DiffMetrics } from './monaco-diff';
 import * as monacoLoader from './monaco-loader';
 
-describe('MonacoDiffComponent', () => {
+describe('MonacoDiff', () => {
   afterEach(() => {
     monacoLoader.setMonacoLoaderPromise(null);
   });
 
   describe('Native Fallback Mode', () => {
-    let fixture: ComponentFixture<MonacoDiffComponent>;
-    let component: MonacoDiffComponent;
+    let fixture: ComponentFixture<MonacoDiff>;
+    let component: MonacoDiff;
 
     beforeEach(async () => {
       await TestBed.configureTestingModule({
-        imports: [MonacoDiffComponent],
+        imports: [MonacoDiff],
         providers: [LayoutService, ThemeService, StorageService],
       }).compileComponents();
 
-      fixture = TestBed.createComponent(MonacoDiffComponent);
+      fixture = TestBed.createComponent(MonacoDiff);
       component = fixture.componentInstance;
     });
 
@@ -64,11 +64,14 @@ describe('MonacoDiffComponent', () => {
       expect(textareas[1].readOnly).toBe(true);
     });
 
-    it('should toggle fallback mode and cleanup properly', () => {
+    it('should toggle fallback mode and preserve toggle button selector', () => {
       component.useNativeFallback.set(true);
+      fixture.detectChanges();
       expect(component.useNativeFallback()).toBe(true);
 
-      component.toggleFallback();
+      const toggleBtn = fixture.nativeElement.querySelector('.fallback-toggle-btn') as HTMLButtonElement;
+      expect(toggleBtn).toBeTruthy();
+      toggleBtn.click();
       expect(component.useNativeFallback()).toBe(false);
 
       component.toggleFallback();
@@ -87,12 +90,11 @@ describe('MonacoDiffComponent', () => {
   });
 
   describe('Monaco Editor Integration & Bidirectional Reactivity', () => {
-    let fixture: ComponentFixture<MonacoDiffComponent>;
-    let component: MonacoDiffComponent;
+    let fixture: ComponentFixture<MonacoDiff>;
+    let component: MonacoDiff;
     let mockDiffEditor: any;
     let mockOriginalModel: any;
     let mockModifiedModel: any;
-    let mockNavigator: any;
     let mockMonacoApi: any;
     let origContentListener: (() => void) | null = null;
     let modContentListener: (() => void) | null = null;
@@ -135,12 +137,6 @@ describe('MonacoDiffComponent', () => {
         dispose: vi.fn(),
       };
 
-      mockNavigator = {
-        next: vi.fn(),
-        previous: vi.fn(),
-        dispose: vi.fn(),
-      };
-
       mockDiffEditor = {
         setModel: vi.fn(),
         updateOptions: vi.fn(),
@@ -174,7 +170,6 @@ describe('MonacoDiffComponent', () => {
               return mockModifiedModel;
             }
           }),
-          createDiffNavigator: vi.fn(() => mockNavigator),
           setModelLanguage: vi.fn(),
           setTheme: vi.fn(),
         },
@@ -183,15 +178,15 @@ describe('MonacoDiffComponent', () => {
       monacoLoader.setMonacoLoaderPromise(Promise.resolve(mockMonacoApi as any));
 
       await TestBed.configureTestingModule({
-        imports: [MonacoDiffComponent],
+        imports: [MonacoDiff],
         providers: [LayoutService, ThemeService, StorageService],
       }).compileComponents();
 
-      fixture = TestBed.createComponent(MonacoDiffComponent);
+      fixture = TestBed.createComponent(MonacoDiff);
       component = fixture.componentInstance;
     });
 
-    it('should initialize Monaco Diff Editor and DiffNavigator successfully', async () => {
+    it('should initialize Monaco Diff Editor successfully', async () => {
       component.useNativeFallback.set(false);
       fixture.componentRef.setInput('original', 'original');
       fixture.componentRef.setInput('modified', 'modified');
@@ -207,12 +202,7 @@ describe('MonacoDiffComponent', () => {
         original: mockOriginalModel,
         modified: mockModifiedModel,
       });
-      expect(mockMonacoApi.editor.createDiffNavigator).toHaveBeenCalledWith(mockDiffEditor, {
-        followsCaret: true,
-        ignoreCharChanges: false,
-      });
       expect(component.getDiffEditor()).toBe(mockDiffEditor);
-      expect(component.getDiffNavigator()).toBe(mockNavigator);
     });
 
     it('should update component signals when Monaco models trigger onDidChangeContent', async () => {
@@ -245,7 +235,8 @@ describe('MonacoDiffComponent', () => {
       expect(mockModifiedModel.setValue).toHaveBeenCalledWith('external modified update');
     });
 
-    it('should react to options and language changes', async () => {
+    it('should react to options, language, and theme changes', async () => {
+      const themeService = TestBed.inject(ThemeService);
       component.useNativeFallback.set(false);
       fixture.detectChanges();
       await component.initDiffMonaco();
@@ -254,10 +245,12 @@ describe('MonacoDiffComponent', () => {
       fixture.componentRef.setInput('renderSideBySide', false);
       fixture.componentRef.setInput('ignoreTrimWhitespace', false);
       fixture.componentRef.setInput('readOnly', true);
+      themeService.setTheme('vs-light');
       fixture.detectChanges();
 
       expect(mockMonacoApi.editor.setModelLanguage).toHaveBeenCalledWith(mockOriginalModel, 'json');
       expect(mockMonacoApi.editor.setModelLanguage).toHaveBeenCalledWith(mockModifiedModel, 'json');
+      expect(mockMonacoApi.editor.setTheme).toHaveBeenCalledWith('vs');
       expect(mockDiffEditor.updateOptions).toHaveBeenCalledWith(
         expect.objectContaining({
           renderSideBySide: false,
@@ -283,16 +276,13 @@ describe('MonacoDiffComponent', () => {
         added: 3,
         removed: 2,
         changesCount: 1,
-        currentIndex: 0,
       });
       expect(emittedMetrics).toEqual({
         added: 3,
         removed: 2,
         changesCount: 1,
-        currentIndex: 0,
       });
 
-      // Simulate subsequent diff update
       mockDiffEditor.getLineChanges.mockReturnValue([
         {
           originalStartLineNumber: 0,
@@ -307,24 +297,10 @@ describe('MonacoDiffComponent', () => {
         added: 4,
         removed: 0,
         changesCount: 1,
-        currentIndex: 0,
       });
     });
 
-    it('should navigate diff changes via nextChange() and prevChange()', async () => {
-      component.useNativeFallback.set(false);
-      fixture.detectChanges();
-      await component.initDiffMonaco();
-
-      component.nextChange();
-      expect(mockNavigator.next).toHaveBeenCalled();
-
-      component.prevChange();
-      expect(mockNavigator.previous).toHaveBeenCalled();
-    });
-
-    it('should fallback to diffEditor.goToDiff when navigator is absent', async () => {
-      delete (mockMonacoApi.editor as any).createDiffNavigator;
+    it('should navigate diff changes via diffEditor.goToDiff', async () => {
       component.useNativeFallback.set(false);
       fixture.detectChanges();
       await component.initDiffMonaco();
@@ -340,11 +316,11 @@ describe('MonacoDiffComponent', () => {
       monacoLoader.setMonacoLoaderPromise(Promise.reject(new Error('Monaco load failed')));
       await TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
-        imports: [MonacoDiffComponent],
+        imports: [MonacoDiff],
         providers: [LayoutService, ThemeService, StorageService],
       }).compileComponents();
 
-      const freshFixture = TestBed.createComponent(MonacoDiffComponent);
+      const freshFixture = TestBed.createComponent(MonacoDiff);
       const freshComponent = freshFixture.componentInstance;
       freshComponent.useNativeFallback.set(false);
       freshFixture.detectChanges();
@@ -358,14 +334,12 @@ describe('MonacoDiffComponent', () => {
       fixture.detectChanges();
       await component.initDiffMonaco();
 
-      component.ngOnDestroy();
+      fixture.destroy();
 
       expect(mockDiffEditor.dispose).toHaveBeenCalled();
       expect(mockOriginalModel.dispose).toHaveBeenCalled();
       expect(mockModifiedModel.dispose).toHaveBeenCalled();
-      expect(mockNavigator.dispose).toHaveBeenCalled();
       expect(component.getDiffEditor()).toBeNull();
-      expect(component.getDiffNavigator()).toBeNull();
     });
   });
 });

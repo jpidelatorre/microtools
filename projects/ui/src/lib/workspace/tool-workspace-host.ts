@@ -2,14 +2,14 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { ToolExecutionService } from '@microtools/core';
 import { MicrotoolInputParam, resolveInputRole } from '@microtools/plugin-sdk';
-import { MonacoDiffComponent } from '../monaco/monaco-diff.component';
-import { MonacoEditorComponent } from '../monaco/monaco-editor.component';
+import { MonacoDiff } from '../monaco/monaco-diff';
+import { MonacoEditor } from '../monaco/monaco-editor';
 import { Shell } from '../shell/shell';
 import { ResolvedOutputComponent, ToolUiRegistryService } from './tool-ui-registry.service';
 
 @Component({
   selector: 'microtools-tool-workspace',
-  imports: [NgComponentOutlet, Shell, MonacoEditorComponent, MonacoDiffComponent],
+  imports: [NgComponentOutlet, Shell, MonacoEditor, MonacoDiff],
   templateUrl: './tool-workspace-host.html',
   styleUrl: './tool-workspace-host.css',
 })

@@ -12,8 +12,13 @@ export interface DataStudioInput {
   indentSize?: number;
 }
 
-function toEditorLanguage(format: FormatType): string {
-  return format === 'toml' ? 'ini' : format;
+const formatOptions = defaultFormatRegistry.getAll().map((ext) => ({
+  label: ext.name,
+  value: ext.id,
+}));
+
+function getEditorLanguage(formatId: string): string {
+  return defaultFormatRegistry.get(formatId)?.language ?? formatId;
 }
 
 const DEFAULT_JSON_SAMPLE = `{
@@ -71,14 +76,7 @@ export const dataFormatStudio: MicrotoolDefinition<
       type: 'select',
       role: 'option',
       defaultValue: 'auto',
-      options: [
-        { label: '⚡ Auto-Detect', value: 'auto' },
-        { label: 'JSON', value: 'json' },
-        { label: 'YAML', value: 'yaml' },
-        { label: 'TOML', value: 'toml' },
-        { label: 'CSV', value: 'csv' },
-        { label: 'XML', value: 'xml' },
-      ],
+      options: [{ label: '⚡ Auto-Detect', value: 'auto' }, ...formatOptions],
     },
     {
       id: 'targetFormat',
@@ -86,13 +84,7 @@ export const dataFormatStudio: MicrotoolDefinition<
       type: 'select',
       role: 'option',
       defaultValue: 'json',
-      options: [
-        { label: 'JSON', value: 'json' },
-        { label: 'YAML', value: 'yaml' },
-        { label: 'TOML', value: 'toml' },
-        { label: 'CSV', value: 'csv' },
-        { label: 'XML', value: 'xml' },
-      ],
+      options: formatOptions,
     },
     {
       id: 'operation',
@@ -139,8 +131,8 @@ export const dataFormatStudio: MicrotoolDefinition<
     const operation = inputs.operation ?? 'format';
     const indent = Number(inputs.indentSize ?? 2);
     const languages = {
-      input: toEditorLanguage(effectiveSource),
-      output: toEditorLanguage(targetFormat),
+      input: getEditorLanguage(effectiveSource),
+      output: getEditorLanguage(targetFormat),
     };
     const metadata = { detectedFormat: effectiveSource };
 
@@ -154,8 +146,8 @@ export const dataFormatStudio: MicrotoolDefinition<
       };
     }
 
-    const provider = defaultFormatRegistry.getProvider(effectiveSource);
-    if (!provider) {
+    const extension = defaultFormatRegistry.get(effectiveSource);
+    if (!extension) {
       return {
         output: '',
         isValid: false,
@@ -166,7 +158,7 @@ export const dataFormatStudio: MicrotoolDefinition<
       };
     }
 
-    const validation = provider.validate(raw);
+    const validation = extension.validate(raw);
     if (!validation.valid) {
       return {
         output: '',
@@ -179,12 +171,12 @@ export const dataFormatStudio: MicrotoolDefinition<
     }
 
     try {
-      const parsed = provider.parse(raw);
-      const targetProvider = defaultFormatRegistry.getProvider(targetFormat) ?? provider;
+      const parsed = extension.parse(raw);
+      const targetExtension = defaultFormatRegistry.get(targetFormat) ?? extension;
 
       if (operation === 'minify') {
         return {
-          output: targetProvider.minify(parsed),
+          output: targetExtension.minify(parsed),
           isValid: true,
           data: parsed,
           languages,
@@ -205,7 +197,7 @@ export const dataFormatStudio: MicrotoolDefinition<
         };
       }
 
-      const formatted = targetProvider.format(parsed, indent);
+      const formatted = targetExtension.format(parsed, indent);
       return {
         output: formatted,
         isValid: true,
