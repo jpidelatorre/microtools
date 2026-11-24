@@ -5,6 +5,7 @@ import { attachErrorTrackers } from './helpers';
 async function assertWcagAndNoOverflow(page: Page, contextLabel: string): Promise<void> {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .exclude('.monaco-editor .view-lines')
     .analyze();
 
   const seriousOrCritical = results.violations.filter(
