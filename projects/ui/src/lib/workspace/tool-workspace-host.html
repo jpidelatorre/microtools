@@ -22,6 +22,7 @@
             @if (primaryParam(); as primary) {
               <microtools-monaco-editor
                 #inputEditor
+                ariaLabel="Input editor"
                 [value]="stringValue(primary.id)"
                 (valueChange)="onValueChange(primary.id, $event)"
                 [language]="execution.inputLanguage()"
@@ -99,6 +100,7 @@
               <ng-container *ngComponentOutlet="customOutput.component; inputs: customOutput.inputs" />
             } @else {
               <microtools-monaco-editor
+                ariaLabel="Output editor"
                 [value]="result().output"
                 [language]="execution.outputLanguage()"
                 [readOnly]="true"

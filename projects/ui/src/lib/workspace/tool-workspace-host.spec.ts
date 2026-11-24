@@ -461,4 +461,21 @@ describe('ToolWorkspaceHost', () => {
     expect(session.activeTabId()).toBe(tab1);
     expect(tab2).not.toBe(tab1);
   });
+
+  it('should pass distinct ariaLabel inputs to Input and Output Monaco editors', () => {
+    execution.loadTool(dualTool);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const editorDes = fixture.debugElement.queryAll(By.directive(MonacoEditor));
+    expect(editorDes.length).toBe(2);
+
+    const inputEditor = editorDes[0].componentInstance as MonacoEditor;
+    const outputEditor = editorDes[1].componentInstance as MonacoEditor;
+    expect(inputEditor.ariaLabel()).toBe('Input editor');
+    expect(outputEditor.ariaLabel()).toBe('Output editor');
+
+    expect(el.querySelector('[aria-label="Input editor"]')).toBeTruthy();
+    expect(el.querySelector('[aria-label="Output editor"]')).toBeTruthy();
+  });
 });

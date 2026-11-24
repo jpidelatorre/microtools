@@ -1,6 +1,7 @@
 import { Component, input, output, signal, computed } from '@angular/core';
 import { getToolIcon, ToolHistoryEntry } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { formatHistoryPreview } from '../shared/history-preview';
 
 export interface CategoryGroup {
   name: string;
@@ -145,13 +146,7 @@ export class ToolExplorer {
   }
 
   getHistoryPreview(entry: ToolHistoryEntry): string {
-    for (const val of Object.values(entry.inputs ?? {})) {
-      if (typeof val === 'string' && val.trim().length > 0) {
-        const singleLine = val.trim().replace(/\s+/g, ' ');
-        return singleLine.length > 48 ? `${singleLine.slice(0, 48)}…` : singleLine;
-      }
-    }
-    return 'Saved inputs';
+    return formatHistoryPreview(entry, 48, 'Saved inputs');
   }
 
   formatHistoryTime(timestamp: number): string {
