@@ -10,7 +10,7 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await expect(page.locator('microtools-activity-bar')).toBeVisible();
     await expect(page.locator('microtools-tool-explorer')).toBeVisible();
     await expect(page.locator('.ide-workspace')).toBeVisible();
-    await expect(page.locator('footer.app-footer')).toBeVisible();
+    await expect(page.locator('microtools-status-bar footer.status-bar')).toBeVisible();
 
     // Verify Desktop Menu Bar items
     const menuButtons = page.locator('.top-menu-btn');

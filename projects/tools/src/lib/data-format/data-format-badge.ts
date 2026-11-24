@@ -22,9 +22,9 @@ import { dataFormatStudio } from './data-format-studio';
     .detected-badge {
       font-size: 0.675rem;
       font-weight: 700;
-      color: var(--ide-accent, #007acc);
-      background: var(--ide-bg-selected, rgba(56, 189, 248, 0.15));
-      border: 1px solid var(--ide-border-active, #007acc);
+      color: #ffffff;
+      background: var(--ide-accent, #005a9e);
+      border: 1px solid var(--ide-border-active, #005a9e);
       padding: 2px 6px;
       border-radius: 2px;
       white-space: nowrap;

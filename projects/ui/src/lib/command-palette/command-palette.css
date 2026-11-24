@@ -121,7 +121,7 @@
 
 .palette-item.selected,
 .palette-item:hover {
-  background-color: var(--ide-accent, #007acc);
+  background-color: #005a9e;
   color: #ffffff;
 }
 
@@ -150,7 +150,7 @@
 }
 
 .palette-item.selected .item-subtitle {
-  color: rgba(255, 255, 255, 0.8);
+  color: #f0f9ff;
 }
 
 .item-meta {
@@ -210,7 +210,7 @@
   background-color: var(--ide-bg-app, #141414);
   border-top: 1px solid var(--ide-border, #2d2d2d);
   font-size: 11px;
-  color: var(--ide-fg-muted, #777777);
+  color: var(--ide-fg-primary, #cccccc);
   overflow-x: auto;
   user-select: none;
 }

@@ -223,7 +223,7 @@
 
 .tool-item-desc {
   font-size: 0.7rem;
-  color: var(--ide-fg-muted, #6e7681);
+  color: var(--ide-fg-secondary, #595959);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

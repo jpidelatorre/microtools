@@ -2,7 +2,7 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  background-color: var(--ide-bg-header, #1f1f1f);
+  background-color: var(--ide-bg-menu, #1f1f1f);
   border-bottom: 1px solid var(--ide-border, #2d2d2d);
   user-select: none;
   position: relative;
@@ -74,7 +74,7 @@
 .top-menu-btn {
   background: transparent;
   border: none;
-  color: var(--ide-fg-muted, #cccccc);
+  color: var(--ide-fg-primary, #cccccc);
   font-family: var(--ide-font-ui, system-ui, sans-serif);
   font-size: 12px;
   padding: 4px 8px;
@@ -85,8 +85,8 @@
 
 .top-menu-btn:hover,
 .top-menu-btn.active {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: var(--ide-fg-primary, #ffffff);
+  background-color: var(--ide-bg-hover, rgba(255, 255, 255, 0.1));
+  color: var(--ide-fg-active, #ffffff);
 }
 
 /* Dropdown Menu Popup */
@@ -200,9 +200,9 @@
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 3px;
-  background-color: rgba(0, 122, 204, 0.15);
-  color: var(--ide-accent, #007acc);
-  border: 1px solid rgba(0, 122, 204, 0.3);
+  background-color: var(--ide-accent, #005a9e);
+  color: #ffffff;
+  border: 1px solid var(--ide-accent, #005a9e);
 }
 
 /* Mobile Hamburger Button */

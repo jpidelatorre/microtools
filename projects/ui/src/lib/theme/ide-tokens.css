@@ -104,8 +104,8 @@
   --ide-bg-selected: rgba(0, 122, 204, 0.1);
 
   --ide-fg-primary: #333333;
-  --ide-fg-secondary: #616161;
-  --ide-fg-muted: #8c8c8c;
+  --ide-fg-secondary: #595959;
+  --ide-fg-muted: #595959;
   --ide-fg-active: #000000;
   --ide-fg-statusbar: #ffffff;
 
@@ -171,8 +171,8 @@
     --ide-bg-selected: rgba(0, 122, 204, 0.1);
 
     --ide-fg-primary: #333333;
-    --ide-fg-secondary: #616161;
-    --ide-fg-muted: #8c8c8c;
+    --ide-fg-secondary: #595959;
+    --ide-fg-muted: #595959;
     --ide-fg-active: #000000;
     --ide-fg-statusbar: #ffffff;
 

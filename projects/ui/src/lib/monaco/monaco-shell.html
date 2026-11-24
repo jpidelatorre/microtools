@@ -5,7 +5,7 @@
       type="button"
       class="fallback-toggle-btn"
       (click)="toggleFallback.emit()"
-      [attr.aria-label]="
+      [title]="
         useNativeFallback() ? switchToMonacoAriaLabel() : switchToFallbackAriaLabel()
       "
     >

@@ -85,7 +85,7 @@
   height: 100%;
   box-sizing: border-box;
   background-color: var(--ide-bg-sidebar, #1f1f1f);
-  color: var(--ide-fg-muted, #999999);
+  color: var(--ide-fg-secondary, #595959);
   border-right: 1px solid var(--ide-border, #2d2d2d);
   cursor: pointer;
   font-family: var(--ide-font-ui, system-ui, sans-serif);

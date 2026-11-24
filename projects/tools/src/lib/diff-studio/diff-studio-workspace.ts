@@ -134,16 +134,20 @@ export class DiffStudioWorkspace {
   });
   private readonly hasMonacoMetrics = signal<boolean>(false);
 
+  private readonly useMonacoMetrics = computed<boolean>(
+    () => this.hasMonacoMetrics() && !(this.monacoDiff()?.useNativeFallback() ?? false)
+  );
+
   readonly engineStats = computed<DiffStudioStats | null>(
     () => this.resultData()?.stats ?? null
   );
 
   readonly addedCount = computed<number>(() =>
-    this.hasMonacoMetrics() ? this.monacoMetrics().added : (this.engineStats()?.added ?? 0)
+    this.useMonacoMetrics() ? this.monacoMetrics().added : (this.engineStats()?.added ?? 0)
   );
 
   readonly removedCount = computed<number>(() =>
-    this.hasMonacoMetrics() ? this.monacoMetrics().removed : (this.engineStats()?.removed ?? 0)
+    this.useMonacoMetrics() ? this.monacoMetrics().removed : (this.engineStats()?.removed ?? 0)
   );
 
   readonly similarityPercent = computed<number>(
@@ -151,7 +155,7 @@ export class DiffStudioWorkspace {
   );
 
   readonly totalHunks = computed<number>(() =>
-    this.hasMonacoMetrics()
+    this.useMonacoMetrics()
       ? this.monacoMetrics().changesCount
       : (this.engineStats()?.hunks ?? 0)
   );

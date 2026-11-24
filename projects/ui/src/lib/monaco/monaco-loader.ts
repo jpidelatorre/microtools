@@ -134,8 +134,14 @@ export class MonacoLoaderService {
     const tsApi = (
       monaco as unknown as {
         typescript?: {
-          typescriptDefaults?: { setDiagnosticsOptions?: (opts: Record<string, boolean>) => void };
-          javascriptDefaults?: { setDiagnosticsOptions?: (opts: Record<string, boolean>) => void };
+          typescriptDefaults?: {
+            setDiagnosticsOptions?: (opts: Record<string, boolean>) => void;
+            setModeConfiguration?: (opts: Record<string, boolean>) => void;
+          };
+          javascriptDefaults?: {
+            setDiagnosticsOptions?: (opts: Record<string, boolean>) => void;
+            setModeConfiguration?: (opts: Record<string, boolean>) => void;
+          };
         };
       }
     ).typescript;
@@ -143,10 +149,29 @@ export class MonacoLoaderService {
     const disabledOptions = {
       noSemanticValidation: true,
       noSyntaxValidation: true,
+      noSuggestionDiagnostics: true,
+    };
+
+    const disabledModeConfig = {
+      completionItems: false,
+      hovers: false,
+      documentSymbols: false,
+      definitions: false,
+      references: false,
+      documentHighlights: false,
+      rename: false,
+      diagnostics: false,
+      documentRangeFormattingEdits: false,
+      signatureHelp: false,
+      onTypeFormattingEdits: false,
+      codeActions: false,
+      inlayHints: false,
     };
 
     tsApi?.typescriptDefaults?.setDiagnosticsOptions?.(disabledOptions);
     tsApi?.javascriptDefaults?.setDiagnosticsOptions?.(disabledOptions);
+    tsApi?.typescriptDefaults?.setModeConfiguration?.(disabledModeConfig);
+    tsApi?.javascriptDefaults?.setModeConfiguration?.(disabledModeConfig);
   }
 
   private registerAllLanguages(monaco: typeof MonacoType): void {

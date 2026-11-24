@@ -51,7 +51,7 @@
   }
 
   <!-- Side Bar Body / Content -->
-  <div class="sidebar-body" role="tree" aria-label="Microtools catalog">
+  <div class="sidebar-body">
     @if (activeView() === 'tools') {
       @for (group of groupedTools(); track group.name) {
         <div class="category-group">
@@ -60,7 +60,6 @@
             class="category-header"
             (click)="toggleCategory(group.name)"
             [attr.aria-expanded]="!isCategoryCollapsed(group.name)"
-            [attr.aria-label]="'Toggle ' + group.name + ' category'"
           >
             <span class="chevron-icon" aria-hidden="true">
               {{ isCategoryCollapsed(group.name) ? '▶' : '▼' }}
@@ -70,7 +69,7 @@
           </button>
 
           @if (!isCategoryCollapsed(group.name)) {
-            <div class="tool-list" role="group">
+            <div class="tool-list" role="tree" [attr.aria-label]="group.name + ' tools'">
               @for (tool of group.tools; track tool.id) {
                 <div
                   class="tool-tree-item"
@@ -79,7 +78,6 @@
                   tabindex="0"
                   role="treeitem"
                   [attr.aria-selected]="activeToolId() === tool.id"
-                  [attr.aria-label]="tool.name + ' (' + tool.category + ')'"
                   (click)="onToolClick(tool)"
                   (keydown)="onToolKeydown($event, tool)"
                 >

@@ -145,9 +145,9 @@
 }
 
 .stat-badge.similarity {
-  background: var(--ide-bg-selected, rgba(56, 189, 248, 0.15));
-  color: var(--ide-accent, #007acc);
-  border: 1px solid var(--ide-border-active, #007acc);
+  background: var(--ide-accent, #005a9e);
+  color: #ffffff;
+  border: 1px solid var(--ide-accent, #005a9e);
 }
 
 .diff-filters-group {
