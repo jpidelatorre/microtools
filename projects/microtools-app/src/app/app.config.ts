@@ -13,8 +13,9 @@ import {
   diffStudioUi,
   textTransformerStudio,
   textTransformerStudioUi,
+  tomlLanguageContribution,
 } from '@microtools/tools';
-import { provideMonaco, provideToolUi } from '@microtools/ui';
+import { provideMonaco, provideMonacoLanguages, provideToolUi } from '@microtools/ui';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
     provideWorkbench({ defaultToolId: dataFormatStudio.id }),
     provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
+    provideMonacoLanguages(tomlLanguageContribution),
     provideMonaco({
       getWorker: (_moduleId: string, label: string) => {
         if (label === 'json') {

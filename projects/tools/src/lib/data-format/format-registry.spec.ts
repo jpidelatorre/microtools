@@ -16,11 +16,6 @@ describe('DataFormatRegistry and Built-in Extensions', () => {
     nested: { active: true },
   };
 
-  const sampleCsvData = [
-    { name: 'Alice', age: 30, city: 'London' },
-    { name: 'Bob', age: 25, city: 'Paris' },
-  ];
-
   beforeEach(() => {
     registry = createDefaultFormatRegistry();
   });
@@ -32,13 +27,10 @@ describe('DataFormatRegistry and Built-in Extensions', () => {
     expect(emptyRegistry.detect('{"a": 1}')).toBe('json');
   });
 
-  it('should have all 5 standard format extensions registered by default', () => {
+  it('should have all 4 standard format extensions registered by default (without csv)', () => {
     const formats = registry.getAll().map((ext) => ext.id);
-    expect(formats).toContain('json');
-    expect(formats).toContain('yaml');
-    expect(formats).toContain('toml');
-    expect(formats).toContain('csv');
-    expect(formats).toContain('xml');
+    expect(formats).toEqual(['json', 'yaml', 'toml', 'xml']);
+    expect(registry.get('csv')).toBeUndefined();
   });
 
   describe('Format Auto-Detection (detectFormat / registry.detect)', () => {
@@ -60,10 +52,6 @@ describe('DataFormatRegistry and Built-in Extensions', () => {
     it('should detect TOML configurations', () => {
       expect(detectFormat('[owner]\nname = "Tom"')).toBe('toml');
       expect(detectFormat('title = "TOML Example"\n[database]\nserver = "192.168.1.1"')).toBe('toml');
-    });
-
-    it('should detect CSV tabular text', () => {
-      expect(detectFormat('name,age,city\nAlice,30,London\nBob,25,Paris')).toBe('csv');
     });
 
     it('should detect YAML mappings and lists', () => {
@@ -164,24 +152,6 @@ describe('DataFormatRegistry and Built-in Extensions', () => {
     });
   });
 
-  describe('CSV Extension', () => {
-    it('should parse and format CSV data with headers', () => {
-      const extension = registry.get('csv');
-      expect(extension).toBeDefined();
-
-      const csvStr = 'name,age,city\nAlice,30,London\nBob,25,Paris';
-      const parsed = extension!.parse(csvStr);
-      expect(parsed).toEqual([
-        { name: 'Alice', age: '30', city: 'London' },
-        { name: 'Bob', age: '25', city: 'Paris' },
-      ]);
-
-      const formatted = extension!.format(sampleCsvData);
-      expect(formatted).toContain('name,age,city');
-      expect(formatted).toContain('Alice,30,London');
-    });
-  });
-
   describe('XML Extension', () => {
     it('should parse, format, minify, and validate XML', () => {
       const extension = registry.get('xml');
@@ -228,17 +198,6 @@ describe('DataFormatRegistry and Built-in Extensions', () => {
       expect(JSON.parse(restoredJson)).toEqual(data);
     });
 
-    it('should convert JSON to CSV and back', () => {
-      const json = JSON.stringify(sampleCsvData);
-      const csv = registry.convert(json, 'json', 'csv');
-      expect(csv).toContain('name,age,city');
-      expect(csv).toContain('Alice');
-
-      const restored = JSON.parse(registry.convert(csv, 'csv', 'json'));
-      expect(restored.length).toBe(2);
-      expect(restored[0].name).toBe('Alice');
-    });
-
     it('should convert JSON to XML and back', () => {
       const json = JSON.stringify({ root: { title: 'Microtools', version: 1 } });
       const xml = registry.convert(json, 'json', 'xml');
@@ -247,6 +206,30 @@ describe('DataFormatRegistry and Built-in Extensions', () => {
 
       const restoredJson = registry.convert(xml, 'xml', 'json');
       expect(JSON.parse(restoredJson)).toEqual({ root: { title: 'Microtools', version: 1 } });
+    });
+  });
+
+  describe('Line/Column Validation Diagnostics', () => {
+    it('extracts line and column for invalid JSON, YAML, TOML, and XML', () => {
+      const jsonErr = registry.get('json')!.validate('{\n  "a": \n}');
+      expect(jsonErr.valid).toBe(false);
+      expect(jsonErr.line).toBeGreaterThanOrEqual(2);
+      expect(jsonErr.column).toBeGreaterThanOrEqual(1);
+
+      const yamlErr = registry.get('yaml')!.validate('a: 1\nb: [1, 2\n');
+      expect(yamlErr.valid).toBe(false);
+      expect(yamlErr.line).toBe(3);
+      expect(yamlErr.column).toBeGreaterThanOrEqual(1);
+
+      const tomlErr = registry.get('toml')!.validate('title = "ok"\nbad = \n');
+      expect(tomlErr.valid).toBe(false);
+      expect(tomlErr.line).toBe(2);
+      expect(tomlErr.column).toBeGreaterThanOrEqual(1);
+
+      const xmlErr = registry.get('xml')!.validate('<root>\n  <unclosed>\n</root>');
+      expect(xmlErr.valid).toBe(false);
+      expect(xmlErr.line).toBeGreaterThanOrEqual(1);
+      expect(xmlErr.column).toBeGreaterThanOrEqual(1);
     });
   });
 });

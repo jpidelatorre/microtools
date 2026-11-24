@@ -42,11 +42,14 @@ export class DataFormatBadge {
 
 /**
  * Custom UI contribution for Data Format Studio: adds the auto-detected format badge
- * and renders TreeView when the selected operation is `'tree'`.
+ * and renders TreeView when `targetFormat` is `'tree'` (or legacy `operation` is `'tree'`).
  */
 export const dataFormatStudioUi: ToolUiContribution = {
   toolId: dataFormatStudio.id,
   optionsExtraComponent: DataFormatBadge,
+  optionsExtraAfterParamId: 'sourceFormat',
   resolveOutputComponent: (values, result) =>
-    values['operation'] === 'tree' ? { component: TreeView, inputs: { data: result.data } } : null,
+    values['targetFormat'] === 'tree' || values['operation'] === 'tree'
+      ? { component: TreeView, inputs: { data: result.data } }
+      : null,
 };

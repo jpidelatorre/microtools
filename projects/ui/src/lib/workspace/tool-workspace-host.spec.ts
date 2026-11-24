@@ -345,6 +345,25 @@ describe('ToolWorkspaceHost', () => {
     expect(el.querySelector('.options-hint')).toBeNull();
   });
 
+  it('should render optionsExtraComponent inline right after the target param when optionsExtraAfterParamId is set', () => {
+    uiRegistry.register({
+      toolId: 'dual-sample',
+      optionsExtraComponent: TestOptionsExtraComponent,
+      optionsExtraAfterParamId: 'mode',
+    });
+
+    execution.loadTool(dualTool);
+    fixture.detectChanges();
+
+    const grid = (fixture.nativeElement as HTMLElement).querySelector('.studio-options-grid');
+    expect(grid).toBeTruthy();
+    const children = Array.from(grid!.children);
+    const modeIdx = children.findIndex((c) => c.querySelector('select[aria-label="Mode"]'));
+    const extraIdx = children.findIndex((c) => c.classList.contains('options-extra-marker') || c.querySelector('.options-extra-marker'));
+    expect(modeIdx).toBeGreaterThanOrEqual(0);
+    expect(extraIdx).toBe(modeIdx + 1);
+  });
+
   it('should support resolveOutputComponent contribution slot with dynamic inputs and fallback', () => {
     uiRegistry.register({
       toolId: 'dual-sample',

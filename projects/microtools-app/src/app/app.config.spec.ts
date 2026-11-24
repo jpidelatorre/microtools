@@ -3,6 +3,7 @@ import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ToolRegistryService } from '@microtools/core';
+import { MONACO_LANGUAGE_CONTRIBUTIONS, MonacoLanguageContribution } from '@microtools/ui';
 import { appConfig } from './app.config';
 
 describe('appConfig', () => {
@@ -22,5 +23,13 @@ describe('appConfig', () => {
     expect(ids).toContain('text-transformer-studio');
     expect(ids).toContain('diff-studio');
     expect(ids).not.toContain('tracer-text-tool');
+  });
+
+  it('registers tomlLanguageContribution via provideMonacoLanguages', () => {
+    const raw = TestBed.inject(MONACO_LANGUAGE_CONTRIBUTIONS, null) as
+      | readonly (MonacoLanguageContribution | readonly MonacoLanguageContribution[])[]
+      | null;
+    const flat = (raw ?? []).flat();
+    expect(flat.some((c) => c.id === 'toml')).toBe(true);
   });
 });
