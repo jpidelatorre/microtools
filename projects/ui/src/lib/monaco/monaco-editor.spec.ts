@@ -1,15 +1,11 @@
 import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LayoutService, ThemeService, StorageService } from '@microtools/core';
 import { MonacoEditor } from './monaco-editor';
-import * as monacoLoader from './monaco-loader';
+import { MonacoLoaderService } from './monaco-loader';
 
 describe('MonacoEditor', () => {
-  afterEach(() => {
-    monacoLoader.setMonacoLoaderPromise(null);
-  });
-
   describe('Native Fallback Mode', () => {
     let fixture: ComponentFixture<MonacoEditor>;
     let component: MonacoEditor;
@@ -17,7 +13,15 @@ describe('MonacoEditor', () => {
     beforeEach(async () => {
       await TestBed.configureTestingModule({
         imports: [MonacoEditor],
-        providers: [LayoutService, ThemeService, StorageService],
+        providers: [
+          LayoutService,
+          ThemeService,
+          StorageService,
+          {
+            provide: MonacoLoaderService,
+            useValue: { loadMonaco: vi.fn(() => new Promise(() => {})) },
+          },
+        ],
       }).compileComponents();
 
       fixture = TestBed.createComponent(MonacoEditor);
@@ -50,6 +54,21 @@ describe('MonacoEditor', () => {
       expect(component.value()).toBe('modified text');
     });
 
+    it('should apply custom ariaLabel to both native textarea and monaco container', () => {
+      fixture.componentRef.setInput('ariaLabel', 'Input editor');
+      component.useNativeFallback.set(true);
+      fixture.detectChanges();
+
+      const textarea = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+      expect(textarea.getAttribute('aria-label')).toBe('Input editor');
+
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+
+      const container = fixture.nativeElement.querySelector('.monaco-container') as HTMLElement;
+      expect(container.getAttribute('aria-label')).toBe('Input editor');
+    });
+
     it('should toggle between Monaco and native fallback mode', () => {
       component.useNativeFallback.set(true);
       expect(component.useNativeFallback()).toBe(true);
@@ -73,6 +92,7 @@ describe('MonacoEditor', () => {
     let mockEditor: any;
     let mockModel: any;
     let mockMonacoApi: any;
+    let mockLoader: { loadMonaco: ReturnType<typeof vi.fn> };
     let contentListener: (() => void) | null = null;
     let contentDisposable: { dispose: ReturnType<typeof vi.fn> };
 
@@ -81,6 +101,7 @@ describe('MonacoEditor', () => {
       contentDisposable = { dispose: vi.fn() };
       mockModel = { uri: 'inmemory://model/1' };
 
+      const savedState = { cursorState: [{ position: { lineNumber: 2, column: 4 } }] };
       mockEditor = {
         _value: 'initial monaco value',
         getValue: vi.fn(() => mockEditor._value),
@@ -91,6 +112,8 @@ describe('MonacoEditor', () => {
         updateOptions: vi.fn(),
         layout: vi.fn(),
         dispose: vi.fn(),
+        saveViewState: vi.fn(() => savedState),
+        restoreViewState: vi.fn(),
         onDidChangeModelContent: vi.fn((cb: () => void) => {
           contentListener = cb;
           return contentDisposable;
@@ -101,14 +124,22 @@ describe('MonacoEditor', () => {
         editor: {
           create: vi.fn(() => mockEditor),
           setModelLanguage: vi.fn(),
+          remeasureFonts: vi.fn(),
         },
       };
 
-      monacoLoader.setMonacoLoaderPromise(Promise.resolve(mockMonacoApi as any));
+      mockLoader = {
+        loadMonaco: vi.fn(() => Promise.resolve(mockMonacoApi)),
+      };
 
       await TestBed.configureTestingModule({
         imports: [MonacoEditor],
-        providers: [LayoutService, ThemeService, StorageService],
+        providers: [
+          LayoutService,
+          ThemeService,
+          StorageService,
+          { provide: MonacoLoaderService, useValue: mockLoader },
+        ],
       }).compileComponents();
 
       fixture = TestBed.createComponent(MonacoEditor);
@@ -121,6 +152,7 @@ describe('MonacoEditor', () => {
       fixture.detectChanges();
 
       await component.initMonaco();
+      expect(mockLoader.loadMonaco).toHaveBeenCalled();
       expect(mockMonacoApi.editor.create).toHaveBeenCalled();
 
       mockEditor._value = 'edited inside monaco';
@@ -130,6 +162,53 @@ describe('MonacoEditor', () => {
       component.value.set('updated from signal');
       fixture.detectChanges();
       expect(mockEditor.setValue).toHaveBeenCalledWith('updated from signal');
+    });
+
+    it('should sync ThemeService.editorFont() and call remeasureFonts() on fontFamily or letterSpacing changes', async () => {
+      const themeService = TestBed.inject(ThemeService);
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initMonaco();
+
+      mockEditor.updateOptions.mockClear();
+      mockMonacoApi.editor.remeasureFonts.mockClear();
+
+      // Changing only size should updateOptions without remeasuring fonts
+      const current = themeService.editorFont();
+      themeService.setEditorFont({ ...current, size: 18 });
+      fixture.detectChanges();
+
+      expect(mockEditor.updateOptions).toHaveBeenCalledWith(
+        expect.objectContaining({
+          fontFamily: current.family,
+          fontSize: 18,
+          letterSpacing: current.letterSpacing,
+        })
+      );
+      expect(mockMonacoApi.editor.remeasureFonts).not.toHaveBeenCalled();
+
+      // Changing fontFamily should call remeasureFonts()
+      themeService.setEditorFont({ family: 'Fira Code, monospace', size: 18, letterSpacing: current.letterSpacing });
+      fixture.detectChanges();
+      expect(mockMonacoApi.editor.remeasureFonts).toHaveBeenCalledTimes(1);
+
+      // Changing letterSpacing should call remeasureFonts()
+      themeService.setEditorFont({ family: 'Fira Code, monospace', size: 18, letterSpacing: 1.5 });
+      fixture.detectChanges();
+      expect(mockMonacoApi.editor.remeasureFonts).toHaveBeenCalledTimes(2);
+    });
+
+    it('should expose saveViewState() and restoreViewState() delegating to Monaco editor', async () => {
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initMonaco();
+
+      const state = component.saveViewState();
+      expect(mockEditor.saveViewState).toHaveBeenCalled();
+      expect(state).toEqual({ cursorState: [{ position: { lineNumber: 2, column: 4 } }] });
+
+      component.restoreViewState(state);
+      expect(mockEditor.restoreViewState).toHaveBeenCalledWith(state);
     });
 
     it('should dispose editor and content subscription on destroy', async () => {

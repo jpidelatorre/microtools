@@ -53,4 +53,18 @@ describe('ThemeService', () => {
       letterSpacing: 0,
     });
   });
+
+  it('should apply --ide-font-* CSS custom properties to documentElement', () => {
+    service.setUiFont({ family: 'Inter, sans-serif', size: 15, letterSpacing: 0.5 });
+    service.setEditorFont({ family: 'Fira Code, monospace', size: 16, letterSpacing: 1 });
+    TestBed.flushEffects();
+
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue('--ide-font-ui')).toBe('Inter, sans-serif');
+    expect(style.getPropertyValue('--ide-font-size-ui')).toBe('15px');
+    expect(style.getPropertyValue('--ide-letter-spacing-ui')).toBe('0.5px');
+    expect(style.getPropertyValue('--ide-font-editor')).toBe('Fira Code, monospace');
+    expect(style.getPropertyValue('--ide-font-size-editor')).toBe('16px');
+    expect(style.getPropertyValue('--ide-letter-spacing-editor')).toBe('1px');
+  });
 });

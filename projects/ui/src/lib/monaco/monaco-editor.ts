@@ -17,7 +17,7 @@ import { LayoutService, ThemeService } from '@microtools/core';
 import type * as MonacoType from 'monaco-editor';
 import { getAdaptiveMonacoOptions } from './monaco-config';
 import { observeMonacoResize } from './monaco-layout';
-import { loadMonaco } from './monaco-loader';
+import { MonacoLoaderService } from './monaco-loader';
 import { MonacoShell } from './monaco-shell';
 import { toMonacoTheme } from './monaco-theme';
 
@@ -32,12 +32,14 @@ export class MonacoEditor {
   readonly language = input<string>('plaintext');
   readonly readOnly = input<boolean>(false);
   readonly placeholder = input<string>('');
+  readonly ariaLabel = input<string>('Code and text editor');
   readonly useNativeFallback = model<boolean>(false);
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly layoutService = inject(LayoutService);
   private readonly themeService = inject(ThemeService);
+  private readonly monacoLoader = inject(MonacoLoaderService);
   private readonly isMobile = this.layoutService.isMobile;
 
   readonly editorContainer = viewChild<ElementRef<HTMLDivElement>>('editorContainer');
@@ -47,6 +49,8 @@ export class MonacoEditor {
   private initPromise: Promise<void> | null = null;
   private destroyed = false;
   private mountToken = 0;
+  private appliedFontFamily: string | null = null;
+  private appliedLetterSpacing: number | null = null;
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
@@ -96,12 +100,35 @@ export class MonacoEditor {
     effect(() => {
       const isReadOnly = this.readOnly();
       const theme = toMonacoTheme(this.themeService.effectiveTheme());
+      const ariaLabel = this.ariaLabel();
       const editor = this.editorInstance();
       if (editor && this.monacoApi) {
         editor.updateOptions({
           readOnly: isReadOnly,
           theme,
+          ariaLabel,
         });
+      }
+    });
+
+    effect(() => {
+      const font = this.themeService.editorFont();
+      const editor = this.editorInstance();
+      if (editor && this.monacoApi) {
+        editor.updateOptions({
+          fontFamily: font.family,
+          fontSize: font.size,
+          letterSpacing: font.letterSpacing,
+        });
+        const fontMetricsChanged =
+          this.appliedFontFamily !== null &&
+          (this.appliedFontFamily !== font.family ||
+            this.appliedLetterSpacing !== font.letterSpacing);
+        this.appliedFontFamily = font.family;
+        this.appliedLetterSpacing = font.letterSpacing;
+        if (fontMetricsChanged) {
+          this.monacoApi.editor.remeasureFonts();
+        }
       }
     });
   }
@@ -119,12 +146,15 @@ export class MonacoEditor {
     const token = this.mountToken;
     this.initPromise = (async () => {
       try {
-        this.monacoApi = await loadMonaco();
+        this.monacoApi = await this.monacoLoader.loadMonaco();
         if (this.destroyed || this.useNativeFallback() || token !== this.mountToken) {
           return;
         }
 
         const theme = toMonacoTheme(this.themeService.effectiveTheme());
+        const font = this.themeService.editorFont();
+        this.appliedFontFamily = font.family;
+        this.appliedLetterSpacing = font.letterSpacing;
         const options = getAdaptiveMonacoOptions({
           isMobile: this.isMobile(),
           language: this.language(),
@@ -134,6 +164,10 @@ export class MonacoEditor {
 
         const editor = this.monacoApi.editor.create(container, {
           ...options,
+          fontFamily: font.family,
+          fontSize: font.size,
+          letterSpacing: font.letterSpacing,
+          ariaLabel: this.ariaLabel(),
           value: this.value(),
           automaticLayout: false,
         });
@@ -167,6 +201,16 @@ export class MonacoEditor {
 
   toggleFallback(): void {
     this.useNativeFallback.update((current) => !current);
+  }
+
+  saveViewState(): MonacoType.editor.ICodeEditorViewState | null {
+    return this.editorInstance()?.saveViewState() ?? null;
+  }
+
+  restoreViewState(state: MonacoType.editor.ICodeEditorViewState | null | undefined): void {
+    if (state) {
+      this.editorInstance()?.restoreViewState(state);
+    }
   }
 
   onNativeInput(event: Event): void {
