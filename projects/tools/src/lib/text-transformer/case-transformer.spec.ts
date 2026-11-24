@@ -8,6 +8,7 @@ import {
   toTitleCase,
   toSentenceCase,
   toDotCase,
+  toSlug,
   transformCase,
 } from './case-transformer';
 
@@ -79,5 +80,16 @@ describe('CaseTransformer', () => {
     expect(toCamelCase('')).toBe('');
     expect(toSnakeCase('')).toBe('');
     expect(toKebabCase('')).toBe('');
+  });
+
+  it('should slugify strings to URL-safe ASCII with diacritic stripping', () => {
+    expect(toSlug('Crème Brûlée & Café!')).toBe('creme-brulee-cafe');
+    expect(toSlug('  Hello___World  2026  ')).toBe('hello-world-2026');
+    expect(toSlug('')).toBe('');
+  });
+
+  it('should transform multi-line input line-by-line', () => {
+    expect(transformCase('hello_world\nfoo_bar', 'camel')).toBe('helloWorld\nfooBar');
+    expect(transformCase('Café One\nCafé Two', 'slug')).toBe('cafe-one\ncafe-two');
   });
 });

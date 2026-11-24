@@ -6,7 +6,8 @@ export type CaseType =
   | 'kebab'
   | 'title'
   | 'sentence'
-  | 'dot';
+  | 'dot'
+  | 'slug';
 
 export function splitWords(text: string): string[] {
   if (!text) return [];
@@ -74,25 +75,35 @@ export function toDotCase(text: string): string {
   return words.map((w) => w.toLowerCase()).join('.');
 }
 
+/**
+ * Converts text into a URL-safe ASCII slug by stripping diacritics and
+ * replacing non-alphanumeric runs with hyphens.
+ */
+export function toSlug(text: string): string {
+  if (!text) return '';
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+const CASE_TRANSFORMERS: Record<CaseType, (text: string) => string> = {
+  camel: toCamelCase,
+  pascal: toPascalCase,
+  snake: toSnakeCase,
+  constant: toConstantCase,
+  kebab: toKebabCase,
+  title: toTitleCase,
+  sentence: toSentenceCase,
+  dot: toDotCase,
+  slug: toSlug,
+};
+
 export function transformCase(text: string, targetCase: CaseType): string {
-  switch (targetCase) {
-    case 'camel':
-      return toCamelCase(text);
-    case 'pascal':
-      return toPascalCase(text);
-    case 'snake':
-      return toSnakeCase(text);
-    case 'constant':
-      return toConstantCase(text);
-    case 'kebab':
-      return toKebabCase(text);
-    case 'title':
-      return toTitleCase(text);
-    case 'sentence':
-      return toSentenceCase(text);
-    case 'dot':
-      return toDotCase(text);
-    default:
-      return text;
-  }
+  const fn = CASE_TRANSFORMERS[targetCase];
+  if (!fn) return text;
+  if (!text) return '';
+  return text.split(/\r?\n/).map(fn).join('\n');
 }
