@@ -266,4 +266,20 @@ describe('WorkspaceSessionService', () => {
     vi.advanceTimersByTime(500);
     expect(saveHistorySpy).toHaveBeenCalledTimes(1);
   });
+
+  it('should open a new Workspace Tab with forceNew: true without overwriting unsaved edits in existing tabs', () => {
+    service.selectTool('text-data-studio');
+    const firstTabId = service.activeTabId()!;
+    execution.setValue('sourceText', '{"unsaved":true}');
+
+    service.selectTool('text-data-studio', { sourceText: '{"from":"history"}' }, { forceNew: true });
+    const secondTabId = service.activeTabId()!;
+
+    expect(secondTabId).not.toBe(firstTabId);
+    expect(service.openTabs().length).toBe(2);
+    expect(execution.values()['sourceText']).toBe('{"from":"history"}');
+
+    service.activateTab(firstTabId);
+    expect(execution.values()['sourceText']).toBe('{"unsaved":true}');
+  });
 });

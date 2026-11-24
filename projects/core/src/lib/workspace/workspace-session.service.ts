@@ -69,14 +69,22 @@ export class WorkspaceSessionService {
     });
   }
 
-  selectTool(toolId: string, initialValues?: Record<string, unknown>): void {
+  selectTool(
+    toolId: string,
+    initialValues?: Record<string, unknown>,
+    options?: { forceNew?: boolean }
+  ): void {
     const tool = this.toolRegistry.getTool(toolId);
     if (!tool) return;
 
     const prevActiveId = this.workspaceTabs.activeTabId();
     this.saveActiveTabSnapshot();
 
-    const tab = this.workspaceTabs.openTab(toolId, { title: tool.name, icon: tool.icon });
+    const tab = this.workspaceTabs.openTab(
+      toolId,
+      { title: tool.name, icon: tool.icon },
+      { forceNew: options?.forceNew }
+    );
     if (initialValues !== undefined) {
       this.tabStateRegistry.saveTabSnapshot(tab.id, {
         toolId,

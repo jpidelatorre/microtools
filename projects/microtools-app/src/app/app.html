@@ -38,8 +38,11 @@
     [activeToolId]="session.activeTool()?.id ?? null"
     [activeView]="layout.activeSidebarView() ?? 'tools'"
     [pinnedToolIds]="pinnedTools.pinnedTools()"
+    [recentHistory]="storage.recentHistory()"
     (toolSelect)="session.selectTool($event.id)"
     (togglePin)="pinnedTools.togglePin($event)"
+    (historySelect)="session.selectTool($event.toolId, $event.inputs, { forceNew: true })"
+    (clearHistory)="storage.clearHistory()"
     (openSettings)="session.openSystemView('settings')"
     (close)="layout.setActiveSidebarView(null)"
   />
@@ -60,9 +63,6 @@
         (tabDuplicate)="session.duplicateTab($event)"
       />
     }
-
-    <!-- Offline Status Alert Banner -->
-    <microtools-offline-indicator />
 
     @if (session.activeSystemView(); as sysView) {
       <!-- Active System View Tab (Settings, About, Docs, Shortcuts) -->
@@ -88,7 +88,10 @@
       [initialQuery]="commandPalette.initialQuery()"
       [tools]="tools()"
       [commands]="commands()"
+      [pinnedToolIds]="pinnedTools.pinnedTools()"
+      [recentHistory]="storage.recentHistory()"
       (toolSelect)="session.selectTool($event)"
+      (historySelect)="session.selectTool($event.toolId, $event.inputs, { forceNew: true })"
       (commandExecute)="actionCatalog.executeCommand($event)"
       (close)="commandPalette.close()"
     />
@@ -109,34 +112,15 @@
   />
 
   <!-- Status Bar Slot -->
-  <footer slot="statusbar" class="app-footer" role="contentinfo">
-    <div class="footer-content">
-      <div class="status-left">
-        <button
-          type="button"
-          class="status-btn"
-          (click)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('problems')"
-          [attr.aria-label]="auxiliary.diagnosticProblems().length + ' problems reported'"
-          title="Toggle Problems (Mod+J)"
-        >
-          <span class="status-icon" aria-hidden="true">{{ auxiliary.diagnosticProblems().length > 0 ? '🔴' : '✅' }}</span>
-          <span>{{ auxiliary.diagnosticProblems().length }} Problems</span>
-        </button>
-
-        <button
-          type="button"
-          class="status-btn"
-          (click)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('metrics')"
-          title="Toggle Execution Metrics"
-        >
-          <span class="status-icon" aria-hidden="true">📊</span>
-          @if (auxiliary.executionMetrics(); as m) {
-            <span>{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span>
-          } @else {
-            <span>Metrics</span>
-          }
-        </button>
-      </div>
-    </div>
-  </footer>
+  <microtools-status-bar
+    slot="statusbar"
+    [problemCount]="auxiliary.diagnosticProblems().length"
+    [metrics]="auxiliary.executionMetrics()"
+    [activeTool]="session.activeTool()"
+    [statusLabel]="toolExecution.result().statusLabel ?? null"
+    [inputLanguage]="toolExecution.inputLanguage()"
+    [outputLanguage]="toolExecution.outputLanguage()"
+    (problemsClick)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('problems')"
+    (metricsClick)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('metrics')"
+  />
 </microtools-ide-shell>

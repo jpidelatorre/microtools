@@ -1,5 +1,5 @@
 import { Component, input, output, signal, computed } from '@angular/core';
-import { getToolIcon } from '@microtools/core';
+import { getToolIcon, ToolHistoryEntry } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 
 export interface CategoryGroup {
@@ -25,11 +25,20 @@ export class ToolExplorer {
   /** List of pinned/favorite tool IDs */
   readonly pinnedToolIds = input<string[]>([]);
 
+  /** Recent cross-tool execution history entries */
+  readonly recentHistory = input<ToolHistoryEntry[]>([]);
+
   /** Emitted when a tool is clicked or activated via Enter key */
   readonly toolSelect = output<MicrotoolDefinition>();
 
   /** Emitted when a tool's favorite/pin status is toggled */
   readonly togglePin = output<string>();
+
+  /** Emitted when a recent history entry is clicked */
+  readonly historySelect = output<ToolHistoryEntry>();
+
+  /** Emitted when the user clears recent history */
+  readonly clearHistory = output<void>();
 
   /** Emitted when user clicks to open the settings modal */
   readonly openSettings = output<void>();
@@ -129,5 +138,27 @@ export class ToolExplorer {
 
   getToolIcon(icon: string): string {
     return getToolIcon(icon);
+  }
+
+  getToolById(toolId: string): MicrotoolDefinition | undefined {
+    return this.tools().find((t) => t.id === toolId);
+  }
+
+  getHistoryPreview(entry: ToolHistoryEntry): string {
+    for (const val of Object.values(entry.inputs ?? {})) {
+      if (typeof val === 'string' && val.trim().length > 0) {
+        const singleLine = val.trim().replace(/\s+/g, ' ');
+        return singleLine.length > 48 ? `${singleLine.slice(0, 48)}…` : singleLine;
+      }
+    }
+    return 'Saved inputs';
+  }
+
+  formatHistoryTime(timestamp: number): string {
+    try {
+      return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
   }
 }

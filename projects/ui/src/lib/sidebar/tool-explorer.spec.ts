@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
+import { ToolHistoryEntry } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { ToolExplorer } from './tool-explorer';
 
@@ -48,8 +49,11 @@ const MOCK_TOOLS: MicrotoolDefinition[] = [
       [activeToolId]="activeToolId()"
       [activeView]="activeView()"
       [pinnedToolIds]="pinnedToolIds()"
+      [recentHistory]="recentHistory()"
       (toolSelect)="onToolSelect($event)"
       (togglePin)="onTogglePin($event)"
+      (historySelect)="onHistorySelect($event)"
+      (clearHistory)="onClearHistory()"
       (close)="onClose()"
     />
   `,
@@ -59,13 +63,31 @@ class TestHostComponent {
   readonly activeToolId = signal<string | null>('json-formatter');
   readonly activeView = signal<string>('tools');
   readonly pinnedToolIds = signal<string[]>(['json-formatter']);
+  readonly recentHistory = signal<ToolHistoryEntry[]>([
+    {
+      id: 1,
+      toolId: 'diff-studio',
+      inputs: { originalText: 'a', modifiedText: 'b' },
+      timestamp: 1700000000000,
+    },
+  ]);
 
   selectedTool: MicrotoolDefinition | null = null;
+  selectedHistory: ToolHistoryEntry | null = null;
+  historyCleared = false;
   toggledPinId: string | null = null;
   closed = false;
 
   onToolSelect(tool: MicrotoolDefinition): void {
     this.selectedTool = tool;
+  }
+
+  onHistorySelect(entry: ToolHistoryEntry): void {
+    this.selectedHistory = entry;
+  }
+
+  onClearHistory(): void {
+    this.historyCleared = true;
   }
 
   onTogglePin(id: string): void {
@@ -186,5 +208,29 @@ describe('ToolExplorer Component', () => {
 
     expect(jsonTool).toBeTruthy();
     expect(diffTool).toBeNull();
+  });
+
+  it('should render Recent History section in favorites view, emit historySelect on click, and emit clearHistory', () => {
+    hostComponent.activeView.set('favorites');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const historySection = compiled.querySelector('[data-testid="recent-history-section"]');
+    expect(historySection).toBeTruthy();
+
+    const historyItem = compiled.querySelector('[data-testid="history-item-0"]') as HTMLElement;
+    expect(historyItem).toBeTruthy();
+    expect(historyItem.textContent).toContain('Diff Studio');
+
+    historyItem.click();
+    fixture.detectChanges();
+    expect(hostComponent.selectedHistory?.toolId).toBe('diff-studio');
+    expect(hostComponent.selectedHistory?.inputs['originalText']).toBe('a');
+
+    const clearBtn = compiled.querySelector('[data-testid="clear-history-btn"]') as HTMLButtonElement;
+    expect(clearBtn).toBeTruthy();
+    clearBtn.click();
+    fixture.detectChanges();
+    expect(hostComponent.historyCleared).toBe(true);
   });
 });

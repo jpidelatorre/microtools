@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { CommandDefinition } from '@microtools/core';
+import { CommandDefinition, ToolHistoryEntry } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { CommandPalette } from './command-palette';
 
@@ -13,7 +13,10 @@ import { CommandPalette } from './command-palette';
       [initialQuery]="initialQuery()"
       [tools]="tools()"
       [commands]="commands()"
+      [pinnedToolIds]="pinnedToolIds()"
+      [recentHistory]="recentHistory()"
       (toolSelect)="onToolSelect($event)"
+      (historySelect)="onHistorySelect($event)"
       (commandExecute)="onCommandExecute($event)"
       (close)="onClose()"
     />
@@ -22,6 +25,8 @@ import { CommandPalette } from './command-palette';
 class TestHostComponent {
   readonly isOpen = signal(true);
   readonly initialQuery = signal('');
+  readonly pinnedToolIds = signal<string[]>([]);
+  readonly recentHistory = signal<ToolHistoryEntry[]>([]);
 
   readonly tools = signal<MicrotoolDefinition[]>([
     {
@@ -68,11 +73,16 @@ class TestHostComponent {
   ]);
 
   selectedToolId: string | null = null;
+  selectedHistory: ToolHistoryEntry | null = null;
   executedCommandId: string | null = null;
   closed = false;
 
   onToolSelect(id: string): void {
     this.selectedToolId = id;
+  }
+
+  onHistorySelect(entry: ToolHistoryEntry): void {
+    this.selectedHistory = entry;
   }
 
   onCommandExecute(id: string): void {
@@ -184,5 +194,45 @@ describe('CommandPalette Component', () => {
     backdrop.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
     expect(hostComponent.closed).toBe(true);
+  });
+
+  it('should show grouped Pinned / Favorites, Recent History (top 5), and All Tools when query is empty, and flat fuzzy results with pin badges when typing', () => {
+    hostComponent.pinnedToolIds.set(['diff-studio']);
+    hostComponent.recentHistory.set(
+      Array.from({ length: 7 }, (_, i) => ({
+        id: i + 1,
+        toolId: 'text-data-studio',
+        inputs: { sourceText: `entry-${i + 1}` },
+        timestamp: 1700000000000 + i * 1000,
+      }))
+    );
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const groupHeaders = Array.from(compiled.querySelectorAll('.palette-group-header')).map((el) =>
+      el.textContent?.trim()
+    );
+    expect(groupHeaders).toEqual(['Pinned / Favorites', 'Recent History', 'All Tools']);
+
+    // 1 pinned + 5 recent history + 2 all tools = 8 items
+    const items = compiled.querySelectorAll('.palette-item');
+    expect(items.length).toBe(8);
+
+    // Click a history item -> emits historySelect
+    (items[1] as HTMLElement).click();
+    fixture.detectChanges();
+    expect(hostComponent.selectedHistory?.inputs['sourceText']).toBe('entry-1');
+
+    // Typing switches to flat relevance-sorted fuzzy results with pin badges retained
+    const input = compiled.querySelector('.palette-input') as HTMLInputElement;
+    input.value = 'diff';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(compiled.querySelectorAll('.palette-group-header').length).toBe(0);
+    const filtered = compiled.querySelectorAll('.palette-item');
+    expect(filtered.length).toBe(1);
+    expect(filtered[0].textContent).toContain('Diff Studio');
+    expect(filtered[0].querySelector('.item-pin-badge')).toBeTruthy();
   });
 });

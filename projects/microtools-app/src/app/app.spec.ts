@@ -372,8 +372,11 @@ describe('App Component (IDE Shell Integration)', () => {
     networkService.setIsOnline(false);
     fixture.detectChanges();
 
-    expect(compiled.querySelector('microtools-offline-indicator')).toBeTruthy();
-    expect(compiled.querySelector('.offline-badge')).toBeTruthy();
+    expect(compiled.querySelector('microtools-offline-indicator')).toBeNull();
+    expect(compiled.querySelector('microtools-status-bar')).toBeTruthy();
+    const networkPill = compiled.querySelector('[data-testid="status-network-pill"]');
+    expect(networkPill?.textContent).toContain('Offline');
+    expect(networkPill?.classList.contains('offline')).toBe(true);
   });
 
   it('should persist workspace session and layout in localStorage and preserve state across 3-tier responsive breakpoints', () => {
