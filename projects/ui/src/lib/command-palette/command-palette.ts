@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { CommandDefinition, fuzzyMatch, HotkeyRegistryService, ToolHistoryEntry } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { formatHistoryPreview } from '../shared/history-preview';
 
 export interface CommandPaletteItem {
   id: string;
@@ -129,7 +130,7 @@ export class CommandPalette {
             id: `history:${entry.id ?? idx}:${entry.toolId}`,
             type: 'history',
             title: tool?.name ?? entry.toolId,
-            subtitle: this.getHistoryPreview(entry),
+            subtitle: formatHistoryPreview(entry, 56, 'Open saved inputs in new tab'),
             category: 'History',
             isPinned: pinnedSet.has(entry.toolId),
             groupLabel: idx === 0 ? 'Recent History' : undefined,
@@ -284,16 +285,6 @@ export class CommandPalette {
       this.commandExecute.emit(item.id);
     }
     this.close.emit();
-  }
-
-  private getHistoryPreview(entry: ToolHistoryEntry): string {
-    for (const val of Object.values(entry.inputs ?? {})) {
-      if (typeof val === 'string' && val.trim().length > 0) {
-        const singleLine = val.trim().replace(/\s+/g, ' ');
-        return singleLine.length > 56 ? `${singleLine.slice(0, 56)}…` : singleLine;
-      }
-    }
-    return 'Open saved inputs in new tab';
   }
 
   onBackdropClick(event: MouseEvent): void {

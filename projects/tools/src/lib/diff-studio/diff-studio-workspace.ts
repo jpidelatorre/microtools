@@ -1,7 +1,6 @@
 import {
   Component,
   DestroyRef,
-  HostListener,
   computed,
   effect,
   inject,
@@ -58,6 +57,9 @@ const CURATED_LANGUAGES: readonly DiffLanguageOption[] = [
   imports: [MonacoDiff],
   templateUrl: './diff-studio-workspace.html',
   styleUrl: './diff-studio-workspace.css',
+  host: {
+    '(window:keydown)': 'onWindowKeyDown($event)',
+  },
 })
 export class DiffStudioWorkspace {
   private readonly execution = inject(ToolExecutionService);
@@ -206,7 +208,6 @@ export class DiffStudioWorkspace {
     });
   }
 
-  @HostListener('window:keydown', ['$event'])
   onWindowKeyDown(event: KeyboardEvent): void {
     if (event.key !== 'F7') {
       return;
