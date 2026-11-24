@@ -1,10 +1,11 @@
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { DataFormatExtension } from '../format-extension.model';
+import { formatTomlSource, minifyTomlSource } from './toml-formatter';
 import { validateByParse } from './validate-by-parse';
 
 const TOML_HINT_REGEX = /^(\[[a-zA-Z0-9_."'-]+\]|[a-zA-Z0-9_-]+\s*=\s*)/m;
 
-function formatToml(data: unknown): string {
+function stringifyData(data: unknown): string {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     return stringifyToml({ data });
   }
@@ -14,13 +15,23 @@ function formatToml(data: unknown): string {
 export const tomlFormatExtension: DataFormatExtension = {
   id: 'toml',
   name: 'TOML',
-  language: 'ini', // Monaco uses ini for TOML syntax highlighting
+  language: 'toml',
   detectPriority: 30,
   parse(text: string): unknown {
     return parseToml(text);
   },
-  format: formatToml,
-  minify: formatToml,
+  format(data: unknown, indent = 2): string {
+    return formatTomlSource(stringifyData(data), indent);
+  },
+  minify(data: unknown): string {
+    return minifyTomlSource(stringifyData(data));
+  },
+  formatSource(text: string, indent = 2): string {
+    return formatTomlSource(text, indent);
+  },
+  minifySource(text: string): string {
+    return minifyTomlSource(text);
+  },
   validate: validateByParse(parseToml),
   detect(trimmed: string): boolean {
     if (!TOML_HINT_REGEX.test(trimmed)) {

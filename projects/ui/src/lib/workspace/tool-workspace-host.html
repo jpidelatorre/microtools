@@ -83,10 +83,19 @@
                       />
                     </label>
                   }
+                  @if (
+                    contribution()?.optionsExtraComponent &&
+                    contribution()?.optionsExtraAfterParamId === param.id
+                  ) {
+                    <ng-container *ngComponentOutlet="contribution()!.optionsExtraComponent!" />
+                  }
                 }
 
-                @if (contribution()?.optionsExtraComponent; as extraComp) {
-                  <ng-container *ngComponentOutlet="extraComp" />
+                @if (
+                  contribution()?.optionsExtraComponent &&
+                  !contribution()?.optionsExtraAfterParamId
+                ) {
+                  <ng-container *ngComponentOutlet="contribution()!.optionsExtraComponent!" />
                 }
               </div>
             } @else {

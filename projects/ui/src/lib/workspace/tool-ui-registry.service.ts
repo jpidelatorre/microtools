@@ -18,6 +18,7 @@ export interface ToolUiContribution {
   toolId: string;
   workspaceComponent?: Type<unknown>;
   optionsExtraComponent?: Type<unknown>;
+  optionsExtraAfterParamId?: string;
   resolveOutputComponent?: (
     values: Record<string, unknown>,
     result: MicrotoolExecutionResult

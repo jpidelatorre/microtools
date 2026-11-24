@@ -65,12 +65,13 @@ describe('DataFormatBadge', () => {
 });
 
 describe('dataFormatStudioUi contribution', () => {
-  it('should bind to dataFormatStudio.id and register DataFormatBadge as optionsExtraComponent', () => {
+  it('should bind to dataFormatStudio.id and register DataFormatBadge inline after sourceFormat', () => {
     expect(dataFormatStudioUi.toolId).toBe(dataFormatStudio.id);
     expect(dataFormatStudioUi.optionsExtraComponent).toBe(DataFormatBadge);
+    expect(dataFormatStudioUi.optionsExtraAfterParamId).toBe('sourceFormat');
   });
 
-  it('should resolve TreeView with result.data when operation is tree', () => {
+  it('should resolve TreeView with result.data when targetFormat is tree (or legacy operation is tree)', () => {
     const parsed = { name: 'Microtools', version: 1 };
     const result: MicrotoolExecutionResult = {
       output: '{"name":"Microtools","version":1}',
@@ -78,18 +79,22 @@ describe('dataFormatStudioUi contribution', () => {
       data: parsed,
     };
 
-    const resolved = dataFormatStudioUi.resolveOutputComponent?.(
-      { operation: 'tree' },
-      result
-    );
+    expect(
+      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'tree' }, result)
+    ).toEqual({
+      component: TreeView,
+      inputs: { data: parsed },
+    });
 
-    expect(resolved).toEqual({
+    expect(
+      dataFormatStudioUi.resolveOutputComponent?.({ operation: 'tree' }, result)
+    ).toEqual({
       component: TreeView,
       inputs: { data: parsed },
     });
   });
 
-  it('should return null from resolveOutputComponent when operation is not tree', () => {
+  it('should return null from resolveOutputComponent when targetFormat is not tree', () => {
     const result: MicrotoolExecutionResult = {
       output: '{}',
       isValid: true,
@@ -97,13 +102,13 @@ describe('dataFormatStudioUi contribution', () => {
     };
 
     expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ operation: 'format' }, result)
+      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'same', operation: 'format' }, result)
     ).toBeNull();
     expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ operation: 'minify' }, result)
+      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'json', operation: 'minify' }, result)
     ).toBeNull();
     expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ operation: 'convert' }, result)
+      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'yaml', operation: 'convert' }, result)
     ).toBeNull();
     expect(dataFormatStudioUi.resolveOutputComponent?.({}, result)).toBeNull();
   });

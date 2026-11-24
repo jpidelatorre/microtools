@@ -4,6 +4,7 @@
 
 export * from './lib/tracer-tool';
 export * from './lib/data-format/format-registry';
+export * from './lib/data-format/formats/toml-language';
 export * from './lib/data-format/data-format-studio';
 export * from './lib/data-format/data-format-badge';
 export * from './lib/text-transformer/all-case-styles-view';
