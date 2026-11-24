@@ -2,8 +2,14 @@ import 'fake-indexeddb/auto';
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { LayoutService, ToolExecutionService } from '@microtools/core';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import {
+  LayoutService,
+  TabStateRegistryService,
+  ToolExecutionService,
+  ToolRegistryService,
+  WorkspaceSessionService,
+} from '@microtools/core';
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import { MonacoEditor } from '../monaco/monaco-editor';
 import { Shell } from '../shell/shell';
@@ -421,5 +427,38 @@ describe('ToolWorkspaceHost', () => {
     execution.setValue('source', 'INVALID');
     fixture.detectChanges();
     expect(shell.outputStatus()).toBe('error');
+  });
+
+  it('should save and restore Monaco editorViewState via TabStateRegistryService on Workspace Tab switches', () => {
+    const registry = TestBed.inject(ToolRegistryService);
+    const session = TestBed.inject(WorkspaceSessionService);
+    const tabState = TestBed.inject(TabStateRegistryService);
+
+    registry.registerTool(dualTool);
+    registry.registerTool(minimalTool);
+
+    session.selectTool('dual-sample');
+    const tab1 = session.activeTabId()!;
+    fixture.detectChanges();
+
+    const editorDes = fixture.debugElement.queryAll(By.directive(MonacoEditor));
+    const inputEditor = editorDes[0].componentInstance as MonacoEditor;
+    const savedViewState = { cursorState: [{ position: { lineNumber: 5, column: 3 } }] };
+    const saveSpy = vi.spyOn(inputEditor, 'saveViewState').mockReturnValue(savedViewState as never);
+    const restoreSpy = vi.spyOn(inputEditor, 'restoreViewState');
+
+    session.selectTool('minimal-tool');
+    const tab2 = session.activeTabId()!;
+    fixture.detectChanges();
+
+    expect(saveSpy).toHaveBeenCalled();
+    expect(tabState.getTabState(tab1)?.editorViewState).toEqual(savedViewState);
+
+    session.activateTab(tab1);
+    fixture.detectChanges();
+
+    expect(restoreSpy).toHaveBeenCalledWith(savedViewState);
+    expect(session.activeTabId()).toBe(tab1);
+    expect(tab2).not.toBe(tab1);
   });
 });

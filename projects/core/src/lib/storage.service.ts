@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import Dexie, { Table } from 'dexie';
 
 const MAX_HISTORY_ENTRIES = 50;
+export const MAX_TAB_STATE_BYTES = 2 * 1024 * 1024; // 2 MB per-tab cap
 
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') {
@@ -42,6 +43,19 @@ export interface ToolHistoryEntry {
   timestamp: number;
 }
 
+export interface PersistedTabState {
+  tabId: string;
+  toolId: string;
+  values: Record<string, unknown>;
+  updatedAt: number;
+}
+
+export interface SaveTabStateResult {
+  saved: boolean;
+  reason?: 'exceeds-limit' | 'error';
+  byteSize?: number;
+}
+
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   id: 'settings',
   theme: 'auto',
@@ -64,6 +78,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
 export class MicrotoolsDatabase extends Dexie {
   settings!: Table<UserSettings, string>;
   history!: Table<ToolHistoryEntry, number>;
+  tabStates!: Table<PersistedTabState, string>;
 
   constructor() {
     super('MicrotoolsDB', {
@@ -74,6 +89,11 @@ export class MicrotoolsDatabase extends Dexie {
       settings: 'id',
       history: '++id, toolId, timestamp',
     });
+    this.version(2).stores({
+      settings: 'id',
+      history: '++id, toolId, timestamp',
+      tabStates: 'tabId, toolId, updatedAt',
+    });
   }
 }
 
@@ -83,6 +103,7 @@ export class MicrotoolsDatabase extends Dexie {
 export class StorageService {
   private _db: MicrotoolsDatabase | null = null;
   private readonly _recentHistory = signal<ToolHistoryEntry[]>([]);
+  private readonly textEncoder = new TextEncoder();
 
   readonly recentHistory = this._recentHistory.asReadonly();
 
@@ -193,6 +214,84 @@ export class StorageService {
       this._recentHistory.set([]);
     } catch (e) {
       console.warn('Could not clear history in IndexedDB:', e);
+    }
+  }
+
+  /** Retrieve a persisted tab state by tabId */
+  async getTabState(tabId: string): Promise<PersistedTabState | undefined> {
+    try {
+      return await this.db.tabStates.get(tabId);
+    } catch (e) {
+      console.warn('Could not read tab state from IndexedDB:', e);
+      return undefined;
+    }
+  }
+
+  /** Retrieve all persisted tab states from IndexedDB */
+  async getAllTabStates(): Promise<PersistedTabState[]> {
+    try {
+      return await this.db.tabStates.toArray();
+    } catch (e) {
+      console.warn('Could not read tab states from IndexedDB:', e);
+      return [];
+    }
+  }
+
+  /** Persist a tab's input values to IndexedDB, enforcing the 2 MB per-tab cap */
+  async saveTabState(state: {
+    tabId: string;
+    toolId: string;
+    values: Record<string, unknown>;
+  }): Promise<SaveTabStateResult> {
+    const record: PersistedTabState = {
+      tabId: state.tabId,
+      toolId: state.toolId,
+      values: state.values,
+      updatedAt: Date.now(),
+    };
+
+    try {
+      const byteSize = this.textEncoder.encode(JSON.stringify(record)).length;
+      if (byteSize > MAX_TAB_STATE_BYTES) {
+        console.warn(
+          `Skipping IndexedDB persistence for tab "${state.tabId}": payload (${byteSize} bytes) exceeds 2 MB limit.`
+        );
+        return { saved: false, reason: 'exceeds-limit', byteSize };
+      }
+
+      await this.db.tabStates.put(record);
+      return { saved: true, byteSize };
+    } catch (e) {
+      console.warn('Could not persist tab state to IndexedDB:', e);
+      return { saved: false, reason: 'error' };
+    }
+  }
+
+  /** Delete a single persisted tab state record */
+  async deleteTabState(tabId: string): Promise<void> {
+    try {
+      await this.db.tabStates.delete(tabId);
+    } catch (e) {
+      console.warn('Could not delete tab state from IndexedDB:', e);
+    }
+  }
+
+  /** Delete multiple persisted tab state records */
+  async deleteTabStates(tabIds: string[]): Promise<void> {
+    if (tabIds.length === 0) return;
+    try {
+      await this.db.tabStates.bulkDelete(tabIds);
+    } catch (e) {
+      console.warn('Could not bulk delete tab states from IndexedDB:', e);
+    }
+  }
+
+  /** Clear all persisted tab states */
+  async clearTabStates(): Promise<void> {
+    try {
+      await this.db.tabStates.clear();
+    } catch (e) {
+      console.warn('Could not clear tab states in IndexedDB:', e);
     }
   }
 

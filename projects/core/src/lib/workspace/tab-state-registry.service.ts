@@ -14,6 +14,31 @@ export interface TabState {
 })
 export class TabStateRegistryService {
   private readonly states = new Map<string, TabState>();
+  private activeViewStateCapture:
+    | (() => Partial<Pick<TabState, 'editorViewState' | 'diffEditorViewState'>> | null)
+    | null = null;
+
+  /**
+   * Register a callback that captures the active editor's view state before a tab switch.
+   * Returns an unregister function.
+   */
+  registerActiveViewStateCapture(
+    capture: () => Partial<Pick<TabState, 'editorViewState' | 'diffEditorViewState'>> | null
+  ): () => void {
+    this.activeViewStateCapture = capture;
+    return () => {
+      if (this.activeViewStateCapture === capture) {
+        this.activeViewStateCapture = null;
+      }
+    };
+  }
+
+  /** Capture the active editor's view state if a workspace host is registered */
+  captureActiveViewState(): Partial<
+    Pick<TabState, 'editorViewState' | 'diffEditorViewState'>
+  > | null {
+    return this.activeViewStateCapture ? this.activeViewStateCapture() : null;
+  }
 
   /** Retrieve preserved state for a specific tab ID */
   getTabState(tabId: string): TabState | undefined {

@@ -341,7 +341,10 @@ export function provideWorkbench(options?: WorkbenchOptions): EnvironmentProvide
 
       if (options?.autoRestore !== false) {
         const hash = typeof window !== 'undefined' ? window.location.hash : undefined;
-        session.restoreOnStartup(hash, options?.defaultToolId);
+        return Promise.all([
+          pinnedTools.load(),
+          session.restoreOnStartup(hash, options?.defaultToolId),
+        ]).then(() => undefined);
       }
 
       return pinnedTools.load();

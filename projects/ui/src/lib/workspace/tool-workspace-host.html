@@ -21,6 +21,7 @@
           <div slot="input" class="pane-fill">
             @if (primaryParam(); as primary) {
               <microtools-monaco-editor
+                #inputEditor
                 [value]="stringValue(primary.id)"
                 (valueChange)="onValueChange(primary.id, $event)"
                 [language]="execution.inputLanguage()"

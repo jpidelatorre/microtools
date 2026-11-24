@@ -44,6 +44,7 @@ export class MonacoEditor {
 
   readonly editorContainer = viewChild<ElementRef<HTMLDivElement>>('editorContainer');
   private readonly editorInstance = signal<MonacoType.editor.IStandaloneCodeEditor | null>(null);
+  private pendingViewState: MonacoType.editor.ICodeEditorViewState | null = null;
   private monacoApi: typeof MonacoType | null = null;
   private disposables: Array<{ dispose: () => void }> = [];
   private initPromise: Promise<void> | null = null;
@@ -172,6 +173,10 @@ export class MonacoEditor {
           automaticLayout: false,
         });
         this.editorInstance.set(editor);
+        if (this.pendingViewState) {
+          editor.restoreViewState(this.pendingViewState);
+          this.pendingViewState = null;
+        }
 
         this.disposables.push(
           editor.onDidChangeModelContent(() => {
@@ -208,8 +213,12 @@ export class MonacoEditor {
   }
 
   restoreViewState(state: MonacoType.editor.ICodeEditorViewState | null | undefined): void {
-    if (state) {
-      this.editorInstance()?.restoreViewState(state);
+    if (!state) return;
+    const editor = this.editorInstance();
+    if (editor) {
+      editor.restoreViewState(state);
+    } else {
+      this.pendingViewState = state;
     }
   }
 
