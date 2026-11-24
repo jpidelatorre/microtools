@@ -1,4 +1,4 @@
-<div class="tab-strip-container" role="tablist" aria-label="Workspace Tabs">
+<div class="tab-strip-container" role="region" aria-label="Workspace Tabs">
   <!-- Pinned Tabs Section (Left-Locked) -->
   @if (pinnedTabs().length > 0) {
     <div class="tab-section pinned" aria-label="Pinned Tabs">
@@ -7,8 +7,7 @@
           type="button"
           class="tab-item pinned"
           [class.active]="tab.id === activeTabId()"
-          role="tab"
-          [attr.aria-selected]="tab.id === activeTabId()"
+          [attr.aria-current]="tab.id === activeTabId() ? 'page' : null"
           [title]="tab.title + ' (Pinned)'"
           (click)="onTabClick(tab)"
           (auxclick)="onTabAuxClick($event, tab)"
@@ -28,8 +27,6 @@
       <div
         class="tab-item"
         [class.active]="tab.id === activeTabId()"
-        role="tab"
-        [attr.aria-selected]="tab.id === activeTabId()"
         [title]="tab.title"
         (click)="onTabClick(tab)"
         (auxclick)="onTabAuxClick($event, tab)"

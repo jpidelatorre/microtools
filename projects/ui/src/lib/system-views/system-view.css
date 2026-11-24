@@ -42,9 +42,9 @@
   letter-spacing: 1px;
   padding: 2px 8px;
   border-radius: 12px;
-  background-color: rgba(0, 122, 204, 0.15);
-  color: var(--ide-accent, #007acc);
-  border: 1px solid rgba(0, 122, 204, 0.3);
+  background-color: var(--ide-accent, #005a9e);
+  color: #ffffff;
+  border: 1px solid var(--ide-accent, #005a9e);
   align-self: flex-start;
 }
 

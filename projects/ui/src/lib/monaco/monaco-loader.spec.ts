@@ -100,10 +100,12 @@ describe('MonacoLoaderService', () => {
     expect(mockTsSetDiagnosticsOptions).toHaveBeenCalledWith({
       noSemanticValidation: true,
       noSyntaxValidation: true,
+      noSuggestionDiagnostics: true,
     });
     expect(mockJsSetDiagnosticsOptions).toHaveBeenCalledWith({
       noSemanticValidation: true,
       noSyntaxValidation: true,
+      noSuggestionDiagnostics: true,
     });
   });
 

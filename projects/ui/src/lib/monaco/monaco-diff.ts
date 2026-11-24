@@ -178,6 +178,8 @@ export class MonacoDiff {
           originalEditable: !readOnly,
           enableSplitViewResizing: true,
         });
+        diffEditor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+        diffEditor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
       }
     });
 
@@ -200,6 +202,8 @@ export class MonacoDiff {
           fontSize: font.size,
           letterSpacing: font.letterSpacing,
         });
+        diffEditor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+        diffEditor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
         const fontMetricsChanged =
           this.appliedFontFamily !== null &&
           (this.appliedFontFamily !== font.family ||
@@ -267,6 +271,8 @@ export class MonacoDiff {
           original: origModel,
           modified: modModel,
         });
+        editor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+        editor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
 
         this.disposables.push(
           origModel.onDidChangeContent(() => {
@@ -369,11 +375,17 @@ export class MonacoDiff {
     if (!diffEditor) {
       return;
     }
-    if (typeof diffEditor.focus === 'function') {
-      diffEditor.focus();
+    const modifiedEditor = diffEditor.getModifiedEditor?.();
+    if (modifiedEditor && typeof modifiedEditor.focus === 'function') {
+      modifiedEditor.focus();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => modifiedEditor.focus());
+      }
       return;
     }
-    diffEditor.getModifiedEditor?.()?.focus?.();
+    if (typeof diffEditor.focus === 'function') {
+      diffEditor.focus();
+    }
   }
 
   saveViewState(): MonacoDiffViewState | null {
