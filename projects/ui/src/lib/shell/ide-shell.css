@@ -203,8 +203,13 @@
 
 /* Media Queries for Viewport Fallback */
 @media (max-width: 767px) {
+  :host {
+    --ide-statusbar-height: 40px;
+    --ide-menu-height: 44px;
+  }
+
   .ide-container {
-    grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-activitybar-height, 48px) var(--ide-statusbar-height, 24px);
+    grid-template-rows: var(--ide-menu-height, 44px) 1fr var(--ide-activitybar-height, 48px) var(--ide-statusbar-height, 40px);
     grid-template-columns: 1fr;
     grid-template-areas:
       "menu"

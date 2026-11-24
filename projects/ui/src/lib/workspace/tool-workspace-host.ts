@@ -1,9 +1,9 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
-import { ToolExecutionService } from '@microtools/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { LayoutService, ToolExecutionRun, ToolExecutionService } from '@microtools/core';
 import { MicrotoolInputParam, resolveInputRole } from '@microtools/plugin-sdk';
 import { MonacoEditor } from '../monaco/monaco-editor';
-import { Shell } from '../shell/shell';
+import { Shell, ShellOutputStatus } from '../shell/shell';
 import { ResolvedOutputComponent, ToolUiRegistryService } from './tool-ui-registry.service';
 
 @Component({
@@ -15,10 +15,52 @@ import { ResolvedOutputComponent, ToolUiRegistryService } from './tool-ui-regist
 export class ToolWorkspaceHost {
   protected readonly execution = inject(ToolExecutionService);
   private readonly uiRegistry = inject(ToolUiRegistryService);
+  private readonly layoutService = inject(LayoutService);
 
   readonly tool = this.execution.activeTool;
   readonly values = this.execution.values;
   readonly result = this.execution.result;
+
+  readonly outputStatus = signal<ShellOutputStatus>('idle');
+
+  private trackedToolId: string | null = null;
+  private baselineRun: ToolExecutionRun | null = null;
+
+  constructor() {
+    effect(() => {
+      const currentToolId = this.tool()?.id ?? null;
+      const run = this.execution.lastCompletedRun();
+
+      if (currentToolId !== this.trackedToolId) {
+        this.trackedToolId = currentToolId;
+        this.baselineRun = run;
+        this.outputStatus.set(run && !run.result.isValid ? 'error' : 'idle');
+        return;
+      }
+
+      if (!run || run === this.baselineRun) {
+        this.outputStatus.set(run && !run.result.isValid ? 'error' : 'idle');
+        return;
+      }
+
+      if (!run.result.isValid) {
+        this.outputStatus.set('error');
+      } else if (untracked(() => this.layoutService.activeTab()) !== 'output') {
+        this.outputStatus.set('updated');
+      } else {
+        this.outputStatus.set('idle');
+      }
+    });
+
+    effect(() => {
+      if (
+        this.layoutService.activeTab() === 'output' &&
+        untracked(() => this.outputStatus()) === 'updated'
+      ) {
+        this.outputStatus.set('idle');
+      }
+    });
+  }
 
   readonly contribution = computed(() => {
     const t = this.tool();
@@ -44,6 +86,27 @@ export class ToolWorkspaceHost {
 
   readonly resolvedOutput = computed<ResolvedOutputComponent | null>(() => {
     return this.contribution()?.resolveOutputComponent?.(this.values(), this.result()) ?? null;
+  });
+
+  readonly optionsSummary = computed<string>(() => {
+    const params = this.visibleOptionParams();
+    const vals = this.values();
+    const parts: string[] = [];
+
+    for (const param of params) {
+      const val = vals[param.id];
+      if (param.type === 'select') {
+        const opt = param.options?.find((o) => o.value === val);
+        const label = opt?.label ?? (val !== undefined && val !== null ? String(val) : '');
+        if (label) parts.push(label);
+      } else if (param.type === 'boolean') {
+        if (val) parts.push(param.label);
+      } else if (val !== undefined && val !== null && String(val) !== '') {
+        parts.push(`${param.label}: ${String(val)}`);
+      }
+    }
+
+    return parts.join(' · ');
   });
 
   stringValue(paramId: string): string {

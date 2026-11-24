@@ -362,3 +362,21 @@
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
 }
+
+@media (max-width: 767px) {
+  .menubar-container {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .mobile-hamburger-btn,
+  .header-action-btn,
+  .drawer-close-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .drawer-item-btn {
+    min-height: 40px;
+  }
+}

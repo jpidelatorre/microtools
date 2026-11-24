@@ -13,7 +13,11 @@
       <ng-container *ngComponentOutlet="customWorkspace" />
     } @else {
       <div class="shell-wrapper">
-        <microtools-shell orientation="vertical">
+        <microtools-shell
+          orientation="vertical"
+          [optionsSummary]="optionsSummary()"
+          [outputStatus]="outputStatus()"
+        >
           <div slot="input" class="pane-fill">
             @if (primaryParam(); as primary) {
               <microtools-monaco-editor

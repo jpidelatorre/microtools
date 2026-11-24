@@ -288,3 +288,25 @@
   from { opacity: 0; transform: translateY(-2px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+@media (max-width: 767px) {
+  .tab-strip-container {
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .tab-item,
+  .tab-item.pinned {
+    min-height: 40px;
+  }
+
+  .tab-close-btn {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .tab-action-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

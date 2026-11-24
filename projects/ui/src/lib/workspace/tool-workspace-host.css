@@ -146,3 +146,34 @@
   color: var(--ide-fg-muted, #6e7681);
   font-size: 0.775rem;
 }
+
+@media (max-width: 767px) {
+  .options-drawer {
+    height: auto;
+    align-items: flex-start;
+  }
+
+  .studio-options-grid {
+    flex-wrap: wrap;
+    height: auto;
+    white-space: normal;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .option-control {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .studio-select,
+  .studio-input {
+    min-height: 40px;
+    height: 40px;
+    max-width: 100%;
+  }
+
+  .filter-checkbox-label {
+    min-height: 40px;
+  }
+}
