@@ -109,6 +109,17 @@ describe('MonacoDiff', () => {
       expect(component.original()).toBe('Beta');
       expect(component.modified()).toBe('Alpha');
     });
+
+    it('should focus the first fallback textarea when focus() is called in fallback mode', () => {
+      component.useNativeFallback.set(true);
+      fixture.detectChanges();
+
+      const textareas = fixture.nativeElement.querySelectorAll('textarea');
+      const focusSpy = vi.spyOn(textareas[0], 'focus');
+
+      component.focus();
+      expect(focusSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Monaco Editor Integration & Bidirectional Reactivity', () => {

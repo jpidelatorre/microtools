@@ -17,5 +17,6 @@ export * from './lib/text-transformer/text-transformer-studio-ui';
 export * from './lib/text-transformer/token-decoder-registry';
 export * from './lib/text-transformer/token-inspector-view';
 export * from './lib/diff-studio/diff-engine';
+export * from './lib/diff-studio/diff-preprocessing-registry';
 export * from './lib/diff-studio/diff-studio';
-export * from './lib/diff-studio/diff-studio-toolbar';
+export * from './lib/diff-studio/diff-studio-workspace';

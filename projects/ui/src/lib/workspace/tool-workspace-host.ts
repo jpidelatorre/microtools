@@ -2,14 +2,13 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { ToolExecutionService } from '@microtools/core';
 import { MicrotoolInputParam, resolveInputRole } from '@microtools/plugin-sdk';
-import { MonacoDiff } from '../monaco/monaco-diff';
 import { MonacoEditor } from '../monaco/monaco-editor';
 import { Shell } from '../shell/shell';
 import { ResolvedOutputComponent, ToolUiRegistryService } from './tool-ui-registry.service';
 
 @Component({
   selector: 'microtools-tool-workspace',
-  imports: [NgComponentOutlet, Shell, MonacoEditor, MonacoDiff],
+  imports: [NgComponentOutlet, Shell, MonacoEditor],
   templateUrl: './tool-workspace-host.html',
   styleUrl: './tool-workspace-host.css',
 })
@@ -32,18 +31,6 @@ export class ToolWorkspaceHost {
     return t.inputs.find((p) => resolveInputRole(p, t.inputs, t.workspaceType) === 'primary');
   });
 
-  readonly secondaryParam = computed<MicrotoolInputParam | undefined>(() => {
-    const t = this.tool();
-    if (!t) return undefined;
-    return t.inputs.find((p) => resolveInputRole(p, t.inputs, t.workspaceType) === 'secondary');
-  });
-
-  readonly diffInputParams = computed<MicrotoolInputParam[]>(() => {
-    const primary = this.primaryParam();
-    const secondary = this.secondaryParam();
-    return primary && secondary ? [primary, secondary] : [];
-  });
-
   readonly visibleOptionParams = computed<MicrotoolInputParam[]>(() => {
     const t = this.tool();
     const vals = this.values();
@@ -57,13 +44,6 @@ export class ToolWorkspaceHost {
 
   readonly resolvedOutput = computed<ResolvedOutputComponent | null>(() => {
     return this.contribution()?.resolveOutputComponent?.(this.values(), this.result()) ?? null;
-  });
-
-  readonly diffData = computed<{ original?: string; modified?: string } | null>(() => {
-    if (this.tool()?.workspaceType !== 'diff-editor') return null;
-    const data = this.result().data;
-    if (!data || typeof data !== 'object') return null;
-    return data as { original?: string; modified?: string };
   });
 
   stringValue(paramId: string): string {
