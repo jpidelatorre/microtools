@@ -12,7 +12,7 @@ import {
   diffStudio,
   diffStudioUi,
   textTransformerStudio,
-  tracerTool,
+  textTransformerStudioUi,
 } from '@microtools/tools';
 import { provideMonaco, provideToolUi } from '@microtools/ui';
 import { routes } from './app.routes';
@@ -25,9 +25,9 @@ export const appConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
-    provideMicrotools(tracerTool, dataFormatStudio, textTransformerStudio, diffStudio),
+    provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
     provideWorkbench({ defaultToolId: dataFormatStudio.id }),
-    provideToolUi(dataFormatStudioUi, diffStudioUi),
+    provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
     provideMonaco({
       getWorker: (_moduleId: string, label: string) => {
         if (label === 'json') {
