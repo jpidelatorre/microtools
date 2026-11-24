@@ -1,4 +1,4 @@
-import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import { CaseType, transformCase } from './case-transformer';
 import {
   decodeBase64,
@@ -26,16 +26,9 @@ export interface TransformerInput {
   codecDirection?: CodecDirection;
 }
 
-export interface TransformerOutput {
-  output: string;
-  jwtDetails?: JwtInspectionResult;
-  isValid: boolean;
-  error?: string;
-}
-
 export const textTransformerStudio: MicrotoolDefinition<
   TransformerInput,
-  TransformerOutput
+  MicrotoolExecutionResult<JwtInspectionResult | undefined>
 > = {
   id: 'text-transformer-studio',
   name: 'Text Transformer & Decoder',
@@ -60,6 +53,7 @@ export const textTransformerStudio: MicrotoolDefinition<
       id: 'inputText',
       label: 'Input Text / Token',
       type: 'text',
+      role: 'primary',
       defaultValue: 'hello_world_variable',
       placeholder: 'Enter text, encoded string, or JWT token...',
     },
@@ -67,6 +61,8 @@ export const textTransformerStudio: MicrotoolDefinition<
       id: 'transformCategory',
       label: 'Category',
       type: 'select',
+      role: 'option',
+      ariaLabel: 'Transform Category',
       defaultValue: 'case',
       options: [
         { label: 'Case Converter', value: 'case' },
@@ -78,6 +74,7 @@ export const textTransformerStudio: MicrotoolDefinition<
       id: 'caseType',
       label: 'Case Style',
       type: 'select',
+      role: 'option',
       defaultValue: 'camel',
       options: [
         { label: 'camelCase', value: 'camel' },
@@ -89,11 +86,13 @@ export const textTransformerStudio: MicrotoolDefinition<
         { label: 'Sentence case', value: 'sentence' },
         { label: 'dot.case', value: 'dot' },
       ],
+      visibleWhen: (v) => (v['transformCategory'] ?? 'case') === 'case',
     },
     {
       id: 'codecType',
       label: 'Codec Format',
       type: 'select',
+      role: 'option',
       defaultValue: 'base64',
       options: [
         { label: 'Base64 (UTF-8)', value: 'base64' },
@@ -102,16 +101,20 @@ export const textTransformerStudio: MicrotoolDefinition<
         { label: 'Binary Bits', value: 'binary' },
         { label: 'HTML Entities', value: 'html' },
       ],
+      visibleWhen: (v) => v['transformCategory'] === 'codec',
     },
     {
       id: 'codecDirection',
       label: 'Direction',
       type: 'select',
+      role: 'option',
+      ariaLabel: 'Codec Direction',
       defaultValue: 'encode',
       options: [
         { label: 'Encode', value: 'encode' },
         { label: 'Decode', value: 'decode' },
       ],
+      visibleWhen: (v) => v['transformCategory'] === 'codec',
     },
   ],
   outputs: [
@@ -121,12 +124,18 @@ export const textTransformerStudio: MicrotoolDefinition<
       type: 'text',
     },
   ],
-  execute: (inputs: TransformerInput): TransformerOutput => {
+  execute: (
+    inputs: TransformerInput
+  ): MicrotoolExecutionResult<JwtInspectionResult | undefined> => {
     const raw = inputs.inputText ?? '';
     const category = inputs.transformCategory ?? 'case';
+    const languages = {
+      input: 'plaintext',
+      output: category === 'jwt' ? 'json' : 'plaintext',
+    };
 
     if (!raw) {
-      return { output: '', isValid: true };
+      return { output: '', isValid: true, data: undefined, languages };
     }
 
     try {
@@ -135,6 +144,8 @@ export const textTransformerStudio: MicrotoolDefinition<
         return {
           output: transformCase(raw, caseType),
           isValid: true,
+          data: undefined,
+          languages,
         };
       }
 
@@ -155,7 +166,7 @@ export const textTransformerStudio: MicrotoolDefinition<
           output = direction === 'encode' ? encodeHtml(raw) : decodeHtml(raw);
         }
 
-        return { output, isValid: true };
+        return { output, isValid: true, data: undefined, languages };
       }
 
       if (category === 'jwt') {
@@ -163,9 +174,10 @@ export const textTransformerStudio: MicrotoolDefinition<
         if (!jwtResult.isValid) {
           return {
             output: '',
-            jwtDetails: jwtResult,
             isValid: false,
             error: jwtResult.error,
+            data: jwtResult,
+            languages,
           };
         }
         return {
@@ -179,17 +191,20 @@ export const textTransformerStudio: MicrotoolDefinition<
             null,
             2
           ),
-          jwtDetails: jwtResult,
           isValid: true,
+          data: jwtResult,
+          languages,
         };
       }
 
-      return { output: raw, isValid: true };
+      return { output: raw, isValid: true, data: undefined, languages };
     } catch (e) {
       return {
         output: '',
         isValid: false,
         error: e instanceof Error ? e.message : String(e),
+        data: undefined,
+        languages,
       };
     }
   },

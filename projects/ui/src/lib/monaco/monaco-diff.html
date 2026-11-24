@@ -1,0 +1,40 @@
+<microtools-monaco-shell
+  [badge]="language() + ' Diff'"
+  [useNativeFallback]="useNativeFallback()"
+  monacoLabel="📝 Monaco Diff"
+  switchToMonacoAriaLabel="Switch to Monaco Diff"
+  switchToFallbackAriaLabel="Switch to Side-by-Side Text"
+  (toggleFallback)="toggleFallback()"
+>
+  @if (useNativeFallback()) {
+    <div class="native-diff-grid">
+      <div class="native-diff-pane">
+        <div class="diff-pane-label">Original</div>
+        <textarea
+          class="native-textarea"
+          [value]="original()"
+          [readonly]="readOnly()"
+          (input)="onOriginalInput($event)"
+          aria-label="Original text"
+        ></textarea>
+      </div>
+      <div class="native-diff-pane">
+        <div class="diff-pane-label">Modified</div>
+        <textarea
+          class="native-textarea"
+          [value]="modified()"
+          [readonly]="readOnly()"
+          (input)="onModifiedInput($event)"
+          aria-label="Modified text"
+        ></textarea>
+      </div>
+    </div>
+  } @else {
+    <div
+      #diffContainer
+      class="monaco-diff-container"
+      role="region"
+      aria-label="Monaco Diff Editor"
+    ></div>
+  }
+</microtools-monaco-shell>

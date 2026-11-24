@@ -1,0 +1,20 @@
+<microtools-monaco-shell
+  [badge]="language()"
+  [useNativeFallback]="useNativeFallback()"
+  (toggleFallback)="toggleFallback()"
+>
+  @if (useNativeFallback()) {
+    <textarea
+      #nativeTextarea
+      class="native-textarea"
+      [value]="value()"
+      (input)="onNativeInput($event)"
+      [readOnly]="readOnly()"
+      [placeholder]="placeholder()"
+      aria-label="Code and text editor"
+      spellcheck="false"
+    ></textarea>
+  } @else {
+    <div #editorContainer class="monaco-container" role="region" aria-label="Monaco Editor"></div>
+  }
+</microtools-monaco-shell>

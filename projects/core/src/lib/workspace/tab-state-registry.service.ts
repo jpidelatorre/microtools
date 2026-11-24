@@ -3,9 +3,7 @@ import { Injectable } from '@angular/core';
 export interface TabState {
   tabId: string;
   toolId: string;
-  inputText: string;
-  modifiedText: string;
-  options: Record<string, unknown>;
+  values: Record<string, unknown>;
   isDirty?: boolean;
   editorViewState?: unknown;
   diffEditorViewState?: unknown;
@@ -32,18 +30,16 @@ export class TabStateRegistryService {
       this.states.set(tabId, {
         ...existing,
         ...snapshot,
-        options: {
-          ...existing.options,
-          ...(snapshot.options || {}),
+        values: {
+          ...(existing.values ?? {}),
+          ...(snapshot.values ?? {}),
         },
       });
     } else if (snapshot.toolId) {
       this.states.set(tabId, {
         tabId,
         toolId: snapshot.toolId,
-        inputText: snapshot.inputText ?? '',
-        modifiedText: snapshot.modifiedText ?? '',
-        options: snapshot.options ?? {},
+        values: snapshot.values ? { ...snapshot.values } : {},
         isDirty: snapshot.isDirty ?? false,
         editorViewState: snapshot.editorViewState,
         diffEditorViewState: snapshot.diffEditorViewState,
@@ -64,9 +60,7 @@ export class TabStateRegistryService {
       state = {
         tabId,
         toolId,
-        inputText: defaults?.inputText ?? '',
-        modifiedText: defaults?.modifiedText ?? '',
-        options: defaults?.options ?? {},
+        values: defaults?.values ? { ...defaults.values } : {},
         isDirty: defaults?.isDirty ?? false,
         editorViewState: defaults?.editorViewState,
         diffEditorViewState: defaults?.diffEditorViewState,

@@ -16,12 +16,12 @@
   <!-- Menu Slot -->
   <microtools-menu-bar
     slot="menu"
-    [menus]="menus()"
+    [menus]="menuService.menus()"
     [title]="title()"
     [isMobile]="layout.isMobile()"
-    [shareCopied]="shareCopied()"
-    (shareClick)="shareToolState()"
-    (settingsClick)="openSettings()"
+    [shareCopied]="session.shareCopied()"
+    (shareClick)="session.shareActiveToolState()"
+    (settingsClick)="session.openSystemView('settings')"
   />
 
   <!-- Activity Bar Slot -->
@@ -35,326 +35,52 @@
   <microtools-tool-explorer
     slot="sidebar"
     [tools]="tools()"
-    [activeToolId]="activeTool()?.id ?? null"
+    [activeToolId]="session.activeTool()?.id ?? null"
     [activeView]="layout.activeSidebarView() ?? 'tools'"
-    [pinnedToolIds]="pinnedTools()"
-    (toolSelect)="selectTool($event.id)"
-    (togglePin)="togglePinTool($event)"
-    (openSettings)="openSettings()"
+    [pinnedToolIds]="pinnedTools.pinnedTools()"
+    (toolSelect)="session.selectTool($event.id)"
+    (togglePin)="pinnedTools.togglePin($event)"
+    (openSettings)="session.openSystemView('settings')"
     (close)="layout.setActiveSidebarView(null)"
   />
 
   <!-- Workspace Slot -->
   <main slot="workspace" class="app-main" role="main">
     <!-- Workspace Tab Strip -->
-    @if (workspaceTabs.openTabs().length > 0) {
+    @if (session.openTabs().length > 0) {
       <microtools-workspace-tab-strip
-        [tabs]="workspaceTabs.openTabs()"
-        [activeTabId]="workspaceTabs.activeTabId()"
-        (tabActivate)="workspaceTabs.activateTab($event)"
-        (tabClose)="onCloseTab($event)"
-        (tabCloseOthers)="onCloseOtherTabs($event)"
-        (tabCloseToRight)="onCloseTabsToRight($event)"
-        (tabCloseAll)="onCloseAllTabs()"
-        (tabTogglePin)="workspaceTabs.togglePin($event)"
-        (tabDuplicate)="onDuplicateTab($event)"
+        [tabs]="session.openTabs()"
+        [activeTabId]="session.activeTabId()"
+        (tabActivate)="session.activateTab($event)"
+        (tabClose)="session.closeTab($event)"
+        (tabCloseOthers)="session.closeOtherTabs($event)"
+        (tabCloseToRight)="session.closeTabsToRight($event)"
+        (tabCloseAll)="session.closeAllTabs()"
+        (tabTogglePin)="session.togglePinTab($event)"
+        (tabDuplicate)="session.duplicateTab($event)"
       />
     }
 
     <!-- Offline Status Alert Banner -->
     <microtools-offline-indicator />
 
-    @if (activeSystemView(); as sysView) {
+    @if (session.activeSystemView(); as sysView) {
       <!-- Active System View Tab (Settings, About, Docs, Shortcuts) -->
       <microtools-system-view
         [view]="sysView"
         [commands]="commands()"
-        (openTool)="selectTool($event)"
+        (openTool)="session.selectTool($event)"
       />
-    } @else if (activeTool(); as tool) {
+    } @else if (session.activeTool()) {
       <!-- Active Tool Workspace -->
-      <section class="active-tool-workspace" role="region" [attr.aria-label]="tool.name + ' workspace'">
-        <!-- Syntax Error Diagnostics Banner -->
-
-        <!-- Syntax Error Diagnostics Banner -->
-        @if (hasError()) {
-          <div class="error-banner" role="alert" aria-live="assertive">
-            <span class="error-icon" aria-hidden="true">⚠️</span>
-            <div class="error-content">
-              <strong>Error:</strong> {{ errorMessage() }}
-            </div>
-          </div>
-        }
-
-        <!-- Responsive Shell Component -->
-        <div class="shell-wrapper">
-          <microtools-shell [orientation]="tool.id === 'diff-studio' ? 'horizontal' : 'vertical'">
-            <!-- Input Slot -->
-            <div slot="input" class="pane-fill">
-              @if (tool.id === 'diff-studio') {
-                <div class="diff-dual-inputs">
-                  <div class="diff-input-col">
-                    <div class="col-title">Original (Before)</div>
-                    <microtools-monaco-editor
-                      [(value)]="inputText"
-                      language="typescript"
-                      placeholder="Original text/code..."
-                    />
-                  </div>
-                  <div class="diff-input-col">
-                    <div class="col-title">Modified (After)</div>
-                    <microtools-monaco-editor
-                      [(value)]="modifiedText"
-                      language="typescript"
-                      placeholder="Modified text/code..."
-                    />
-                  </div>
-                </div>
-              } @else {
-                <microtools-monaco-editor
-                  [(value)]="inputText"
-                  [language]="inputLanguage()"
-                  placeholder="Paste or type data here..."
-                />
-              }
-            </div>
-
-            <!-- Options Slot -->
-            <div slot="options" class="options-drawer">
-              @if (tool.id === 'text-data-studio') {
-                <div class="studio-options-grid">
-                  <label class="option-control">
-                    <span>Input Format</span>
-                    <div class="select-with-badge">
-                      <select
-                        class="studio-select"
-                        [value]="sourceFormat()"
-                        (change)="sourceFormat.set($any($event.target).value)"
-                        aria-label="Input Format"
-                      >
-                        <option value="auto">⚡ Auto-Detect</option>
-                        <option value="json">JSON</option>
-                        <option value="yaml">YAML</option>
-                        <option value="toml">TOML</option>
-                        <option value="csv">CSV</option>
-                        <option value="xml">XML</option>
-                      </select>
-
-                      @if (sourceFormat() === 'auto') {
-                        <span class="detected-badge" aria-label="Detected Format">
-                          Detected: {{ detectedFormat().toUpperCase() }}
-                        </span>
-                      }
-                    </div>
-                  </label>
-
-                  <label class="option-control">
-                    <span>Output Format</span>
-                    <select
-                      class="studio-select"
-                      [value]="targetFormat()"
-                      (change)="targetFormat.set($any($event.target).value)"
-                      aria-label="Output Format"
-                    >
-                      <option value="json">JSON</option>
-                      <option value="yaml">YAML</option>
-                      <option value="toml">TOML</option>
-                      <option value="csv">CSV</option>
-                      <option value="xml">XML</option>
-                    </select>
-                  </label>
-
-                  <label class="option-control">
-                    <span>Operation</span>
-                    <select
-                      class="studio-select"
-                      [value]="operation()"
-                      (change)="operation.set($any($event.target).value)"
-                      aria-label="Data Operation"
-                    >
-                      <option value="format">Beautify / Format</option>
-                      <option value="minify">Minify / Compact</option>
-                      <option value="convert">Convert Format</option>
-                      <option value="tree">Tree View</option>
-                    </select>
-                  </label>
-
-                  @if (operation() === 'format' || operation() === 'convert') {
-                    <label class="option-control">
-                      <span>Indent Spaces</span>
-                      <select
-                        class="studio-select"
-                        [value]="indentSize()"
-                        (change)="indentSize.set(+$any($event.target).value)"
-                        aria-label="Indent Spaces"
-                      >
-                        <option [value]="2">2 Spaces</option>
-                        <option [value]="4">4 Spaces</option>
-                      </select>
-                    </label>
-                  }
-                </div>
-              } @else if (tool.id === 'text-transformer-studio') {
-                <div class="studio-options-grid">
-                  <label class="option-control">
-                    <span>Transform Category</span>
-                    <select
-                      class="studio-select"
-                      [value]="transformCategory()"
-                      (change)="transformCategory.set($any($event.target).value)"
-                      aria-label="Transform Category"
-                    >
-                      <option value="case">Case Converter</option>
-                      <option value="codec">Encoder / Decoder</option>
-                      <option value="jwt">JWT Token Inspector</option>
-                    </select>
-                  </label>
-
-                  @if (transformCategory() === 'case') {
-                    <label class="option-control">
-                      <span>Case Style</span>
-                      <select
-                        class="studio-select"
-                        [value]="caseType()"
-                        (change)="caseType.set($any($event.target).value)"
-                        aria-label="Case Style"
-                      >
-                        <option value="camel">camelCase</option>
-                        <option value="pascal">PascalCase</option>
-                        <option value="snake">snake_case</option>
-                        <option value="constant">CONSTANT_CASE</option>
-                        <option value="kebab">kebab-case</option>
-                        <option value="title">Title Case</option>
-                        <option value="sentence">Sentence case</option>
-                        <option value="dot">dot.case</option>
-                      </select>
-                    </label>
-                  }
-
-                  @if (transformCategory() === 'codec') {
-                    <label class="option-control">
-                      <span>Codec Format</span>
-                      <select
-                        class="studio-select"
-                        [value]="codecType()"
-                        (change)="codecType.set($any($event.target).value)"
-                        aria-label="Codec Format"
-                      >
-                        <option value="base64">Base64 (UTF-8)</option>
-                        <option value="url">URL Component</option>
-                        <option value="hex">Hexadecimal</option>
-                        <option value="binary">Binary Bits</option>
-                        <option value="html">HTML Entities</option>
-                      </select>
-                    </label>
-
-                    <label class="option-control">
-                      <span>Direction</span>
-                      <select
-                        class="studio-select"
-                        [value]="codecDirection()"
-                        (change)="codecDirection.set($any($event.target).value)"
-                        aria-label="Codec Direction"
-                      >
-                        <option value="encode">Encode</option>
-                        <option value="decode">Decode</option>
-                      </select>
-                    </label>
-                  }
-                </div>
-              } @else if (tool.id === 'diff-studio') {
-                <div class="diff-options-container">
-                  <div class="diff-filters-row">
-                    <label class="filter-checkbox-label">
-                      <input
-                        type="checkbox"
-                        [checked]="ignoreWhitespace()"
-                        (change)="ignoreWhitespace.set($any($event.target).checked)"
-                      />
-                      <span>Ignore Whitespace</span>
-                    </label>
-
-                    <label class="filter-checkbox-label">
-                      <input
-                        type="checkbox"
-                        [checked]="ignoreCase()"
-                        (change)="ignoreCase.set($any($event.target).checked)"
-                      />
-                      <span>Ignore Casing</span>
-                    </label>
-
-                    <label class="filter-checkbox-label">
-                      <input
-                        type="checkbox"
-                        [checked]="trimLines()"
-                        (change)="trimLines.set($any($event.target).checked)"
-                      />
-                      <span>Trim Lines</span>
-                    </label>
-
-                    <label class="filter-checkbox-label">
-                      <input
-                        type="checkbox"
-                        [checked]="ignoreEmptyLines()"
-                        (change)="ignoreEmptyLines.set($any($event.target).checked)"
-                      />
-                      <span>Ignore Blank Lines</span>
-                    </label>
-
-                    <button
-                      type="button"
-                      class="swap-btn"
-                      (click)="swapDiffInputs()"
-                      aria-label="Swap original and modified inputs"
-                    >
-                      ⇄ Swap
-                    </button>
-                  </div>
-
-                  @if (diffData()?.stats; as stats) {
-                    <div class="diff-stats-bar" aria-label="Diff Statistics">
-                      <span class="stat-badge added">+{{ stats.added }} Added</span>
-                      <span class="stat-badge removed">-{{ stats.removed }} Removed</span>
-                      <span class="stat-badge similarity">{{ stats.similarity }}% Match</span>
-                    </div>
-                  }
-                </div>
-              } @else {
-                <span class="options-hint">Live transformation active</span>
-              }
-            </div>
-
-            <!-- Output Slot -->
-            <div slot="output" class="pane-fill">
-              @if (tool.id === 'diff-studio') {
-                <microtools-monaco-diff
-                  [original]="diffData()?.original ?? ''"
-                  [modified]="diffData()?.modified ?? ''"
-                  language="typescript"
-                />
-              } @else if (tool.id === 'text-data-studio' && operation() === 'tree') {
-                <microtools-tree-view [data]="parsedData()" />
-              } @else {
-                <microtools-monaco-editor
-                  [value]="outputText()"
-                  [language]="outputLanguage()"
-                  [readOnly]="true"
-                />
-              }
-            </div>
-          </microtools-shell>
-        </div>
-      </section>
+      <microtools-tool-workspace />
     } @else {
       <!-- Empty workspace welcome screen -->
       <microtools-workspace-welcome
         [tools]="tools()"
-        (toolSelect)="selectTool($event)"
+        (toolSelect)="session.selectTool($event)"
       />
     }
-
-    <!-- Settings Modal Component -->
-    <microtools-settings [(isOpen)]="isSettingsOpen" />
 
     <!-- Command Palette Modal Component -->
     <microtools-command-palette
@@ -362,7 +88,7 @@
       [initialQuery]="commandPalette.initialQuery()"
       [tools]="tools()"
       [commands]="commands()"
-      (toolSelect)="selectTool($event)"
+      (toolSelect)="session.selectTool($event)"
       (commandExecute)="actionCatalog.executeCommand($event)"
       (close)="commandPalette.close()"
     />
@@ -373,12 +99,12 @@
   <!-- Auxiliary Panel Slot -->
   <microtools-auxiliary-panel
     slot="auxiliary"
-    [activeTab]="activeAuxiliaryTab()"
-    [problems]="diagnosticProblems()"
-    [metrics]="executionMetrics()"
-    [logs]="outputLogs()"
-    (tabChange)="activeAuxiliaryTab.set($event)"
-    (clearLogs)="clearLogs()"
+    [activeTab]="auxiliary.activeTab()"
+    [problems]="auxiliary.diagnosticProblems()"
+    [metrics]="auxiliary.executionMetrics()"
+    [logs]="auxiliary.outputLogs()"
+    (tabChange)="auxiliary.setActiveTab($event)"
+    (clearLogs)="auxiliary.clearLogs()"
     (close)="layout.setAuxiliaryVisible(false)"
   />
 
@@ -389,22 +115,22 @@
         <button
           type="button"
           class="status-btn"
-          (click)="layout.setAuxiliaryVisible(true); activeAuxiliaryTab.set('problems')"
-          [attr.aria-label]="diagnosticProblems().length + ' problems reported'"
+          (click)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('problems')"
+          [attr.aria-label]="auxiliary.diagnosticProblems().length + ' problems reported'"
           title="Toggle Problems (Mod+J)"
         >
-          <span class="status-icon" aria-hidden="true">{{ diagnosticProblems().length > 0 ? '🔴' : '✅' }}</span>
-          <span>{{ diagnosticProblems().length }} Problems</span>
+          <span class="status-icon" aria-hidden="true">{{ auxiliary.diagnosticProblems().length > 0 ? '🔴' : '✅' }}</span>
+          <span>{{ auxiliary.diagnosticProblems().length }} Problems</span>
         </button>
 
         <button
           type="button"
           class="status-btn"
-          (click)="layout.setAuxiliaryVisible(true); activeAuxiliaryTab.set('metrics')"
+          (click)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('metrics')"
           title="Toggle Execution Metrics"
         >
           <span class="status-icon" aria-hidden="true">📊</span>
-          @if (executionMetrics(); as m) {
+          @if (auxiliary.executionMetrics(); as m) {
             <span>{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span>
           } @else {
             <span>Metrics</span>

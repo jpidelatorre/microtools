@@ -2,13 +2,33 @@ import { describe, it, expect } from 'vitest';
 import { dataFormatStudio } from './data-format-studio';
 
 describe('dataFormatStudio Microtool', () => {
-  it('should have valid MicrotoolDefinition metadata', () => {
+  it('should have valid MicrotoolDefinition metadata and standardized input roles', () => {
     expect(dataFormatStudio.id).toBe('text-data-studio');
     expect(dataFormatStudio.name).toBe('Data Format Studio');
     expect(dataFormatStudio.category).toBe('text');
     expect(dataFormatStudio.workspaceType).toBe('dual-editor');
     expect(dataFormatStudio.inputs.length).toBeGreaterThan(0);
     expect(dataFormatStudio.outputs.length).toBeGreaterThan(0);
+
+    const byId = new Map(dataFormatStudio.inputs.map((i) => [i.id, i]));
+    expect(byId.get('sourceText')?.role).toBe('primary');
+    expect(byId.get('sourceFormat')?.role).toBe('option');
+    expect(byId.get('targetFormat')?.role).toBe('option');
+    expect(byId.get('operation')?.role).toBe('option');
+    expect(byId.get('operation')?.ariaLabel).toBe('Data Operation');
+
+    const indent = byId.get('indentSize');
+    expect(indent?.role).toBe('option');
+    expect(indent?.type).toBe('select');
+    expect(indent?.ariaLabel).toBe('Indent Spaces');
+    expect(indent?.options).toEqual([
+      { label: '2 Spaces', value: 2 },
+      { label: '4 Spaces', value: 4 },
+    ]);
+    expect(indent?.visibleWhen?.({ operation: 'format' })).toBe(true);
+    expect(indent?.visibleWhen?.({ operation: 'convert' })).toBe(true);
+    expect(indent?.visibleWhen?.({ operation: 'minify' })).toBe(false);
+    expect(indent?.visibleWhen?.({ operation: 'tree' })).toBe(false);
   });
 
   it('should format JSON input by default', async () => {
@@ -22,7 +42,24 @@ describe('dataFormatStudio Microtool', () => {
 
     expect(result.isValid).toBe(true);
     expect(result.output).toContain('  "title": "Microtools"');
-    expect(result.parsedData).toEqual({ title: 'Microtools', version: 1 });
+    expect(result.data).toEqual({ title: 'Microtools', version: 1 });
+    expect(result.languages).toEqual({ input: 'json', output: 'json' });
+    expect(result.metadata).toEqual({ detectedFormat: 'json' });
+  });
+
+  it('should handle empty input cleanly with execution envelope', async () => {
+    const result = await dataFormatStudio.execute({
+      sourceText: '   ',
+      sourceFormat: 'auto',
+      targetFormat: 'json',
+      operation: 'format',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.output).toBe('');
+    expect(result.data).toBeNull();
+    expect(result.languages).toBeDefined();
+    expect(result.metadata?.['detectedFormat']).toBeDefined();
   });
 
   it('should auto-detect XML input and format', async () => {
@@ -34,7 +71,8 @@ describe('dataFormatStudio Microtool', () => {
     });
 
     expect(result.isValid).toBe(true);
-    expect(result.detectedFormat).toBe('xml');
+    expect(result.metadata?.['detectedFormat']).toBe('xml');
+    expect(result.languages).toEqual({ input: 'xml', output: 'xml' });
     expect(result.output).toContain('<root>');
   });
 
@@ -47,8 +85,22 @@ describe('dataFormatStudio Microtool', () => {
     });
 
     expect(result.isValid).toBe(true);
-    expect(result.detectedFormat).toBe('yaml');
+    expect(result.metadata?.['detectedFormat']).toBe('yaml');
+    expect(result.languages).toEqual({ input: 'yaml', output: 'json' });
     expect(result.output).toContain('"name": "Microtools"');
+  });
+
+  it('should map TOML format to ini editor language', async () => {
+    const result = await dataFormatStudio.execute({
+      sourceText: 'title = "Microtools"\n',
+      sourceFormat: 'toml',
+      targetFormat: 'toml',
+      operation: 'format',
+    });
+
+    expect(result.isValid).toBe(true);
+    expect(result.languages).toEqual({ input: 'ini', output: 'ini' });
+    expect(result.metadata).toEqual({ detectedFormat: 'toml' });
   });
 
   it('should minify JSON input', async () => {
@@ -122,5 +174,6 @@ describe('dataFormatStudio Microtool', () => {
     expect(result.isValid).toBe(false);
     expect(result.error).toBeTruthy();
     expect(result.output).toBe('');
+    expect(result.data).toBeNull();
   });
 });

@@ -12,53 +12,66 @@ describe('TabStateRegistryService', () => {
     service = TestBed.inject(TabStateRegistryService);
   });
 
-  it('should initialize and retrieve tab state with defaults', () => {
+  it('should initialize and retrieve tab state with default values', () => {
     expect(service.getTabState('tab-1')).toBeUndefined();
 
     const state = service.getOrCreateTabState('tab-1', 'diff-studio', {
-      inputText: 'const a = 1;',
-      modifiedText: 'const a = 2;',
-      options: { ignoreWhitespace: true },
+      values: {
+        originalText: 'const a = 1;',
+        modifiedText: 'const a = 2;',
+        ignoreWhitespace: true,
+      },
     });
 
     expect(state.tabId).toBe('tab-1');
     expect(state.toolId).toBe('diff-studio');
-    expect(state.inputText).toBe('const a = 1;');
-    expect(state.modifiedText).toBe('const a = 2;');
-    expect(state.options['ignoreWhitespace']).toBe(true);
+    expect(state.values).toEqual({
+      originalText: 'const a = 1;',
+      modifiedText: 'const a = 2;',
+      ignoreWhitespace: true,
+    });
   });
 
-  it('should preserve isolated states between multiple instances of the same tool', () => {
-    const tab1 = service.getOrCreateTabState('tab-1', 'diff-studio', {
-      inputText: 'Original A',
+  it('should initialize values to empty object when no defaults are provided', () => {
+    const empty = service.getOrCreateTabState('tab-empty', 'text-data-studio');
+    expect(empty.values).toEqual({});
+  });
+
+  it('should isolate values between separate tab instances of the same tool', () => {
+    service.getOrCreateTabState('tab-1', 'diff-studio', {
+      values: { originalText: 'Original A', modifiedText: 'Modified A' },
+    });
+    service.getOrCreateTabState('tab-2', 'diff-studio', {
+      values: { originalText: 'Original B', modifiedText: 'Modified B' },
+    });
+
+    service.saveTabSnapshot('tab-1', { values: { originalText: 'Original A Updated' } });
+
+    expect(service.getTabState('tab-1')?.values).toEqual({
+      originalText: 'Original A Updated',
       modifiedText: 'Modified A',
     });
-
-    const tab2 = service.getOrCreateTabState('tab-2', 'diff-studio', {
-      inputText: 'Original B',
+    expect(service.getTabState('tab-2')?.values).toEqual({
+      originalText: 'Original B',
       modifiedText: 'Modified B',
     });
-
-    service.saveTabSnapshot('tab-1', { inputText: 'Original A Updated' });
-
-    expect(service.getTabState('tab-1')?.inputText).toBe('Original A Updated');
-    expect(service.getTabState('tab-2')?.inputText).toBe('Original B');
   });
 
-  it('should merge partial updates when saving snapshot', () => {
+  it('should merge values updates in saveTabSnapshot without losing existing keys', () => {
     service.getOrCreateTabState('tab-1', 'text-data-studio', {
-      inputText: '{"a": 1}',
-      options: { targetFormat: 'yaml', indentSize: 2 },
+      values: { sourceText: '{"a": 1}', targetFormat: 'yaml', indentSize: 2 },
     });
 
     service.saveTabSnapshot('tab-1', {
-      options: { targetFormat: 'xml' },
+      values: { targetFormat: 'xml' },
     });
 
     const state = service.getTabState('tab-1');
-    expect(state?.inputText).toBe('{"a": 1}');
-    expect(state?.options['targetFormat']).toBe('xml');
-    expect(state?.options['indentSize']).toBe(2);
+    expect(state?.values).toEqual({
+      sourceText: '{"a": 1}',
+      targetFormat: 'xml',
+      indentSize: 2,
+    });
   });
 
   it('should cache and restore Monaco view state objects', () => {

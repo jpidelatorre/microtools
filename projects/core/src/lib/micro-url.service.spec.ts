@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
+import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { MicroUrlService, ToolStatePayload } from './micro-url.service';
 
 describe('MicroUrlService', () => {
@@ -8,6 +9,22 @@ describe('MicroUrlService', () => {
   const samplePayload: ToolStatePayload = {
     toolId: 'tracer-text-tool',
     inputs: { input: 'hello compressed world', flag: true, count: 42 },
+  };
+
+  const mockDataTool: MicrotoolDefinition = {
+    id: 'text-data-studio',
+    name: 'Data Format Studio',
+    category: 'text',
+    description: 'Test tool',
+    icon: 'file-code',
+    tags: [],
+    workspaceType: 'dual-editor',
+    inputs: [
+      { id: 'sourceText', label: 'Source', type: 'code', role: 'primary', defaultValue: '{}' },
+      { id: 'targetFormat', label: 'Target', type: 'select', role: 'option', defaultValue: 'json' },
+    ],
+    outputs: [{ id: 'output', label: 'Out', type: 'code' }],
+    execute: () => ({ output: '', isValid: true }),
   };
 
   beforeEach(() => {
@@ -45,5 +62,36 @@ describe('MicroUrlService', () => {
     expect(service.restoreFromHash('')).toBeNull();
     expect(service.restoreFromHash('#/tool/unknown')).toBeNull();
     expect(service.restoreFromHash('#/tool/tracer?s=invalid!!!corrupted')).toBeNull();
+  });
+
+  it('should merge payload.options and payload.inputs with inputs taking precedence', () => {
+    const normalized = service.normalizeInputsForTool(mockDataTool, {
+      toolId: 'text-data-studio',
+      options: { targetFormat: 'yaml', indentSize: 2 },
+      inputs: { sourceText: '{"ok":true}', targetFormat: 'xml' },
+    });
+
+    expect(normalized['sourceText']).toBe('{"ok":true}');
+    expect(normalized['targetFormat']).toBe('xml');
+    expect(normalized['indentSize']).toBe(2);
+  });
+
+  it('should map legacy payload.inputs["input"] onto the tool primary param ID when primary param is absent', () => {
+    const normalized = service.normalizeInputsForTool(mockDataTool, {
+      toolId: 'text-data-studio',
+      inputs: { input: '{"legacy":true}', targetFormat: 'yaml' },
+    });
+
+    expect(normalized['sourceText']).toBe('{"legacy":true}');
+    expect(normalized['targetFormat']).toBe('yaml');
+  });
+
+  it('should not overwrite explicit primary param ID with legacy payload.inputs["input"]', () => {
+    const normalized = service.normalizeInputsForTool(mockDataTool, {
+      toolId: 'text-data-studio',
+      inputs: { sourceText: '{"explicit":true}', input: '{"legacy":true}' },
+    });
+
+    expect(normalized['sourceText']).toBe('{"explicit":true}');
   });
 });

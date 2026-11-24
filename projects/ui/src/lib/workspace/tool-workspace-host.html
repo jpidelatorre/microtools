@@ -1,0 +1,118 @@
+@if (tool(); as currentTool) {
+  <section class="active-tool-workspace" role="region" [attr.aria-label]="currentTool.name + ' workspace'">
+    @if (!result().isValid && result().error) {
+      <div class="error-banner" role="alert" aria-live="assertive">
+        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <div class="error-content">
+          <strong>Error:</strong> {{ result().error }}
+        </div>
+      </div>
+    }
+
+    @if (contribution()?.workspaceComponent; as customWorkspace) {
+      <ng-container *ngComponentOutlet="customWorkspace" />
+    } @else {
+      <div class="shell-wrapper">
+        <microtools-shell [orientation]="currentTool.workspaceType === 'diff-editor' ? 'horizontal' : 'vertical'">
+          <div slot="input" class="pane-fill">
+            @if (currentTool.workspaceType === 'diff-editor' && primaryParam() && secondaryParam()) {
+              <div class="diff-dual-inputs">
+                @for (param of diffInputParams(); track param.id) {
+                  <div class="diff-input-col">
+                    <div class="col-title">{{ param.label }}</div>
+                    <microtools-monaco-editor
+                      [value]="stringValue(param.id)"
+                      (valueChange)="onValueChange(param.id, $event)"
+                      [language]="execution.inputLanguage()"
+                      [placeholder]="param.placeholder ?? 'Paste or type data here...'"
+                    />
+                  </div>
+                }
+              </div>
+            } @else if (primaryParam(); as primary) {
+              <microtools-monaco-editor
+                [value]="stringValue(primary.id)"
+                (valueChange)="onValueChange(primary.id, $event)"
+                [language]="execution.inputLanguage()"
+                [placeholder]="primary.placeholder ?? 'Paste or type data here...'"
+              />
+            }
+          </div>
+
+          <div slot="options" class="options-drawer">
+            @if (visibleOptionParams().length > 0 || contribution()?.optionsExtraComponent) {
+              <div class="studio-options-grid">
+                @for (param of visibleOptionParams(); track param.id) {
+                  @if (param.type === 'select') {
+                    <label class="option-control">
+                      <span>{{ param.label }}</span>
+                      <select
+                        class="studio-select"
+                        [attr.aria-label]="param.ariaLabel ?? param.label"
+                        (change)="onSelectChange(param, $event)"
+                      >
+                        @for (opt of param.options ?? []; track $index) {
+                          <option
+                            [value]="opt.value"
+                            [selected]="values()[param.id] === opt.value"
+                          >
+                            {{ opt.label }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                  } @else if (param.type === 'boolean') {
+                    <label class="filter-checkbox-label">
+                      <input
+                        type="checkbox"
+                        [checked]="!!values()[param.id]"
+                        [attr.aria-label]="param.ariaLabel ?? param.label"
+                        (change)="onCheckboxChange(param.id, $event)"
+                      />
+                      <span>{{ param.label }}</span>
+                    </label>
+                  } @else {
+                    <label class="option-control">
+                      <span>{{ param.label }}</span>
+                      <input
+                        class="studio-input"
+                        [type]="param.type === 'number' ? 'number' : 'text'"
+                        [value]="values()[param.id] ?? ''"
+                        [attr.aria-label]="param.ariaLabel ?? param.label"
+                        (input)="onTextOptionChange(param, $event)"
+                      />
+                    </label>
+                  }
+                }
+
+                @if (contribution()?.optionsExtraComponent; as extraComp) {
+                  <ng-container *ngComponentOutlet="extraComp" />
+                }
+              </div>
+            } @else {
+              <span class="options-hint">Live transformation active</span>
+            }
+          </div>
+
+          <div slot="output" class="pane-fill">
+            @if (resolvedOutput(); as customOutput) {
+              <ng-container *ngComponentOutlet="customOutput.component; inputs: customOutput.inputs" />
+            } @else if (currentTool.workspaceType === 'diff-editor') {
+              <microtools-monaco-diff
+                [original]="diffData()?.original ?? ''"
+                [modified]="diffData()?.modified ?? ''"
+                [language]="execution.outputLanguage()"
+              />
+            } @else {
+              <microtools-monaco-editor
+                [value]="result().output"
+                [language]="execution.outputLanguage()"
+                [readOnly]="true"
+              />
+            }
+          </div>
+        </microtools-shell>
+      </div>
+    }
+  </section>
+}

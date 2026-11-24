@@ -1,13 +1,6 @@
-export type AuxiliaryTab = 'problems' | 'metrics' | 'output';
+export type { DiagnosticProblem } from '@microtools/plugin-sdk';
 
-export interface DiagnosticProblem {
-  id: string;
-  severity: 'error' | 'warning' | 'info';
-  message: string;
-  line?: number;
-  column?: number;
-  source?: string;
-}
+export type AuxiliaryTab = 'problems' | 'metrics' | 'output';
 
 export interface ExecutionMetric {
   durationMs: number;

@@ -1,4 +1,4 @@
-import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import { defaultFormatRegistry, detectFormat, FormatType } from './format-registry';
 
 export type DataOperation = 'format' | 'minify' | 'convert' | 'tree';
@@ -12,12 +12,13 @@ export interface DataStudioInput {
   indentSize?: number;
 }
 
-export interface DataStudioOutput {
-  output: string;
-  parsedData: unknown;
-  detectedFormat?: FormatType;
-  isValid: boolean;
-  error?: string;
+const formatOptions = defaultFormatRegistry.getAll().map((ext) => ({
+  label: ext.name,
+  value: ext.id,
+}));
+
+function getEditorLanguage(formatId: string): string {
+  return defaultFormatRegistry.get(formatId)?.language ?? formatId;
 }
 
 const DEFAULT_JSON_SAMPLE = `{
@@ -35,7 +36,10 @@ const DEFAULT_JSON_SAMPLE = `{
   }
 }`;
 
-export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOutput> = {
+export const dataFormatStudio: MicrotoolDefinition<
+  DataStudioInput,
+  MicrotoolExecutionResult<unknown>
+> = {
   id: 'text-data-studio',
   name: 'Data Format Studio',
   category: 'text',
@@ -61,6 +65,7 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
       id: 'sourceText',
       label: 'Input Data',
       type: 'code',
+      role: 'primary',
       defaultValue: DEFAULT_JSON_SAMPLE,
       language: 'json',
       placeholder: 'Paste JSON, YAML, TOML, CSV, or XML data here...',
@@ -69,33 +74,24 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
       id: 'sourceFormat',
       label: 'Input Format',
       type: 'select',
+      role: 'option',
       defaultValue: 'auto',
-      options: [
-        { label: '⚡ Auto-Detect', value: 'auto' },
-        { label: 'JSON', value: 'json' },
-        { label: 'YAML', value: 'yaml' },
-        { label: 'TOML', value: 'toml' },
-        { label: 'CSV', value: 'csv' },
-        { label: 'XML', value: 'xml' },
-      ],
+      options: [{ label: '⚡ Auto-Detect', value: 'auto' }, ...formatOptions],
     },
     {
       id: 'targetFormat',
       label: 'Output Format',
       type: 'select',
+      role: 'option',
       defaultValue: 'json',
-      options: [
-        { label: 'JSON', value: 'json' },
-        { label: 'YAML', value: 'yaml' },
-        { label: 'TOML', value: 'toml' },
-        { label: 'CSV', value: 'csv' },
-        { label: 'XML', value: 'xml' },
-      ],
+      options: formatOptions,
     },
     {
       id: 'operation',
       label: 'Operation',
       type: 'select',
+      role: 'option',
+      ariaLabel: 'Data Operation',
       defaultValue: 'format',
       options: [
         { label: 'Beautify / Format', value: 'format' },
@@ -107,8 +103,15 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
     {
       id: 'indentSize',
       label: 'Indent Size',
-      type: 'number',
+      type: 'select',
+      role: 'option',
+      ariaLabel: 'Indent Spaces',
       defaultValue: 2,
+      options: [
+        { label: '2 Spaces', value: 2 },
+        { label: '4 Spaces', value: 4 },
+      ],
+      visibleWhen: (v) => v['operation'] === 'format' || v['operation'] === 'convert',
     },
   ],
   outputs: [
@@ -119,7 +122,7 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
       language: 'json',
     },
   ],
-  execute: (inputs: DataStudioInput): DataStudioOutput => {
+  execute: (inputs: DataStudioInput): MicrotoolExecutionResult<unknown> => {
     const raw = (inputs.sourceText ?? '').trim();
     const sourceOption = inputs.sourceFormat ?? 'auto';
     const effectiveSource: FormatType =
@@ -127,49 +130,57 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
     const targetFormat = inputs.targetFormat ?? effectiveSource;
     const operation = inputs.operation ?? 'format';
     const indent = Number(inputs.indentSize ?? 2);
+    const languages = {
+      input: getEditorLanguage(effectiveSource),
+      output: getEditorLanguage(targetFormat),
+    };
+    const metadata = { detectedFormat: effectiveSource };
 
     if (!raw) {
       return {
         output: '',
-        parsedData: null,
-        detectedFormat: effectiveSource,
         isValid: true,
+        data: null,
+        languages,
+        metadata,
       };
     }
 
-    const provider = defaultFormatRegistry.getProvider(effectiveSource);
-    if (!provider) {
+    const extension = defaultFormatRegistry.get(effectiveSource);
+    if (!extension) {
       return {
         output: '',
-        parsedData: null,
-        detectedFormat: effectiveSource,
         isValid: false,
         error: `Unknown source format: ${effectiveSource}`,
+        data: null,
+        languages,
+        metadata,
       };
     }
 
-    // Validate input syntax
-    const validation = provider.validate(raw);
+    const validation = extension.validate(raw);
     if (!validation.valid) {
       return {
         output: '',
-        parsedData: null,
-        detectedFormat: effectiveSource,
         isValid: false,
         error: validation.error ?? `Syntax error in ${effectiveSource.toUpperCase()} input`,
+        data: null,
+        languages,
+        metadata,
       };
     }
 
     try {
-      const parsed = provider.parse(raw);
-      const targetProvider = defaultFormatRegistry.getProvider(targetFormat) ?? provider;
+      const parsed = extension.parse(raw);
+      const targetExtension = defaultFormatRegistry.get(targetFormat) ?? extension;
 
       if (operation === 'minify') {
         return {
-          output: targetProvider.minify(parsed),
-          parsedData: parsed,
-          detectedFormat: effectiveSource,
+          output: targetExtension.minify(parsed),
           isValid: true,
+          data: parsed,
+          languages,
+          metadata,
         };
       }
 
@@ -179,27 +190,29 @@ export const dataFormatStudio: MicrotoolDefinition<DataStudioInput, DataStudioOu
         });
         return {
           output: converted,
-          parsedData: parsed,
-          detectedFormat: effectiveSource,
           isValid: true,
+          data: parsed,
+          languages,
+          metadata,
         };
       }
 
-      // Default: format / tree
-      const formatted = targetProvider.format(parsed, indent);
+      const formatted = targetExtension.format(parsed, indent);
       return {
         output: formatted,
-        parsedData: parsed,
-        detectedFormat: effectiveSource,
         isValid: true,
+        data: parsed,
+        languages,
+        metadata,
       };
     } catch (e) {
       return {
         output: '',
-        parsedData: null,
-        detectedFormat: effectiveSource,
         isValid: false,
         error: e instanceof Error ? e.message : String(e),
+        data: null,
+        languages,
+        metadata,
       };
     }
   },
