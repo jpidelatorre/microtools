@@ -90,6 +90,7 @@ export class MonacoDiff {
 
   readonly diffContainer = viewChild<ElementRef<HTMLDivElement>>('diffContainer');
   private readonly diffEditorInstance = signal<MonacoType.editor.IStandaloneDiffEditor | null>(null);
+  private pendingViewState: MonacoDiffViewState | null = null;
   private readonly originalModel = signal<MonacoType.editor.ITextModel | null>(null);
   private readonly modifiedModel = signal<MonacoType.editor.ITextModel | null>(null);
   private monacoApi: typeof MonacoType | null = null;
@@ -282,10 +283,18 @@ export class MonacoDiff {
           }),
           editor.onDidUpdateDiff(() => {
             this.updateDiffMetrics();
+        if (this.pendingViewState) {
+          this.restoreViewState(this.pendingViewState);
+          this.pendingViewState = null;
+        }
           })
         );
 
         this.updateDiffMetrics();
+        if (this.pendingViewState) {
+          this.restoreViewState(this.pendingViewState);
+          this.pendingViewState = null;
+        }
 
         const stopResize = observeMonacoResize(container, (size) => {
           this.diffEditorInstance()?.layout(size);
@@ -379,8 +388,12 @@ export class MonacoDiff {
   }
 
   restoreViewState(state: MonacoDiffViewState | null | undefined): void {
+    if (!state) {
+      return;
+    }
     const diffEditor = this.diffEditorInstance();
-    if (!diffEditor || !state) {
+    if (!diffEditor) {
+      this.pendingViewState = state;
       return;
     }
     if (state.original) {

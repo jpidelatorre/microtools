@@ -379,7 +379,7 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(networkPill?.classList.contains('offline')).toBe(true);
   });
 
-  it('should persist workspace session and layout in localStorage and preserve state across 3-tier responsive breakpoints', () => {
+  it('should persist workspace session and layout in localStorage and preserve state across 3-tier responsive breakpoints', async () => {
     session.selectTool('text-data-studio');
     toolExecution.setValue('sourceText', '{"persistence":"verified"}');
     session.selectTool('diff-studio');
@@ -396,7 +396,7 @@ describe('App Component (IDE Shell Integration)', () => {
 
     // Simulate reload with persisted localStorage session
     localStorage.setItem('microtools:session', rawSession!);
-    session.restoreOnStartup();
+    await session.restoreOnStartup();
     expect(workspaceTabs.openTabs().length).toBe(parsedSession.tabs.length);
     expect(workspaceTabs.activeTab()?.toolId).toBe('diff-studio');
 

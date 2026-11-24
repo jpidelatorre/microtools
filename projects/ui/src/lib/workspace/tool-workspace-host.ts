@@ -1,6 +1,10 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
-import { ToolExecutionService } from '@microtools/core';
+import { Component, DestroyRef, computed, effect, inject, viewChild } from '@angular/core';
+import {
+  TabStateRegistryService,
+  ToolExecutionService,
+  WorkspaceSessionService,
+} from '@microtools/core';
 import { MicrotoolInputParam, resolveInputRole } from '@microtools/plugin-sdk';
 import { MonacoEditor } from '../monaco/monaco-editor';
 import { Shell } from '../shell/shell';
@@ -15,6 +19,52 @@ import { ResolvedOutputComponent, ToolUiRegistryService } from './tool-ui-regist
 export class ToolWorkspaceHost {
   protected readonly execution = inject(ToolExecutionService);
   private readonly uiRegistry = inject(ToolUiRegistryService);
+  private readonly session = inject(WorkspaceSessionService);
+  private readonly tabStateRegistry = inject(TabStateRegistryService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly inputEditor = viewChild<MonacoEditor>('inputEditor');
+  private restoredTabId: string | null = null;
+
+  constructor() {
+    const unregisterCapture = this.tabStateRegistry.registerActiveViewStateCapture(() => {
+      const editor = this.inputEditor();
+      if (!editor) return null;
+      const viewState = editor.saveViewState();
+      return viewState ? { editorViewState: viewState } : null;
+    });
+
+    effect(() => {
+      const tabId = this.session.activeTabId();
+      const editor = this.inputEditor();
+      if (!tabId || !editor) {
+        this.restoredTabId = null;
+        return;
+      }
+      if (this.restoredTabId === tabId) {
+        return;
+      }
+      const saved = this.tabStateRegistry.getTabState(tabId)?.editorViewState as
+        | Parameters<MonacoEditor['restoreViewState']>[0]
+        | undefined;
+      if (saved) {
+        editor.restoreViewState(saved);
+      }
+      this.restoredTabId = tabId;
+    });
+
+    this.destroyRef.onDestroy(() => {
+      unregisterCapture();
+      if (this.restoredTabId) {
+        const viewState = this.inputEditor()?.saveViewState();
+        if (viewState) {
+          this.tabStateRegistry.saveTabSnapshot(this.restoredTabId, {
+            editorViewState: viewState,
+          });
+        }
+      }
+    });
+  }
 
   readonly tool = this.execution.activeTool;
   readonly values = this.execution.values;

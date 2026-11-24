@@ -2,7 +2,13 @@ import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { LayoutService, ToolExecutionService } from '@microtools/core';
+import {
+  LayoutService,
+  TabStateRegistryService,
+  ToolExecutionService,
+  ToolRegistryService,
+  WorkspaceSessionService,
+} from '@microtools/core';
 import {
   MonacoDiff,
   MonacoLoaderService,
@@ -318,5 +324,38 @@ describe('DiffStudioWorkspace', () => {
     disclosure!.click();
     fixture.detectChanges();
     expect(disclosure?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('should save and restore Monaco diffEditorViewState via TabStateRegistryService on Workspace Tab switches', () => {
+    const registry = TestBed.inject(ToolRegistryService);
+    const session = TestBed.inject(WorkspaceSessionService);
+    const tabState = TestBed.inject(TabStateRegistryService);
+
+    registry.registerTool(diffStudio);
+    session.selectTool('diff-studio');
+    const tab1 = session.activeTabId()!;
+    fixture.detectChanges();
+
+    const diffComp = fixture.debugElement.query(By.directive(MonacoDiff))
+      .componentInstance as MonacoDiff;
+    const savedDiffState = {
+      original: { viewState: { scrollTop: 120 } },
+      modified: { viewState: { scrollTop: 240 } },
+    };
+    const saveSpy = vi.spyOn(diffComp, 'saveViewState').mockReturnValue(savedDiffState as never);
+    const restoreSpy = vi.spyOn(diffComp, 'restoreViewState');
+
+    session.selectTool('diff-studio', { originalText: 'tab2' }, { forceNew: true });
+    const tab2 = session.activeTabId()!;
+    fixture.detectChanges();
+
+    expect(tab2).not.toBe(tab1);
+    expect(saveSpy).toHaveBeenCalled();
+    expect(tabState.getTabState(tab1)?.diffEditorViewState).toEqual(savedDiffState);
+
+    session.activateTab(tab1);
+    fixture.detectChanges();
+
+    expect(restoreSpy).toHaveBeenCalledWith(savedDiffState);
   });
 });

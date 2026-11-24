@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { StorageService } from './storage.service';
 
 describe('StorageService', () => {
@@ -112,5 +112,57 @@ describe('StorageService', () => {
     expect(allRecent[0].inputs['index']).toBe(55);
     expect(allRecent[49].inputs['index']).toBe(6);
     expect(service.recentHistory().length).toBe(50);
+  });
+
+  it('should persist, retrieve, and delete tabStates in Dexie v2', async () => {
+    await service.clearTabStates();
+
+    const res = await service.saveTabState({
+      tabId: 'tab-1',
+      toolId: 'text-data-studio',
+      values: { sourceText: '{"hello":"world"}', targetFormat: 'yaml' },
+    });
+    expect(res.saved).toBe(true);
+
+    const fetched = await service.getTabState('tab-1');
+    expect(fetched).toBeDefined();
+    expect(fetched?.tabId).toBe('tab-1');
+    expect(fetched?.toolId).toBe('text-data-studio');
+    expect(fetched?.values).toEqual({ sourceText: '{"hello":"world"}', targetFormat: 'yaml' });
+    expect(typeof fetched?.updatedAt).toBe('number');
+
+    await service.saveTabState({
+      tabId: 'tab-2',
+      toolId: 'diff-studio',
+      values: { originalText: 'a', modifiedText: 'b' },
+    });
+    const all = await service.getAllTabStates();
+    expect(all.length).toBe(2);
+
+    await service.deleteTabState('tab-1');
+    expect(await service.getTabState('tab-1')).toBeUndefined();
+
+    await service.deleteTabStates(['tab-2']);
+    expect((await service.getAllTabStates()).length).toBe(0);
+  });
+
+  it('should skip persisting tabStates exceeding 2 MB and warn', async () => {
+    await service.clearTabStates();
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const oversizedText = 'x'.repeat(2 * 1024 * 1024 + 1024);
+    const res = await service.saveTabState({
+      tabId: 'tab-huge',
+      toolId: 'text-data-studio',
+      values: { sourceText: oversizedText },
+    });
+
+    expect(res.saved).toBe(false);
+    expect(res.reason).toBe('exceeds-limit');
+    expect(res.byteSize).toBeGreaterThan(2 * 1024 * 1024);
+    expect(await service.getTabState('tab-huge')).toBeUndefined();
+    expect(warnSpy).toHaveBeenCalled();
+
+    warnSpy.mockRestore();
   });
 });

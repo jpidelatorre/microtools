@@ -172,6 +172,11 @@ export class DiffStudioWorkspace {
   private restoredTabId: string | null = null;
 
   constructor() {
+    const unregisterCapture = this.tabStateRegistry.registerActiveViewStateCapture(() => {
+      const viewState = this.monacoDiff()?.saveViewState();
+      return viewState ? { diffEditorViewState: viewState } : null;
+    });
+
     effect(() => {
       const tabId = this.session.activeTabId();
       const diffComp = this.monacoDiff();
@@ -188,7 +193,8 @@ export class DiffStudioWorkspace {
     });
 
     this.destroyRef.onDestroy(() => {
-      const tabId = this.session.activeTabId();
+      unregisterCapture();
+      const tabId = this.restoredTabId ?? this.session.activeTabId();
       const viewState = this.monacoDiff()?.saveViewState();
       if (tabId && viewState) {
         this.tabStateRegistry.saveTabSnapshot(tabId, { diffEditorViewState: viewState });

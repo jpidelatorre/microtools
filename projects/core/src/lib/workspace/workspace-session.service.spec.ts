@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { AuxiliaryPanelService } from '../auxiliary/auxiliary-panel.service';
 import { ToolExecutionService } from '../execution/tool-execution.service';
 import { MicroUrlService } from '../micro-url.service';
 import { StorageService } from '../storage.service';
@@ -18,6 +19,7 @@ describe('WorkspaceSessionService', () => {
   let execution: ToolExecutionService;
   let microUrl: MicroUrlService;
   let storage: StorageService;
+  let auxiliary: AuxiliaryPanelService;
 
   const dataTool: MicrotoolDefinition = {
     id: 'text-data-studio',
@@ -76,6 +78,7 @@ describe('WorkspaceSessionService', () => {
     execution = TestBed.inject(ToolExecutionService);
     microUrl = TestBed.inject(MicroUrlService);
     storage = TestBed.inject(StorageService);
+    auxiliary = TestBed.inject(AuxiliaryPanelService);
     service = TestBed.inject(WorkspaceSessionService);
 
     registry.registerTool(dataTool);
@@ -194,22 +197,22 @@ describe('WorkspaceSessionService', () => {
     expect(service.activeTool()?.id).toBe('diff-studio');
   });
 
-  it('should restore from Micro-URL hash with legacy input mapping on startup', () => {
+  it('should restore from Micro-URL hash with legacy input mapping on startup', async () => {
     const shareUrl = microUrl.createShareUrl({
       toolId: 'text-data-studio',
       inputs: { input: '{"from":"legacy-url"}', targetFormat: 'yaml' },
     });
     const hash = shareUrl.substring(shareUrl.indexOf('#'));
 
-    service.restoreOnStartup(hash);
+    await service.restoreOnStartup(hash);
 
     expect(service.activeTool()?.id).toBe('text-data-studio');
     expect(execution.values()['sourceText']).toBe('{"from":"legacy-url"}');
     expect(execution.values()['targetFormat']).toBe('yaml');
   });
 
-  it('should restore from localStorage session when no hash is provided, or fall back to default tool', () => {
-    service.restoreOnStartup(undefined, 'diff-studio');
+  it('should restore from localStorage session when no hash is provided, or fall back to default tool', async () => {
+    await service.restoreOnStartup(undefined, 'diff-studio');
     expect(service.activeTool()?.id).toBe('diff-studio');
 
     // Now prepare a saved session with data studio active
@@ -222,7 +225,7 @@ describe('WorkspaceSessionService', () => {
     );
     tabs.closeAllTabs();
 
-    service.restoreOnStartup(undefined, 'diff-studio');
+    await service.restoreOnStartup(undefined, 'diff-studio');
     expect(service.activeTabId()).toBe('saved-1');
     expect(service.activeTool()?.id).toBe('text-data-studio');
   });
@@ -281,5 +284,120 @@ describe('WorkspaceSessionService', () => {
 
     service.activateTab(firstTabId);
     expect(execution.values()['sourceText']).toBe('{"unsaved":true}');
+  });
+
+  it('should debounce tabStates persistence to IndexedDB and delete records on close', async () => {
+    await storage.clearTabStates();
+    vi.useFakeTimers();
+
+    service.selectTool('text-data-studio');
+    const tabId = service.activeTabId()!;
+    execution.setValue('sourceText', '{"persisted":true}');
+
+    vi.advanceTimersByTime(500);
+    await vi.waitFor(async () => {
+      const saved = await storage.getTabState(tabId);
+      expect(saved?.values['sourceText']).toBe('{"persisted":true}');
+    });
+
+    service.closeTab(tabId);
+    await vi.waitFor(async () => {
+      expect(await storage.getTabState(tabId)).toBeUndefined();
+    });
+  });
+
+  it('should hydrate TabStateRegistryService from IndexedDB before loading active tab on restoreOnStartup', async () => {
+    await storage.clearTabStates();
+    await storage.saveTabState({
+      tabId: 'reloaded-1',
+      toolId: 'text-data-studio',
+      values: { sourceText: '{"hydrated":"before-load"}', targetFormat: 'yaml' },
+    });
+
+    localStorage.setItem(
+      'microtools:session',
+      JSON.stringify({
+        tabs: [
+          {
+            id: 'reloaded-1',
+            toolId: 'text-data-studio',
+            title: 'Data Format Studio',
+            icon: 'file-code',
+            isPinned: false,
+          },
+        ],
+        activeTabId: 'reloaded-1',
+      })
+    );
+
+    const loadSpy = vi.spyOn(execution, 'loadTool');
+    await service.restoreOnStartup();
+
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+    expect(loadSpy.mock.calls[0][1]).toEqual({
+      sourceText: '{"hydrated":"before-load"}',
+      targetFormat: 'yaml',
+    });
+    expect(execution.values()['sourceText']).toBe('{"hydrated":"before-load"}');
+    expect(execution.result().output).toBe('{"hydrated":"before-load"}');
+  });
+
+  it('should log an Auxiliary Panel warning when a tab payload exceeds 2 MB', async () => {
+    await storage.clearTabStates();
+    vi.useFakeTimers();
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    service.selectTool('text-data-studio');
+    execution.setValue('sourceText', 'a'.repeat(2 * 1024 * 1024 + 512));
+
+    vi.advanceTimersByTime(500);
+    await vi.waitFor(() => {
+      const warnings = auxiliary.outputLogs().filter((l) => l.status === 'warning');
+      expect(warnings.length).toBeGreaterThanOrEqual(1);
+      expect(warnings[0].details).toContain('2 MB');
+    });
+
+    warnSpy.mockRestore();
+  });
+
+  it('should log an Auxiliary Panel warning when generated Micro-URL exceeds 8 KB', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    // Generate high-entropy incompressible string so compressed URL > 8 KB
+    let seed = 0x12345678;
+    let randomChars = '';
+    for (let i = 0; i < 20000; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      randomChars += String.fromCharCode(33 + (seed % 90));
+    }
+
+    service.selectTool('text-data-studio', { sourceText: randomChars });
+    const ok = await service.shareActiveToolState();
+
+    expect(ok).toBe(true);
+    expect(writeText.mock.calls[0][0].length).toBeGreaterThan(8192);
+    const warnings = auxiliary.outputLogs().filter((l) => l.status === 'warning');
+    expect(warnings.length).toBe(1);
+    expect(warnings[0].details).toContain('8 KB');
+
+    warnSpy.mockRestore();
+  });
+
+  it('should log an Auxiliary Panel warning when an incoming Micro-URL hash fails to decompress on startup', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await service.restoreOnStartup('#/tool/text-data-studio?s=corrupted!!!payload', 'diff-studio');
+
+    const warnings = auxiliary.outputLogs().filter((l) => l.status === 'warning');
+    expect(warnings.length).toBe(1);
+    expect(warnings[0].details).toContain('Micro-URL');
+    expect(service.activeTool()?.id).toBe('diff-studio');
+
+    warnSpy.mockRestore();
   });
 });

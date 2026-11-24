@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { MicrotoolDefinition, resolveInputRole } from '@microtools/plugin-sdk';
+import { AuxiliaryPanelService } from '../auxiliary/auxiliary-panel.service';
 import { ToolExecutionRun, ToolExecutionService } from '../execution/tool-execution.service';
 import { MicroUrlService } from '../micro-url.service';
 import { StorageService } from '../storage.service';
@@ -10,6 +11,8 @@ import { WorkspaceTabService } from './workspace-tab.service';
 
 const SESSION_STORAGE_KEY = 'microtools:session';
 const HISTORY_DEBOUNCE_MS = 500;
+const TAB_STATE_DEBOUNCE_MS = 300;
+const MICRO_URL_WARN_BYTES = 8 * 1024;
 const SHARE_COPIED_DURATION_MS = 2000;
 
 const SYSTEM_VIEW_META: Record<SystemViewType, { title: string; icon: string }> = {
@@ -29,10 +32,13 @@ export class WorkspaceSessionService {
   private readonly toolExecution = inject(ToolExecutionService);
   private readonly microUrl = inject(MicroUrlService);
   private readonly storage = inject(StorageService);
+  private readonly auxiliary = inject(AuxiliaryPanelService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly textEncoder = new TextEncoder();
 
   private readonly _shareCopied = signal<boolean>(false);
   private historyTimer: ReturnType<typeof setTimeout> | null = null;
+  private tabStateTimer: ReturnType<typeof setTimeout> | null = null;
   private shareCopiedTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly openTabs = this.workspaceTabs.openTabs;
@@ -54,6 +60,7 @@ export class WorkspaceSessionService {
   constructor() {
     const unsubscribe = this.toolExecution.onRunComplete((run) => {
       this.scheduleHistorySave(run);
+      this.scheduleTabStateSave(run);
     });
 
     this.destroyRef.onDestroy(() => {
@@ -61,6 +68,10 @@ export class WorkspaceSessionService {
       if (this.historyTimer !== null) {
         clearTimeout(this.historyTimer);
         this.historyTimer = null;
+      }
+      if (this.tabStateTimer !== null) {
+        clearTimeout(this.tabStateTimer);
+        this.tabStateTimer = null;
       }
       if (this.shareCopiedTimer !== null) {
         clearTimeout(this.shareCopiedTimer);
@@ -124,7 +135,12 @@ export class WorkspaceSessionService {
 
   closeTab(tabId: string): void {
     const wasActive = this.workspaceTabs.activeTabId() === tabId;
+    if (wasActive && this.tabStateTimer !== null) {
+      clearTimeout(this.tabStateTimer);
+      this.tabStateTimer = null;
+    }
     this.tabStateRegistry.clearTabState(tabId);
+    void this.storage.deleteTabState(tabId);
     this.workspaceTabs.closeTab(tabId);
     if (wasActive) {
       this.loadTabIntoExecution(this.workspaceTabs.activeTabId());
@@ -154,8 +170,13 @@ export class WorkspaceSessionService {
 
   private closeTabsAndReload(tabsToClear: WorkspaceTab[], applyClose: () => void): void {
     this.saveActiveTabSnapshot();
+    const removedIds: string[] = [];
     for (const tab of tabsToClear) {
       this.tabStateRegistry.clearTabState(tab.id);
+      removedIds.push(tab.id);
+    }
+    if (removedIds.length > 0) {
+      void this.storage.deleteTabStates(removedIds);
     }
 
     const prevActiveId = this.workspaceTabs.activeTabId();
@@ -190,7 +211,7 @@ export class WorkspaceSessionService {
     this.saveSession();
   }
 
-  restoreOnStartup(hash?: string, defaultToolId = 'text-data-studio'): void {
+  async restoreOnStartup(hash?: string, defaultToolId = 'text-data-studio'): Promise<void> {
     if (hash) {
       const restored = this.microUrl.restoreFromHash(hash);
       if (restored) {
@@ -201,6 +222,17 @@ export class WorkspaceSessionService {
           return;
         }
       }
+      if (this.microUrl.hasSharePayload(hash)) {
+        const msg =
+          'Failed to decompress or parse the incoming Micro-URL state payload; falling back to saved session or default tool.';
+        console.warn(msg);
+        this.auxiliary.logMessage({
+          toolId: 'workspace',
+          operation: 'Micro-URL Restore Warning',
+          status: 'warning',
+          details: msg,
+        });
+      }
     }
 
     if (typeof localStorage !== 'undefined') {
@@ -209,6 +241,19 @@ export class WorkspaceSessionService {
         if (rawSession) {
           const session = JSON.parse(rawSession);
           if (session && Array.isArray(session.tabs) && session.tabs.length > 0) {
+            const persistedStates = await this.storage.getAllTabStates();
+            const openTabIds = new Set(
+              (session.tabs as WorkspaceTab[]).map((t) => t.id)
+            );
+            for (const state of persistedStates) {
+              if (openTabIds.has(state.tabId) && !this.tabStateRegistry.getTabState(state.tabId)) {
+                this.tabStateRegistry.saveTabSnapshot(state.tabId, {
+                  toolId: state.toolId,
+                  values: state.values,
+                });
+              }
+            }
+
             this.workspaceTabs.restoreSession(session);
             const targetId = session.activeTabId ?? session.tabs[0]?.id ?? null;
             if (targetId && this.workspaceTabs.activeTabId() !== targetId) {
@@ -234,6 +279,18 @@ export class WorkspaceSessionService {
       toolId: tool.id,
       inputs: this.toolExecution.getSnapshot(),
     });
+
+    const byteLength = this.textEncoder.encode(shareUrl).length;
+    if (byteLength > MICRO_URL_WARN_BYTES) {
+      const msg = `Generated Micro-URL is ${(byteLength / 1024).toFixed(1)} KB (exceeds 8 KB limit) and may be truncated by some browsers or messaging apps.`;
+      console.warn(msg);
+      this.auxiliary.logMessage({
+        toolId: tool.id,
+        operation: 'Micro-URL Warning',
+        status: 'warning',
+        details: msg,
+      });
+    }
 
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
@@ -273,9 +330,11 @@ export class WorkspaceSessionService {
     const currentTab = this.workspaceTabs.activeTab();
     if (!currentTab || isSystemTab(currentTab.toolId)) return;
 
+    const viewState = this.tabStateRegistry.captureActiveViewState();
     this.tabStateRegistry.saveTabSnapshot(currentTab.id, {
       toolId: currentTab.toolId,
       values: this.toolExecution.getSnapshot(),
+      ...(viewState ?? {}),
     });
   }
 
@@ -326,5 +385,41 @@ export class WorkspaceSessionService {
         inputs: run.values,
       });
     }, HISTORY_DEBOUNCE_MS);
+  }
+
+  private scheduleTabStateSave(run: ToolExecutionRun): void {
+    const activeTab = this.workspaceTabs.activeTab();
+    if (!activeTab || isSystemTab(activeTab.toolId) || activeTab.toolId !== run.toolId) {
+      return;
+    }
+
+    const tabId = activeTab.id;
+    const toolId = activeTab.toolId;
+    const values = { ...run.values };
+
+    if (this.tabStateTimer !== null) {
+      clearTimeout(this.tabStateTimer);
+    }
+    this.tabStateTimer = setTimeout(() => {
+      this.tabStateTimer = null;
+      void this.persistTabState(tabId, toolId, values);
+    }, TAB_STATE_DEBOUNCE_MS);
+  }
+
+  private async persistTabState(
+    tabId: string,
+    toolId: string,
+    values: Record<string, unknown>
+  ): Promise<void> {
+    const result = await this.storage.saveTabState({ tabId, toolId, values });
+    if (!result.saved && result.reason === 'exceeds-limit') {
+      const sizeMb = ((result.byteSize ?? 0) / (1024 * 1024)).toFixed(2);
+      this.auxiliary.logMessage({
+        toolId,
+        operation: 'Local State Persistence Warning',
+        status: 'warning',
+        details: `Tab "${tabId}" payload (${sizeMb} MB) exceeds the 2 MB per-tab IndexedDB persistence limit and was not saved.`,
+      });
+    }
   }
 }

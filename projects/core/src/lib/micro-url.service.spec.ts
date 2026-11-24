@@ -94,4 +94,26 @@ describe('MicroUrlService', () => {
 
     expect(normalized['sourceText']).toBe('{"explicit":true}');
   });
+
+  it('should round-trip Diff Studio inputs, language, view, and preprocessing options cleanly', () => {
+    const diffPayload: ToolStatePayload = {
+      toolId: 'diff-studio',
+      inputs: {
+        originalText: 'const a = 1;\nconst b = 2;',
+        modifiedText: 'const a = 1;\nconst b = 3;',
+        language: 'typescript',
+        inlineView: true,
+        ignoreTrimWhitespace: true,
+        collapseWhitespace: true,
+        ignoreCase: true,
+        ignoreEmptyLines: false,
+      },
+    };
+
+    const shareUrl = service.createShareUrl(diffPayload, 'https://microtools.dev');
+    const hash = shareUrl.substring(shareUrl.indexOf('#'));
+    const restored = service.restoreFromHash(hash);
+
+    expect(restored).toEqual(diffPayload);
+  });
 });

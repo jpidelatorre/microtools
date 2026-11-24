@@ -263,6 +263,10 @@
   color: #60a5fa;
 }
 
+.badge-warning {
+  color: #fbbf24;
+}
+
 .log-op {
   color: var(--ide-fg-primary, #ffffff);
   font-weight: 500;
