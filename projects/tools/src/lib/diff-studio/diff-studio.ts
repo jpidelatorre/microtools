@@ -1,26 +1,33 @@
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
-import { computeDiff, DiffFilterOptions } from './diff-engine';
+import { Change } from 'diff';
+import { computeDiff } from './diff-engine';
+import { defaultDiffPreprocessingRegistry } from './diff-preprocessing-registry';
 
 export interface DiffStudioInput {
   originalText: string;
   modifiedText: string;
+  language?: string;
+  inlineView?: boolean;
+  ignoreTrimWhitespace?: boolean;
+  collapseWhitespace?: boolean;
   ignoreWhitespace?: boolean;
   ignoreCase?: boolean;
-  trimLines?: boolean;
   ignoreEmptyLines?: boolean;
-  inlineView?: boolean;
+  [key: string]: unknown;
 }
 
 export interface DiffStudioStats {
   added: number;
   removed: number;
   unchanged: number;
+  hunks: number;
   similarity: number;
 }
 
 export interface DiffStudioData {
   original: string;
   modified: string;
+  activeFilters: string[];
   stats: DiffStudioStats;
 }
 
@@ -38,6 +45,22 @@ const DEFAULT_MODIFIED_SAMPLE = `function calculateTotal(items, taxRate = 0.05) 
   return subtotal + tax;
 }`;
 
+function countHunks(changes: readonly Change[]): number {
+  let hunks = 0;
+  let inChange = false;
+  for (const change of changes) {
+    if (change.added || change.removed) {
+      if (!inChange) {
+        hunks++;
+        inChange = true;
+      }
+    } else {
+      inChange = false;
+    }
+  }
+  return hunks;
+}
+
 export const diffStudio: MicrotoolDefinition<
   DiffStudioInput,
   MicrotoolExecutionResult<DiffStudioData>
@@ -46,10 +69,10 @@ export const diffStudio: MicrotoolDefinition<
   name: 'Code & Text Diff Studio',
   category: 'text',
   description:
-    'Compare two documents with customizable preprocessing filters (whitespace, casing, empty lines) and visual diff view.',
+    'Compare two documents in a bidirectional editable diff workspace with language highlighting, hunk navigation, non-destructive preprocessing filters, and unified .patch export.',
   icon: 'git-compare',
   tags: ['diff', 'compare', 'code', 'text', 'merge', 'changes', 'patch'],
-  workspaceType: 'diff-editor',
+  workspaceType: 'custom',
   inputs: [
     {
       id: 'originalText',
@@ -70,33 +93,33 @@ export const diffStudio: MicrotoolDefinition<
       placeholder: 'Modified text/code...',
     },
     {
-      id: 'ignoreWhitespace',
-      label: 'Ignore Whitespace',
+      id: 'language',
+      label: 'Language',
+      type: 'select',
+      role: 'option',
+      defaultValue: 'typescript',
+    },
+    {
+      id: 'inlineView',
+      label: 'Inline View',
       type: 'boolean',
       role: 'option',
       defaultValue: false,
     },
     {
-      id: 'ignoreCase',
-      label: 'Ignore Casing',
+      id: 'ignoreTrimWhitespace',
+      label: 'Ignore Trim Whitespace',
       type: 'boolean',
       role: 'option',
       defaultValue: false,
     },
-    {
-      id: 'trimLines',
-      label: 'Trim Lines',
-      type: 'boolean',
-      role: 'option',
+    ...defaultDiffPreprocessingRegistry.getAll().map((ext) => ({
+      id: ext.id,
+      label: ext.label,
+      type: 'boolean' as const,
+      role: 'option' as const,
       defaultValue: false,
-    },
-    {
-      id: 'ignoreEmptyLines',
-      label: 'Ignore Blank Lines',
-      type: 'boolean',
-      role: 'option',
-      defaultValue: false,
-    },
+    })),
   ],
   outputs: [
     {
@@ -106,22 +129,33 @@ export const diffStudio: MicrotoolDefinition<
     },
   ],
   execute: (inputs: DiffStudioInput): MicrotoolExecutionResult<DiffStudioData> => {
-    const languages = { input: 'typescript', output: 'typescript' };
+    const language = typeof inputs.language === 'string' && inputs.language ? inputs.language : 'typescript';
+    const languages = { input: language, output: language };
 
     try {
-      const filters: DiffFilterOptions = {
-        ignoreWhitespace: inputs.ignoreWhitespace ?? false,
-        ignoreCase: inputs.ignoreCase ?? false,
-        trimLines: inputs.trimLines ?? false,
-        ignoreEmptyLines: inputs.ignoreEmptyLines ?? false,
-      };
+      const rawOriginal = inputs.originalText ?? '';
+      const rawModified = inputs.modifiedText ?? '';
 
-      const result = computeDiff(inputs.originalText ?? '', inputs.modifiedText ?? '', filters);
+      const activeFilters = defaultDiffPreprocessingRegistry
+        .getAll()
+        .filter((ext) => {
+          if (ext.id === 'collapseWhitespace') {
+            return Boolean(inputs.collapseWhitespace ?? inputs.ignoreWhitespace);
+          }
+          return Boolean(inputs[ext.id]);
+        })
+        .map((ext) => ext.id);
+
+      const filteredOriginal = defaultDiffPreprocessingRegistry.apply(rawOriginal, activeFilters);
+      const filteredModified = defaultDiffPreprocessingRegistry.apply(rawModified, activeFilters);
+
+      const result = computeDiff(filteredOriginal, filteredModified);
 
       const stats: DiffStudioStats = {
         added: result.addedCount,
         removed: result.removedCount,
         unchanged: result.unchangedCount,
+        hunks: countHunks(result.changes),
         similarity: result.similarityPercent,
       };
 
@@ -131,8 +165,9 @@ export const diffStudio: MicrotoolDefinition<
         output: summary,
         isValid: true,
         data: {
-          original: result.filteredOriginal,
-          modified: result.filteredModified,
+          original: filteredOriginal,
+          modified: filteredModified,
+          activeFilters,
           stats,
         },
         languages,
@@ -145,7 +180,8 @@ export const diffStudio: MicrotoolDefinition<
         data: {
           original: inputs.originalText ?? '',
           modified: inputs.modifiedText ?? '',
-          stats: { added: 0, removed: 0, unchanged: 0, similarity: 0 },
+          activeFilters: [],
+          stats: { added: 0, removed: 0, unchanged: 0, hunks: 0, similarity: 0 },
         },
         languages,
       };

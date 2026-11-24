@@ -287,7 +287,7 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(toolExecution.result().output).toBe('HelloWorld');
   });
 
-  it('should render Diff Studio dual input columns, swap inputs, show stats, and use horizontal split', () => {
+  it('should render Diff Studio custom workspace, swap inputs, and show diff stats', () => {
     session.selectTool('diff-studio');
     toolExecution.patchValues({
       originalText: 'Line A\nLine B',
@@ -296,12 +296,11 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const cols = compiled.querySelectorAll('.diff-input-col');
-    expect(cols.length).toBe(2);
-    expect(cols[0].textContent).toContain('Original (Before)');
-    expect(cols[1].textContent).toContain('Modified (After)');
+    expect(compiled.querySelector('microtools-diff-studio-workspace')).toBeTruthy();
+    expect(compiled.querySelectorAll('microtools-monaco-diff').length).toBe(1);
+    expect(compiled.querySelectorAll('.diff-input-col').length).toBe(0);
 
-    const swapBtn = compiled.querySelector('.swap-btn') as HTMLButtonElement;
+    const swapBtn = compiled.querySelector('button[data-testid="swap-diff"]') as HTMLButtonElement;
     expect(swapBtn).toBeTruthy();
     swapBtn.click();
     fixture.detectChanges();
@@ -314,9 +313,6 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(statsBar?.textContent).toContain('Added');
     expect(statsBar?.textContent).toContain('Removed');
     expect(statsBar?.textContent).toContain('% Match');
-
-    const shellContent = compiled.querySelector('.shell-content');
-    expect(shellContent?.classList.contains('layout-horizontal')).toBe(true);
   });
 
   it('should render live error banner and report diagnostics, metrics, and output logs in Auxiliary Panel', () => {

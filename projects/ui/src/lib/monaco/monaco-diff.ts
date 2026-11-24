@@ -81,6 +81,7 @@ export class MonacoDiff {
   readonly diffMetricsChange = output<DiffMetrics>();
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly layoutService = inject(LayoutService);
   private readonly themeService = inject(ThemeService);
@@ -344,6 +345,26 @@ export class MonacoDiff {
 
   toggleFallback(): void {
     this.useNativeFallback.update((current) => !current);
+  }
+
+  focus(): void {
+    if (this.useNativeFallback()) {
+      const textarea = this.elementRef.nativeElement.querySelector(
+        'textarea.native-textarea'
+      ) as HTMLTextAreaElement | null;
+      textarea?.focus();
+      return;
+    }
+
+    const diffEditor = this.diffEditorInstance();
+    if (!diffEditor) {
+      return;
+    }
+    if (typeof diffEditor.focus === 'function') {
+      diffEditor.focus();
+      return;
+    }
+    diffEditor.getModifiedEditor?.()?.focus?.();
   }
 
   saveViewState(): MonacoDiffViewState | null {
