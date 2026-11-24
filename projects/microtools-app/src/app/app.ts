@@ -8,6 +8,8 @@ import {
   MenuService,
   PinnedToolsService,
   SidebarView,
+  StorageService,
+  ToolExecutionService,
   ToolRegistryService,
   WorkspaceSessionService,
 } from '@microtools/core';
@@ -17,7 +19,7 @@ import {
   CommandPalette,
   IdeShell,
   MenuBar,
-  OfflineIndicator,
+  StatusBar,
   SystemView,
   ToolExplorer,
   ToolWorkspaceHost,
@@ -39,7 +41,7 @@ import {
     SystemView,
     AuxiliaryPanel,
     ToolWorkspaceHost,
-    OfflineIndicator,
+    StatusBar,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -54,6 +56,8 @@ export class App {
   protected readonly commandPalette = inject(CommandPaletteService);
   protected readonly actionCatalog = inject(ActionCatalogService);
   protected readonly toolRegistry = inject(ToolRegistryService);
+  protected readonly toolExecution = inject(ToolExecutionService);
+  protected readonly storage = inject(StorageService);
 
   protected readonly tools = this.toolRegistry.allTools;
   protected readonly commands = this.actionCatalog.allCommands;

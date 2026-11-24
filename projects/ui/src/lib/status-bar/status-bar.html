@@ -1,0 +1,52 @@
+<footer class="status-bar" role="contentinfo">
+  <div class="status-left">
+    <button
+      type="button"
+      class="status-btn"
+      (click)="problemsClick.emit()"
+      [attr.aria-label]="problemCount() + ' problems reported'"
+      title="Toggle Problems (Mod+J)"
+    >
+      <span class="status-icon" aria-hidden="true">{{ problemCount() > 0 ? '🔴' : '✅' }}</span>
+      <span>{{ problemCount() }} Problems</span>
+    </button>
+
+    <button
+      type="button"
+      class="status-btn"
+      (click)="metricsClick.emit()"
+      title="Toggle Execution Metrics"
+    >
+      <span class="status-icon" aria-hidden="true">📊</span>
+      @if (metrics(); as m) {
+        <span>{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span>
+      } @else {
+        <span>Metrics</span>
+      }
+    </button>
+  </div>
+
+  <div class="status-right">
+    @if (activeTool(); as tool) {
+      <span class="status-tool" data-testid="status-active-tool">
+        <span class="status-icon" aria-hidden="true">{{ toolIcon() }}</span>
+        <span class="status-tool-name">{{ tool.name }}</span>
+      </span>
+    }
+
+    @if (modeMetadata(); as meta) {
+      <span class="status-meta" data-testid="status-mode-meta">{{ meta }}</span>
+    }
+
+    <span
+      class="status-network-pill"
+      [class.offline]="!isOnline()"
+      data-testid="status-network-pill"
+      role="status"
+      [attr.aria-label]="isOnline() ? 'Online' : 'Offline'"
+    >
+      <span class="network-dot" aria-hidden="true"></span>
+      <span>{{ isOnline() ? 'Online' : 'Offline' }}</span>
+    </span>
+  </div>
+</footer>

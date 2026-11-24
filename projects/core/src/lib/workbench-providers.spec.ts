@@ -143,6 +143,14 @@ describe('workbench-providers', () => {
 
     const toolsMenu = groups.find((g) => g.id === 'tools')!;
     expect(toolsMenu.items.map((i) => i.label)).toEqual(['Tool A', 'Tool B']);
+
+    const pinned = TestBed.inject(PinnedToolsService);
+    pinned.togglePin('tool-b');
+    const updatedToolsMenu = menuService.menus().find((g) => g.id === 'tools')!;
+    expect(updatedToolsMenu.items[0].label).toBe('Tool B');
+    expect(updatedToolsMenu.items[0].id).toContain('pinned');
+    expect(updatedToolsMenu.items[1].isDivider).toBe(true);
+    expect(updatedToolsMenu.items.slice(2).map((i) => i.label)).toEqual(['Tool A', 'Tool B']);
   });
 
   it('provideWorkbench should load pinned tools and restore defaultToolId when autoRestore is enabled', async () => {

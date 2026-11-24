@@ -111,42 +111,90 @@
         </div>
       }
     } @else if (activeView() === 'favorites') {
-      <div class="tool-list" role="group">
-        @for (tool of favoriteTools(); track tool.id) {
-          <div
-            class="tool-tree-item"
-            [class.selected]="activeToolId() === tool.id"
-            [attr.data-testid]="'tool-tree-item-' + tool.id"
-            tabindex="0"
-            role="treeitem"
-            [attr.aria-selected]="activeToolId() === tool.id"
-            [attr.aria-label]="tool.name"
-            (click)="onToolClick(tool)"
-            (keydown)="onToolKeydown($event, tool)"
-          >
-            <span class="tool-item-icon" aria-hidden="true">
-              {{ getToolIcon(tool.icon) }}
-            </span>
-            <div class="tool-item-content">
-              <span class="tool-item-name">{{ tool.name }}</span>
-              <span class="tool-item-desc">{{ tool.description }}</span>
+      <div class="favorites-section">
+        <div class="section-header-bar">
+          <span class="section-header-title">PINNED FAVORITES</span>
+        </div>
+        <div class="tool-list" role="group">
+          @for (tool of favoriteTools(); track tool.id) {
+            <div
+              class="tool-tree-item"
+              [class.selected]="activeToolId() === tool.id"
+              [attr.data-testid]="'tool-tree-item-' + tool.id"
+              tabindex="0"
+              role="treeitem"
+              [attr.aria-selected]="activeToolId() === tool.id"
+              [attr.aria-label]="tool.name"
+              (click)="onToolClick(tool)"
+              (keydown)="onToolKeydown($event, tool)"
+            >
+              <span class="tool-item-icon" aria-hidden="true">
+                {{ getToolIcon(tool.icon) }}
+              </span>
+              <div class="tool-item-content">
+                <span class="tool-item-name">{{ tool.name }}</span>
+                <span class="tool-item-desc">{{ tool.description }}</span>
+              </div>
+              <button
+                type="button"
+                class="tool-item-pin pinned"
+                (click)="onTogglePin($event, tool.id)"
+                [attr.aria-label]="'Unpin ' + tool.name"
+                title="Unpin from favorites"
+              >
+                <span aria-hidden="true">★</span>
+              </button>
             </div>
+          } @empty {
+            <div class="sidebar-empty">
+              <p>No favorites pinned yet.</p>
+              <span class="hint">Click ☆ next to any tool to pin it here.</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="history-section" data-testid="recent-history-section">
+        <div class="section-header-bar">
+          <span class="section-header-title">RECENT HISTORY</span>
+          @if (recentHistory().length > 0) {
             <button
               type="button"
-              class="tool-item-pin pinned"
-              (click)="onTogglePin($event, tool.id)"
-              [attr.aria-label]="'Unpin ' + tool.name"
-              title="Unpin from favorites"
+              class="clear-history-btn"
+              data-testid="clear-history-btn"
+              (click)="clearHistory.emit()"
+              title="Clear Recent History"
             >
-              <span aria-hidden="true">★</span>
+              Clear
             </button>
-          </div>
-        } @empty {
-          <div class="sidebar-empty">
-            <p>No favorites pinned yet.</p>
-            <span class="hint">Click ☆ next to any tool to pin it here.</span>
-          </div>
-        }
+          }
+        </div>
+
+        <div class="tool-list" role="group">
+          @for (entry of recentHistory(); track entry.id ?? $index; let i = $index) {
+            @let tool = getToolById(entry.toolId);
+            <button
+              type="button"
+              class="history-item-btn"
+              [attr.data-testid]="'history-item-' + i"
+              (click)="historySelect.emit(entry)"
+              [title]="'Open ' + (tool?.name ?? entry.toolId) + ' in a new tab'"
+            >
+              <span class="tool-item-icon" aria-hidden="true">
+                {{ getToolIcon(tool?.icon ?? 'zap') }}
+              </span>
+              <div class="tool-item-content">
+                <span class="tool-item-name">{{ tool?.name ?? entry.toolId }}</span>
+                <span class="tool-item-desc">{{ getHistoryPreview(entry) }}</span>
+              </div>
+              <span class="history-time">{{ formatHistoryTime(entry.timestamp) }}</span>
+            </button>
+          } @empty {
+            <div class="sidebar-empty">
+              <p>No recent tool history yet.</p>
+            </div>
+          }
+        </div>
       </div>
     } @else if (activeView() === 'settings') {
       <div class="settings-quick-pane">

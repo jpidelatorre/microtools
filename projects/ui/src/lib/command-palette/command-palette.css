@@ -93,6 +93,21 @@
   padding: 6px;
 }
 
+.palette-group-header {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--ide-fg-muted, #888888);
+  padding: 8px 10px 4px;
+  user-select: none;
+}
+
+.item-pin-badge {
+  color: #eab308;
+  font-size: 12px;
+}
+
 .palette-item {
   display: flex;
   align-items: center;
