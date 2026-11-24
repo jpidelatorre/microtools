@@ -15,7 +15,7 @@
           [value]="original()"
           [readonly]="readOnly()"
           (input)="onOriginalInput($event)"
-          aria-label="Original text"
+          [attr.aria-label]="originalAriaLabel()"
         ></textarea>
       </div>
       <div class="native-diff-pane">
@@ -25,7 +25,7 @@
           [value]="modified()"
           [readonly]="readOnly()"
           (input)="onModifiedInput($event)"
-          aria-label="Modified text"
+          [attr.aria-label]="modifiedAriaLabel()"
         ></textarea>
       </div>
     </div>
@@ -34,7 +34,7 @@
       #diffContainer
       class="monaco-diff-container"
       role="region"
-      aria-label="Monaco Diff Editor"
+      [attr.aria-label]="ariaLabel()"
     ></div>
   }
 </microtools-monaco-shell>

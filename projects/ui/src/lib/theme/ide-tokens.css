@@ -22,6 +22,8 @@
   --ide-font-editor: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', Menlo, Monaco, Consolas, 'Courier New', monospace;
   --ide-font-size-ui: 13px;
   --ide-font-size-editor: 13px;
+  --ide-letter-spacing-ui: 0px;
+  --ide-letter-spacing-editor: 0px;
 
   /* Default Dark Theme (vs-dark) */
   --ide-bg-app: #181818;

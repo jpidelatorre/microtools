@@ -11,10 +11,10 @@
       (input)="onNativeInput($event)"
       [readOnly]="readOnly()"
       [placeholder]="placeholder()"
-      aria-label="Code and text editor"
+      [attr.aria-label]="ariaLabel()"
       spellcheck="false"
     ></textarea>
   } @else {
-    <div #editorContainer class="monaco-container" role="region" aria-label="Monaco Editor"></div>
+    <div #editorContainer class="monaco-container" role="region" [attr.aria-label]="ariaLabel()"></div>
   }
 </microtools-monaco-shell>

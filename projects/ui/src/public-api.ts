@@ -5,6 +5,7 @@
 export * from './lib/shell/shell';
 export * from './lib/shell/ide-shell';
 export * from './lib/monaco/monaco-config';
+export * from './lib/monaco/monaco-loader';
 export * from './lib/monaco/monaco-editor';
 export * from './lib/monaco/monaco-diff';
 export * from './lib/settings/settings';

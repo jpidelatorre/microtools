@@ -86,13 +86,13 @@ export class ThemeService {
     }
 
     const ui = this._uiFont();
-    root.style.setProperty('--ui-font-family', ui.family);
-    root.style.setProperty('--ui-font-size', `${ui.size}px`);
-    root.style.setProperty('--ui-letter-spacing', `${ui.letterSpacing}px`);
+    root.style.setProperty('--ide-font-ui', ui.family);
+    root.style.setProperty('--ide-font-size-ui', `${ui.size}px`);
+    root.style.setProperty('--ide-letter-spacing-ui', `${ui.letterSpacing}px`);
 
     const editor = this._editorFont();
-    root.style.setProperty('--editor-font-family', editor.family);
-    root.style.setProperty('--editor-font-size', `${editor.size}px`);
-    root.style.setProperty('--editor-letter-spacing', `${editor.letterSpacing}px`);
+    root.style.setProperty('--ide-font-editor', editor.family);
+    root.style.setProperty('--ide-font-size-editor', `${editor.size}px`);
+    root.style.setProperty('--ide-letter-spacing-editor', `${editor.letterSpacing}px`);
   }
 }
