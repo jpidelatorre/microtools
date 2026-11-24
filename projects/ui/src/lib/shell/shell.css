@@ -260,3 +260,117 @@
   width: 24px;
   height: 2px;
 }
+
+/* Output Status Dot on Single Pane Output Tab */
+.output-status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-left: 5px;
+  flex-shrink: 0;
+}
+
+.output-status-dot.status-updated {
+  background-color: var(--ide-success-fg, #4ade80);
+}
+
+.output-status-dot.status-error {
+  background-color: var(--ide-error-fg, #f87171);
+}
+
+.tab-btn.active .output-status-dot.status-updated {
+  background-color: #ffffff;
+}
+
+/* Stacked Mode Options Disclosure */
+.stacked-options-disclosure {
+  background: var(--ide-bg-sidebar, #1f1f1f);
+  border-bottom: 1px solid var(--ide-border, #2d2d2d);
+}
+
+.stacked-options-toggle {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--ide-fg-primary, #cccccc);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.stacked-options-toggle:hover {
+  background: var(--ide-bg-hover, rgba(255, 255, 255, 0.06));
+}
+
+.stacked-options-label {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.stacked-options-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ide-fg-secondary, #999999);
+  font-size: 11px;
+}
+
+.stacked-options-chevron {
+  flex-shrink: 0;
+  font-size: 11px;
+  transition: transform 0.15s ease;
+}
+
+.stacked-options-chevron.expanded {
+  transform: rotate(180deg);
+}
+
+/* Mobile Touch Targets & Expanded Options (< 768px) */
+@media (max-width: 767px) {
+  .mobile-controls-bar {
+    height: auto;
+    min-height: 48px;
+    max-height: none;
+    padding: 4px 8px;
+  }
+
+  .tab-bar {
+    height: auto;
+    min-height: 40px;
+    max-height: none;
+  }
+
+  .tab-btn {
+    height: 40px;
+    min-height: 40px;
+    min-width: 44px;
+  }
+
+  .mode-switch-btn {
+    height: 40px;
+    min-height: 40px;
+    min-width: 44px;
+  }
+
+  .shell-options-bar {
+    height: auto;
+    min-height: 40px;
+    max-height: none;
+    padding: 8px 12px;
+    overflow-x: visible;
+    white-space: normal;
+  }
+}

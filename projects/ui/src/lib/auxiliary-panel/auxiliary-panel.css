@@ -289,3 +289,19 @@
 .empty-icon {
   font-size: 14px;
 }
+
+@media (max-width: 767px) {
+  .aux-header {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .aux-tab-btn {
+    min-height: 40px;
+  }
+
+  .aux-action-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

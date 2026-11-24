@@ -3,9 +3,10 @@ import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ToolExecutionService } from '@microtools/core';
+import { LayoutService, ToolExecutionService } from '@microtools/core';
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import { MonacoEditor } from '../monaco/monaco-editor';
+import { Shell } from '../shell/shell';
 import { ToolUiRegistryService } from './tool-ui-registry.service';
 import { ToolWorkspaceHost } from './tool-workspace-host';
 
@@ -389,5 +390,36 @@ describe('ToolWorkspaceHost', () => {
     expect(customOutput).toBeTruthy();
     expect(customOutput?.textContent).toContain('Custom Output: {"a":1}');
     expect(el.querySelectorAll('microtools-monaco-editor').length).toBe(1);
+  });
+
+  it('should pass optionsSummary and outputStatus to microtools-shell', () => {
+    const layoutService = TestBed.inject(LayoutService);
+    layoutService.setIsMobile(true);
+    layoutService.setMobileMode('single');
+    layoutService.setActiveTab('input');
+
+    execution.loadTool(dualTool);
+    fixture.detectChanges();
+
+    const shell = fixture.debugElement.query(By.directive(Shell)).componentInstance as Shell;
+    expect(shell.optionsSummary()).toContain('Format');
+    expect(shell.optionsSummary()).toContain('2 Spaces');
+    expect(shell.outputStatus()).toBe('idle');
+
+    // Editing input updates outputStatus to 'updated'
+    execution.setValue('source', '{"b":2}');
+    fixture.detectChanges();
+    expect(shell.outputStatus()).toBe('updated');
+
+    // Viewing output tab clears outputStatus back to 'idle'
+    layoutService.setActiveTab('output');
+    fixture.detectChanges();
+    expect(shell.outputStatus()).toBe('idle');
+
+    // Switching back to input and producing an error sets outputStatus to 'error'
+    layoutService.setActiveTab('input');
+    execution.setValue('source', 'INVALID');
+    fixture.detectChanges();
+    expect(shell.outputStatus()).toBe('error');
   });
 });

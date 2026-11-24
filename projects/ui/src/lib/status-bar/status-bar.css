@@ -100,6 +100,18 @@
 }
 
 @media (max-width: 767px) {
+  .status-bar {
+    height: auto;
+    min-height: 40px;
+    padding: 0 8px;
+  }
+
+  .status-btn {
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0 8px;
+  }
+
   .status-tool-name {
     display: none;
   }
