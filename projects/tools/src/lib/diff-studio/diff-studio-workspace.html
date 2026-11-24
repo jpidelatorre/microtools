@@ -1,0 +1,179 @@
+<div class="diff-workspace">
+  <span class="sr-only" aria-live="polite">{{ announcement() }}</span>
+
+  <header class="diff-toolbar" role="toolbar" aria-label="Diff Studio toolbar">
+    <div class="toolbar-row toolbar-row-primary">
+      <label class="toolbar-select-label">
+        <span class="toolbar-label-text">Language</span>
+        <select
+          class="toolbar-select"
+          aria-label="Diff language"
+          [value]="language()"
+          (change)="onLanguageChange($event)"
+        >
+          @for (opt of languageOptions(); track opt.id) {
+            <option [value]="opt.id" [selected]="language() === opt.id">
+              {{ opt.label }}
+            </option>
+          }
+        </select>
+      </label>
+
+      @if (!isMobile()) {
+        <button
+          type="button"
+          class="toolbar-btn"
+          data-testid="toggle-inline-view"
+          [attr.aria-pressed]="inlineView()"
+          (click)="toggleInlineView()"
+        >
+          {{ inlineView() ? 'Side-by-Side' : 'Inline' }}
+        </button>
+      }
+
+      <div class="hunk-nav-group" role="group" aria-label="Change navigation">
+        <button
+          type="button"
+          class="toolbar-btn icon-btn"
+          data-testid="prev-hunk"
+          aria-label="Previous change (Shift+F7)"
+          title="Previous change (Shift+F7)"
+          [disabled]="totalHunks() === 0"
+          (click)="prevChange()"
+        >
+          ▲
+        </button>
+        <span class="hunk-counter" aria-label="Current change">{{ activeChangeIndex() }} / {{ totalHunks() }}</span>
+        <button
+          type="button"
+          class="toolbar-btn icon-btn"
+          data-testid="next-hunk"
+          aria-label="Next change (F7)"
+          title="Next change (F7)"
+          [disabled]="totalHunks() === 0"
+          (click)="nextChange()"
+        >
+          ▼
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="toolbar-btn"
+        data-testid="swap-diff"
+        aria-label="Swap original and modified inputs"
+        (click)="swap()"
+      >
+        ⇄ Swap
+      </button>
+
+      <button
+        type="button"
+        class="toolbar-btn"
+        data-testid="clear-diff"
+        aria-label="Clear original and modified inputs"
+        (click)="clear()"
+      >
+        Clear
+      </button>
+
+      <div class="patch-actions-group" role="group" aria-label="Patch export">
+        <button
+          type="button"
+          class="toolbar-btn"
+          data-testid="copy-patch"
+          (click)="copyPatch()"
+        >
+          Copy Patch
+        </button>
+        <button
+          type="button"
+          class="toolbar-btn"
+          data-testid="download-patch"
+          (click)="downloadPatch()"
+        >
+          Download .patch
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar-row toolbar-row-secondary">
+      <div class="diff-stats-bar" aria-label="Diff Statistics">
+        <span class="stat-badge added">+{{ addedCount() }} Added</span>
+        <span class="stat-badge removed">-{{ removedCount() }} Removed</span>
+        <span class="stat-badge similarity">{{ similarityPercent() }}% Match</span>
+      </div>
+
+      @if (isMobile()) {
+        <button
+          type="button"
+          class="toolbar-btn filters-disclosure-btn"
+          data-testid="mobile-filters-toggle"
+          [attr.aria-expanded]="filtersExpanded()"
+          (click)="toggleMobileFilters()"
+        >
+          Filters ({{ activeFilterCount() }}) {{ filtersExpanded() ? '▴' : '▾' }}
+        </button>
+      }
+
+      @if (!isMobile() || filtersExpanded()) {
+        <div class="diff-filters-group" role="group" aria-label="Diff options and preprocessing filters">
+          <label class="filter-checkbox-label">
+            <input
+              type="checkbox"
+              data-testid="ignore-trim-whitespace"
+              [checked]="ignoreTrimWhitespace()"
+              (change)="onIgnoreTrimWhitespaceChange($event)"
+            />
+            <span>Ignore Trim Whitespace</span>
+          </label>
+
+          @for (ext of filterExtensions; track ext.id) {
+            <label class="filter-checkbox-label">
+              <input
+                type="checkbox"
+                [attr.data-filter-id]="ext.id"
+                [checked]="!!values()[ext.id]"
+                (change)="onFilterToggle(ext.id, ext.label, $event)"
+              />
+              <span>{{ ext.label }}</span>
+            </label>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (isFilteredView()) {
+    <div class="filtered-view-banner" role="status">
+      <span class="filtered-banner-text">
+        <strong>Filtered View (Read-Only):</strong>
+        Showing preprocessed comparison ({{ activeFilterLabels().join(', ') }}). Raw inputs are preserved.
+      </span>
+      <button
+        type="button"
+        class="clear-filters-btn"
+        data-testid="clear-filters-btn"
+        (click)="clearFilters()"
+      >
+        Clear Filters to Edit
+      </button>
+    </div>
+  }
+
+  <div class="diff-editor-area">
+    <microtools-monaco-diff
+      [original]="displayedOriginal()"
+      (originalChange)="onOriginalChange($event)"
+      [modified]="displayedModified()"
+      (modifiedChange)="onModifiedChange($event)"
+      [language]="language()"
+      [renderSideBySide]="renderSideBySide()"
+      [ignoreTrimWhitespace]="ignoreTrimWhitespace()"
+      [readOnly]="isFilteredView()"
+      originalAriaLabel="Original text"
+      modifiedAriaLabel="Modified text"
+      (diffMetricsChange)="onDiffMetricsChange($event)"
+    />
+  </div>
+</div>

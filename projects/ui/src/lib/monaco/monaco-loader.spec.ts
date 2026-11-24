@@ -177,5 +177,9 @@ describe('MonacoLoaderService', () => {
       expect.objectContaining({ id: 'typescript' })
     );
     expect(mockSetMonarchTokensProvider).toHaveBeenCalledWith('typescript', overrideGrammar);
+
+    // Exposes registered language contributions for UI selectors
+    const contributions = loader.getLanguageContributions();
+    expect(contributions.map((c) => c.id)).toEqual(['toml', 'custom-lazy', 'typescript']);
   });
 });

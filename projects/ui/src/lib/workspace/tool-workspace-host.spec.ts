@@ -5,7 +5,6 @@ import { By } from '@angular/platform-browser';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ToolExecutionService } from '@microtools/core';
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
-import { MonacoDiff } from '../monaco/monaco-diff';
 import { MonacoEditor } from '../monaco/monaco-editor';
 import { ToolUiRegistryService } from './tool-ui-registry.service';
 import { ToolWorkspaceHost } from './tool-workspace-host';
@@ -297,39 +296,16 @@ describe('ToolWorkspaceHost', () => {
     expect(el.querySelector('.error-banner')).toBeNull();
   });
 
-  it('should render diff-editor with horizontal shell, dual input columns, and MonacoDiff output', () => {
+  it('should not render legacy diff-editor special-case layout in ToolWorkspaceHost', () => {
     execution.loadTool(diffTool);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const shellContent = el.querySelector('.shell-content');
-    expect(shellContent?.classList.contains('layout-horizontal')).toBe(true);
-
-    const dualInputs = el.querySelector('.diff-dual-inputs');
-    expect(dualInputs).toBeTruthy();
-
-    const cols = el.querySelectorAll('.diff-input-col');
-    expect(cols.length).toBe(2);
-    expect(cols[0].querySelector('.col-title')?.textContent?.trim()).toBe('Original (Before)');
-    expect(cols[1].querySelector('.col-title')?.textContent?.trim()).toBe('Modified (After)');
-
-    const diffComp = fixture.debugElement.query(By.directive(MonacoDiff))
-      .componentInstance as MonacoDiff;
-    expect(diffComp.original()).toBe('const a = 1;');
-    expect(diffComp.modified()).toBe('const a = 2;');
-
-    // Update both input editors and verify diff output updates
-    const inputEditors = fixture.debugElement
-      .queryAll(By.css('.diff-input-col microtools-monaco-editor'))
-      .map((de) => de.componentInstance as MonacoEditor);
-    inputEditors[0].value.set('line1');
-    inputEditors[1].value.set('line2');
-    fixture.detectChanges();
-
-    expect(execution.values()['original']).toBe('line1');
-    expect(execution.values()['modified']).toBe('line2');
-    expect(diffComp.original()).toBe('line1');
-    expect(diffComp.modified()).toBe('line2');
+    expect(el.querySelector('.diff-dual-inputs')).toBeNull();
+    expect(el.querySelector('microtools-monaco-diff')).toBeNull();
+    expect(el.querySelector('.shell-content')?.classList.contains('layout-side-by-side')).toBe(
+      true
+    );
   });
 
   it('should support workspaceComponent contribution slot overriding the default shell', () => {

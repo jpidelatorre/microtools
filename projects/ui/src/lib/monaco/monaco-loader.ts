@@ -72,6 +72,24 @@ export class MonacoLoaderService {
   private monacoPromise: Promise<typeof MonacoType> | null = null;
   private readonly registeredLanguages = new Set<string>();
 
+  /**
+   * Returns all custom or override language contributions registered via `provideMonacoLanguages`.
+   */
+  getLanguageContributions(): MonacoLanguageContribution[] {
+    if (!this.rawContributions) {
+      return [];
+    }
+    const contributions: MonacoLanguageContribution[] = [];
+    for (const entry of this.rawContributions) {
+      if (Array.isArray(entry)) {
+        contributions.push(...entry);
+      } else {
+        contributions.push(entry as MonacoLanguageContribution);
+      }
+    }
+    return contributions;
+  }
+
   async loadMonaco(): Promise<typeof MonacoType> {
     ensureMonacoPolyfills();
     if (!this.monacoPromise) {

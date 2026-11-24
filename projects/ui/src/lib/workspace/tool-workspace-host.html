@@ -13,23 +13,9 @@
       <ng-container *ngComponentOutlet="customWorkspace" />
     } @else {
       <div class="shell-wrapper">
-        <microtools-shell [orientation]="currentTool.workspaceType === 'diff-editor' ? 'horizontal' : 'vertical'">
+        <microtools-shell orientation="vertical">
           <div slot="input" class="pane-fill">
-            @if (currentTool.workspaceType === 'diff-editor' && primaryParam() && secondaryParam()) {
-              <div class="diff-dual-inputs">
-                @for (param of diffInputParams(); track param.id) {
-                  <div class="diff-input-col">
-                    <div class="col-title">{{ param.label }}</div>
-                    <microtools-monaco-editor
-                      [value]="stringValue(param.id)"
-                      (valueChange)="onValueChange(param.id, $event)"
-                      [language]="execution.inputLanguage()"
-                      [placeholder]="param.placeholder ?? 'Paste or type data here...'"
-                    />
-                  </div>
-                }
-              </div>
-            } @else if (primaryParam(); as primary) {
+            @if (primaryParam(); as primary) {
               <microtools-monaco-editor
                 [value]="stringValue(primary.id)"
                 (valueChange)="onValueChange(primary.id, $event)"
@@ -106,12 +92,6 @@
           <div slot="output" class="pane-fill">
             @if (resolvedOutput(); as customOutput) {
               <ng-container *ngComponentOutlet="customOutput.component; inputs: customOutput.inputs" />
-            } @else if (currentTool.workspaceType === 'diff-editor') {
-              <microtools-monaco-diff
-                [original]="diffData()?.original ?? ''"
-                [modified]="diffData()?.modified ?? ''"
-                [language]="execution.outputLanguage()"
-              />
             } @else {
               <microtools-monaco-editor
                 [value]="result().output"
