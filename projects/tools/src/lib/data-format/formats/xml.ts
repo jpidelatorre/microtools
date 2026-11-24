@@ -52,6 +52,7 @@ export const xmlFormatExtension: DataFormatExtension = {
       valid: false,
       error: typeof validation === 'object' ? validation.err.msg : 'Invalid XML syntax',
       line: typeof validation === 'object' ? validation.err.line : undefined,
+      column: typeof validation === 'object' ? validation.err.col : undefined,
     };
   },
   detect(trimmed: string): boolean {

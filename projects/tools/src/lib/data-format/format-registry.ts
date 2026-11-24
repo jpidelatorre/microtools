@@ -1,7 +1,6 @@
 import { DataFormatExtension, FormatType, FormatValidationResult } from './format-extension.model';
 import {
   BUILT_IN_FORMAT_EXTENSIONS,
-  csvFormatExtension,
   jsonFormatExtension,
   tomlFormatExtension,
   xmlFormatExtension,
@@ -11,7 +10,6 @@ import {
 export type { DataFormatExtension, FormatType, FormatValidationResult };
 export {
   BUILT_IN_FORMAT_EXTENSIONS,
-  csvFormatExtension,
   jsonFormatExtension,
   tomlFormatExtension,
   xmlFormatExtension,
