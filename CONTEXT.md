@@ -61,7 +61,7 @@ A persistent, condensed workspace tab fixed to the leading edge of the tab strip
 _Avoid_: Locked tab, sticky tab
 
 **Tab State Registry**:
-The centralized service managing serialized state snapshots, Monaco text models, and view states across all open tabs.
+The centralized service managing serialized state snapshots and editor view states across all open tabs.
 _Avoid_: Tab manager, session cache
 
 **System View Tab**:
