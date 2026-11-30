@@ -47,13 +47,14 @@ const MOCK_TOOLS: MicrotoolDefinition[] = [
     <microtools-tool-explorer
       [tools]="tools()"
       [activeToolId]="activeToolId()"
-      [activeView]="activeView()"
       [pinnedToolIds]="pinnedToolIds()"
       [recentHistory]="recentHistory()"
+      [collapsedSections]="collapsedSections()"
       (toolSelect)="onToolSelect($event)"
       (togglePin)="onTogglePin($event)"
       (historySelect)="onHistorySelect($event)"
       (clearHistory)="onClearHistory()"
+      (toggleSection)="onToggleSection($event)"
       (close)="onClose()"
     />
   `,
@@ -61,21 +62,22 @@ const MOCK_TOOLS: MicrotoolDefinition[] = [
 class TestHostComponent {
   readonly tools = signal<MicrotoolDefinition[]>(MOCK_TOOLS);
   readonly activeToolId = signal<string | null>('json-formatter');
-  readonly activeView = signal<string>('tools');
   readonly pinnedToolIds = signal<string[]>(['json-formatter']);
   readonly recentHistory = signal<ToolHistoryEntry[]>([
     {
       id: 1,
       toolId: 'diff-studio',
-      inputs: { originalText: 'a', modifiedText: 'b' },
+      inputs: { originalText: 'alpha-preview', modifiedText: 'beta' },
       timestamp: 1700000000000,
     },
   ]);
+  readonly collapsedSections = signal<string[]>([]);
 
   selectedTool: MicrotoolDefinition | null = null;
   selectedHistory: ToolHistoryEntry | null = null;
   historyCleared = false;
   toggledPinId: string | null = null;
+  toggledSections: string[] = [];
   closed = false;
 
   onToolSelect(tool: MicrotoolDefinition): void {
@@ -92,6 +94,13 @@ class TestHostComponent {
 
   onTogglePin(id: string): void {
     this.toggledPinId = id;
+  }
+
+  onToggleSection(sectionId: string): void {
+    this.toggledSections.push(sectionId);
+    this.collapsedSections.update((curr) =>
+      curr.includes(sectionId) ? curr.filter((s) => s !== sectionId) : [...curr, sectionId]
+    );
   }
 
   onClose(): void {
@@ -113,75 +122,88 @@ describe('ToolExplorer Component', () => {
     fixture.detectChanges();
   });
 
-  it('should render categorized tool tree with categories and items', () => {
+  it('should render unified EXPLORER with FAVORITES, categories, and RECENT sections expanded by default', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
-    const categoryHeaders = compiled.querySelectorAll('.category-header');
-    expect(categoryHeaders.length).toBe(2); // 'text' and 'web'
+    expect(compiled.querySelector('.sidebar-title')?.textContent?.trim()).toBe('EXPLORER');
+    expect(compiled.querySelector('#explorer-heading-favorites')).toBeTruthy();
+    expect(compiled.querySelectorAll('.category-header').length).toBe(2);
+    expect(compiled.querySelector('[data-testid="recent-history-section"]')).toBeTruthy();
 
+    expect(compiled.querySelector('[data-testid="favorite-tool-item-json-formatter"]')).toBeTruthy();
     const jsonTool = compiled.querySelector('[data-testid="tool-tree-item-json-formatter"]');
-    const diffTool = compiled.querySelector('[data-testid="tool-tree-item-diff-studio"]');
-    const jwtTool = compiled.querySelector('[data-testid="tool-tree-item-jwt-inspector"]');
-
     expect(jsonTool).toBeTruthy();
-    expect(diffTool).toBeTruthy();
-    expect(jwtTool).toBeTruthy();
     expect(jsonTool?.classList.contains('selected')).toBe(true);
+    expect(
+      jsonTool?.querySelector('.tool-item-select')?.getAttribute('aria-current')
+    ).toBe('page');
+    expect(compiled.querySelector('[data-testid="history-item-0"]')).toBeTruthy();
   });
 
-  it('should filter tools instantly when typing in the search box', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const searchInput = compiled.querySelector('.search-input') as HTMLInputElement;
-    expect(searchInput).toBeTruthy();
+  it('should render empty-state copy when Favorites and Recent are empty', () => {
+    hostComponent.pinnedToolIds.set([]);
+    hostComponent.recentHistory.set([]);
+    fixture.detectChanges();
 
-    searchInput.value = 'jwt';
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('#explorer-section-favorites')?.textContent).toContain(
+      'No favorites pinned yet.'
+    );
+    expect(compiled.querySelector('#explorer-section-recent')?.textContent).toContain(
+      'No recent tool history yet.'
+    );
+  });
+
+  it('should filter across Favorites, Categories, and Recent, hide empty sections, and auto-expand collapsed matches', () => {
+    hostComponent.collapsedSections.set(['category:TEXT', 'section:recent']);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[data-testid="tool-tree-item-diff-studio"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="history-item-0"]')).toBeNull();
+
+    const searchInput = compiled.querySelector('.search-input') as HTMLInputElement;
+    searchInput.value = 'alpha-preview';
     searchInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const jsonTool = compiled.querySelector('[data-testid="tool-tree-item-json-formatter"]');
-    const jwtTool = compiled.querySelector('[data-testid="tool-tree-item-jwt-inspector"]');
+    // Recent matches preview text and temporarily auto-expands without mutating collapsedSections
+    expect(compiled.querySelector('[data-testid="history-item-0"]')).toBeTruthy();
+    expect(compiled.querySelector('#explorer-heading-favorites')).toBeNull();
+    expect(hostComponent.collapsedSections()).toEqual(['category:TEXT', 'section:recent']);
 
-    expect(jsonTool).toBeNull();
-    expect(jwtTool).toBeTruthy();
+    // Zero results across all sections
+    searchInput.value = 'nonexistent-tool-xyz';
+    searchInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const statusEl = compiled.querySelector('[role="status"]');
+    expect(statusEl?.textContent).toContain('No results found matching "nonexistent-tool-xyz"');
   });
 
-  it('should select tool when clicked', () => {
+  it('should select tool when clicking primary tool button', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const diffTool = compiled.querySelector('[data-testid="tool-tree-item-diff-studio"]') as HTMLElement;
-    expect(diffTool).toBeTruthy();
+    const diffBtn = compiled.querySelector(
+      '[data-testid="tool-tree-item-diff-studio"] .tool-item-select'
+    ) as HTMLButtonElement;
+    expect(diffBtn).toBeTruthy();
 
-    diffTool.click();
+    diffBtn.click();
     fixture.detectChanges();
 
     expect(hostComponent.selectedTool?.id).toBe('diff-studio');
   });
 
-  it('should select tool when pressing Enter key', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const diffTool = compiled.querySelector('[data-testid="tool-tree-item-diff-studio"]') as HTMLElement;
-    expect(diffTool).toBeTruthy();
-
-    diffTool.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    fixture.detectChanges();
-
-    expect(hostComponent.selectedTool?.id).toBe('diff-studio');
-  });
-
-  it('should toggle category collapse on header click', () => {
+  it('should emit toggleSection with namespaced IDs on section header click', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const textCategoryHeader = compiled.querySelector('.category-header') as HTMLButtonElement;
-    expect(textCategoryHeader).toBeTruthy();
-
-    // Click to collapse
     textCategoryHeader.click();
     fixture.detectChanges();
 
+    expect(hostComponent.toggledSections).toContain('category:TEXT');
     expect(compiled.querySelector('[data-testid="tool-tree-item-json-formatter"]')).toBeNull();
 
-    // Click to expand
     textCategoryHeader.click();
     fixture.detectChanges();
-
     expect(compiled.querySelector('[data-testid="tool-tree-item-json-formatter"]')).toBeTruthy();
   });
 
@@ -198,34 +220,18 @@ describe('ToolExplorer Component', () => {
     expect(hostComponent.toggledPinId).toBe('diff-studio');
   });
 
-  it('should render only pinned tools in favorites view', () => {
-    hostComponent.activeView.set('favorites');
-    fixture.detectChanges();
-
+  it('should emit historySelect and clearHistory, keeping Clear visible when RECENT is collapsed', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const jsonTool = compiled.querySelector('[data-testid="tool-tree-item-json-formatter"]');
-    const diffTool = compiled.querySelector('[data-testid="tool-tree-item-diff-studio"]');
-
-    expect(jsonTool).toBeTruthy();
-    expect(diffTool).toBeNull();
-  });
-
-  it('should render Recent History section in favorites view, emit historySelect on click, and emit clearHistory', () => {
-    hostComponent.activeView.set('favorites');
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const historySection = compiled.querySelector('[data-testid="recent-history-section"]');
-    expect(historySection).toBeTruthy();
-
     const historyItem = compiled.querySelector('[data-testid="history-item-0"]') as HTMLElement;
-    expect(historyItem).toBeTruthy();
-    expect(historyItem.textContent).toContain('Diff Studio');
-
     historyItem.click();
     fixture.detectChanges();
     expect(hostComponent.selectedHistory?.toolId).toBe('diff-studio');
-    expect(hostComponent.selectedHistory?.inputs['originalText']).toBe('a');
+
+    // Collapse RECENT; Clear button should remain visible as sibling button
+    const recentHeader = compiled.querySelector('#explorer-heading-recent') as HTMLButtonElement;
+    recentHeader.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="history-item-0"]')).toBeNull();
 
     const clearBtn = compiled.querySelector('[data-testid="clear-history-btn"]') as HTMLButtonElement;
     expect(clearBtn).toBeTruthy();

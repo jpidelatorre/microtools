@@ -1,15 +1,7 @@
 <div class="sidebar-container">
   <!-- Side Bar Header -->
   <div class="sidebar-header">
-    <span class="sidebar-title">
-      @if (activeView() === 'favorites') {
-        FAVORITES &amp; HISTORY
-      } @else if (activeView() === 'settings') {
-        WORKSPACE SETTINGS
-      } @else {
-        EXPLORER: TOOLS
-      }
-    </span>
+    <span class="sidebar-title">EXPLORER</span>
     <div class="sidebar-header-actions">
       <button
         type="button"
@@ -24,187 +16,236 @@
   </div>
 
   <!-- Search Filter Input -->
-  @if (activeView() === 'tools' || activeView() === 'favorites') {
-    <div class="search-container">
-      <div class="search-input-wrapper">
-        <span class="search-icon" aria-hidden="true">🔍</span>
-        <input
-          type="search"
-          class="search-input"
-          [value]="searchQuery()"
-          (input)="onSearchInput($event)"
-          placeholder="Filter tools by name, tag..."
-          aria-label="Filter microtools"
-        />
-        @if (searchQuery()) {
-          <button
-            type="button"
-            class="clear-search-btn"
-            (click)="clearSearch()"
-            aria-label="Clear filter"
-          >
-            ✕
-          </button>
-        }
-      </div>
-    </div>
-  }
-
-  <!-- Side Bar Body / Content -->
-  <div class="sidebar-body">
-    @if (activeView() === 'tools') {
-      @for (group of groupedTools(); track group.name) {
-        <div class="category-group">
-          <button
-            type="button"
-            class="category-header"
-            (click)="toggleCategory(group.name)"
-            [attr.aria-expanded]="!isCategoryCollapsed(group.name)"
-          >
-            <span class="chevron-icon" aria-hidden="true">
-              {{ isCategoryCollapsed(group.name) ? '▶' : '▼' }}
-            </span>
-            <span class="category-title">{{ group.name }}</span>
-            <span class="category-count">{{ group.tools.length }}</span>
-          </button>
-
-          @if (!isCategoryCollapsed(group.name)) {
-            <div class="tool-list" role="tree" [attr.aria-label]="group.name + ' tools'">
-              @for (tool of group.tools; track tool.id) {
-                <div
-                  class="tool-tree-item"
-                  [class.selected]="activeToolId() === tool.id"
-                  [attr.data-testid]="'tool-tree-item-' + tool.id"
-                  tabindex="0"
-                  role="treeitem"
-                  [attr.aria-selected]="activeToolId() === tool.id"
-                  (click)="onToolClick(tool)"
-                  (keydown)="onToolKeydown($event, tool)"
-                >
-                  <span class="tool-item-icon" aria-hidden="true">
-                    {{ getToolIcon(tool.icon) }}
-                  </span>
-                  <div class="tool-item-content">
-                    <span class="tool-item-name">{{ tool.name }}</span>
-                    <span class="tool-item-desc">{{ tool.description }}</span>
-                  </div>
-                  <button
-                    type="button"
-                    class="tool-item-pin"
-                    [class.pinned]="isPinned(tool.id)"
-                    (click)="onTogglePin($event, tool.id)"
-                    [attr.aria-label]="isPinned(tool.id) ? 'Unpin ' + tool.name : 'Pin ' + tool.name"
-                    [title]="isPinned(tool.id) ? 'Unpin from favorites' : 'Pin to favorites'"
-                  >
-                    <span aria-hidden="true">{{ isPinned(tool.id) ? '★' : '☆' }}</span>
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      } @empty {
-        <div class="sidebar-empty">
-          <p>No tools found matching "{{ searchQuery() }}"</p>
-        </div>
-      }
-    } @else if (activeView() === 'favorites') {
-      <div class="favorites-section">
-        <div class="section-header-bar">
-          <span class="section-header-title">PINNED FAVORITES</span>
-        </div>
-        <div class="tool-list" role="group">
-          @for (tool of favoriteTools(); track tool.id) {
-            <div
-              class="tool-tree-item"
-              [class.selected]="activeToolId() === tool.id"
-              [attr.data-testid]="'tool-tree-item-' + tool.id"
-              tabindex="0"
-              role="treeitem"
-              [attr.aria-selected]="activeToolId() === tool.id"
-              [attr.aria-label]="tool.name"
-              (click)="onToolClick(tool)"
-              (keydown)="onToolKeydown($event, tool)"
-            >
-              <span class="tool-item-icon" aria-hidden="true">
-                {{ getToolIcon(tool.icon) }}
-              </span>
-              <div class="tool-item-content">
-                <span class="tool-item-name">{{ tool.name }}</span>
-                <span class="tool-item-desc">{{ tool.description }}</span>
-              </div>
-              <button
-                type="button"
-                class="tool-item-pin pinned"
-                (click)="onTogglePin($event, tool.id)"
-                [attr.aria-label]="'Unpin ' + tool.name"
-                title="Unpin from favorites"
-              >
-                <span aria-hidden="true">★</span>
-              </button>
-            </div>
-          } @empty {
-            <div class="sidebar-empty">
-              <p>No favorites pinned yet.</p>
-              <span class="hint">Click ☆ next to any tool to pin it here.</span>
-            </div>
-          }
-        </div>
-      </div>
-
-      <div class="history-section" data-testid="recent-history-section">
-        <div class="section-header-bar">
-          <span class="section-header-title">RECENT HISTORY</span>
-          @if (recentHistory().length > 0) {
-            <button
-              type="button"
-              class="clear-history-btn"
-              data-testid="clear-history-btn"
-              (click)="clearHistory.emit()"
-              title="Clear Recent History"
-            >
-              Clear
-            </button>
-          }
-        </div>
-
-        <div class="tool-list" role="group">
-          @for (entry of recentHistory(); track entry.id ?? $index; let i = $index) {
-            @let tool = getToolById(entry.toolId);
-            <button
-              type="button"
-              class="history-item-btn"
-              [attr.data-testid]="'history-item-' + i"
-              (click)="historySelect.emit(entry)"
-              [title]="'Open ' + (tool?.name ?? entry.toolId) + ' in a new tab'"
-            >
-              <span class="tool-item-icon" aria-hidden="true">
-                {{ getToolIcon(tool?.icon ?? 'zap') }}
-              </span>
-              <div class="tool-item-content">
-                <span class="tool-item-name">{{ tool?.name ?? entry.toolId }}</span>
-                <span class="tool-item-desc">{{ getHistoryPreview(entry) }}</span>
-              </div>
-              <span class="history-time">{{ formatHistoryTime(entry.timestamp) }}</span>
-            </button>
-          } @empty {
-            <div class="sidebar-empty">
-              <p>No recent tool history yet.</p>
-            </div>
-          }
-        </div>
-      </div>
-    } @else if (activeView() === 'settings') {
-      <div class="settings-quick-pane">
-        <p class="settings-desc">Manage theme, fonts, and storage preferences.</p>
+  <div class="search-container">
+    <div class="search-input-wrapper">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input
+        type="search"
+        class="search-input"
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+        placeholder="Filter tools by name, tag..."
+        aria-label="Filter microtools"
+      />
+      @if (searchQuery()) {
         <button
           type="button"
-          class="open-settings-dialog-btn"
-          (click)="openSettings.emit()"
+          class="clear-search-btn"
+          (click)="clearSearch()"
+          aria-label="Clear filter"
         >
-          <span>⚙️ Open Workspace Settings</span>
+          ✕
         </button>
+      }
+    </div>
+  </div>
+
+  <!-- Side Bar Body -->
+  <div class="sidebar-body">
+    @if (isSearchActive() && !hasAnySearchResults()) {
+      <div class="sidebar-empty" role="status">
+        <p>No results found matching "{{ searchQuery() }}"</p>
       </div>
+    } @else {
+      <!-- 1. Favorites Band -->
+      @if (!isSearchActive() || favoriteTools().length > 0) {
+        <section
+          class="explorer-section favorites-band"
+          aria-labelledby="explorer-heading-favorites"
+        >
+          <button
+            type="button"
+            id="explorer-heading-favorites"
+            class="section-header"
+            (click)="onToggleSection(FAVORITES_SECTION_ID)"
+            [attr.aria-expanded]="isSectionExpanded(FAVORITES_SECTION_ID)"
+            aria-controls="explorer-section-favorites"
+          >
+            <span class="chevron-icon" aria-hidden="true">
+              {{ isSectionExpanded(FAVORITES_SECTION_ID) ? '▼' : '▶' }}
+            </span>
+            <span class="section-title">FAVORITES</span>
+            <span class="section-count">{{ favoriteTools().length }}</span>
+          </button>
+
+          @if (isSectionExpanded(FAVORITES_SECTION_ID)) {
+            @if (favoriteTools().length > 0) {
+              <ul id="explorer-section-favorites" class="tool-list" role="list">
+                @for (tool of favoriteTools(); track tool.id) {
+                  <li
+                    class="tool-tree-item"
+                    [class.selected]="activeToolId() === tool.id"
+                    [attr.data-testid]="'favorite-tool-item-' + tool.id"
+                  >
+                    <button
+                      type="button"
+                      class="tool-item-select"
+                      [attr.aria-current]="activeToolId() === tool.id ? 'page' : null"
+                      (click)="onToolClick(tool)"
+                    >
+                      <span class="tool-item-icon" aria-hidden="true">
+                        {{ getToolIcon(tool.icon) }}
+                      </span>
+                      <span class="tool-item-content">
+                        <span class="tool-item-name">{{ tool.name }}</span>
+                        <span class="tool-item-desc">{{ tool.description }}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      class="tool-item-pin pinned"
+                      (click)="onTogglePin($event, tool.id)"
+                      [attr.aria-label]="'Unpin ' + tool.name"
+                      title="Unpin from favorites"
+                    >
+                      <span aria-hidden="true">★</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div id="explorer-section-favorites" class="sidebar-empty">
+                <p>No favorites pinned yet.</p>
+                <span class="hint">Click ☆ next to any tool to pin it here.</span>
+              </div>
+            }
+          }
+        </section>
+      }
+
+      <!-- 2. Tool Categories Band -->
+      @if (groupedTools().length > 0) {
+        <div class="categories-band">
+          @for (group of groupedTools(); track group.name) {
+            <section
+              class="explorer-section category-group"
+              [attr.aria-labelledby]="'explorer-heading-' + group.name.toLowerCase()"
+            >
+              <button
+                type="button"
+                [id]="'explorer-heading-' + group.name.toLowerCase()"
+                class="section-header category-header"
+                (click)="onToggleSection(group.sectionId)"
+                [attr.aria-expanded]="isSectionExpanded(group.sectionId)"
+                [attr.aria-controls]="sectionDomId(group.sectionId)"
+              >
+                <span class="chevron-icon" aria-hidden="true">
+                  {{ isSectionExpanded(group.sectionId) ? '▼' : '▶' }}
+                </span>
+                <span class="section-title">{{ group.name }}</span>
+                <span class="section-count">{{ group.tools.length }}</span>
+              </button>
+
+              @if (isSectionExpanded(group.sectionId)) {
+                <ul [id]="sectionDomId(group.sectionId)" class="tool-list" role="list">
+                  @for (tool of group.tools; track tool.id) {
+                    <li
+                      class="tool-tree-item"
+                      [class.selected]="activeToolId() === tool.id"
+                      [attr.data-testid]="'tool-tree-item-' + tool.id"
+                    >
+                      <button
+                        type="button"
+                        class="tool-item-select"
+                        [attr.aria-current]="activeToolId() === tool.id ? 'page' : null"
+                        (click)="onToolClick(tool)"
+                      >
+                        <span class="tool-item-icon" aria-hidden="true">
+                          {{ getToolIcon(tool.icon) }}
+                        </span>
+                        <span class="tool-item-content">
+                          <span class="tool-item-name">{{ tool.name }}</span>
+                          <span class="tool-item-desc">{{ tool.description }}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        class="tool-item-pin"
+                        [class.pinned]="isPinned(tool.id)"
+                        (click)="onTogglePin($event, tool.id)"
+                        [attr.aria-label]="isPinned(tool.id) ? 'Unpin ' + tool.name : 'Pin ' + tool.name"
+                        [title]="isPinned(tool.id) ? 'Unpin from favorites' : 'Pin to favorites'"
+                      >
+                        <span aria-hidden="true">{{ isPinned(tool.id) ? '★' : '☆' }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        </div>
+      }
+
+      <!-- 3. Recent History Band -->
+      @if (!isSearchActive() || filteredHistory().length > 0) {
+        <section
+          class="explorer-section recent-band"
+          data-testid="recent-history-section"
+          aria-labelledby="explorer-heading-recent"
+        >
+          <div class="section-header-row">
+            <button
+              type="button"
+              id="explorer-heading-recent"
+              class="section-header section-header-grow"
+              (click)="onToggleSection(RECENT_SECTION_ID)"
+              [attr.aria-expanded]="isSectionExpanded(RECENT_SECTION_ID)"
+              aria-controls="explorer-section-recent"
+            >
+              <span class="chevron-icon" aria-hidden="true">
+                {{ isSectionExpanded(RECENT_SECTION_ID) ? '▼' : '▶' }}
+              </span>
+              <span class="section-title">RECENT</span>
+              <span class="section-count">{{ filteredHistory().length }}</span>
+            </button>
+            @if (showClearHistory()) {
+              <button
+                type="button"
+                class="clear-history-btn"
+                data-testid="clear-history-btn"
+                aria-label="Clear recent history"
+                title="Clear Recent History"
+                (click)="clearHistory.emit()"
+              >
+                Clear
+              </button>
+            }
+          </div>
+
+          @if (isSectionExpanded(RECENT_SECTION_ID)) {
+            @if (filteredHistory().length > 0) {
+              <ul id="explorer-section-recent" class="tool-list" role="list">
+                @for (entry of filteredHistory(); track entry.id ?? $index; let i = $index) {
+                  @let tool = getToolById(entry.toolId);
+                  <li class="history-list-item">
+                    <button
+                      type="button"
+                      class="history-item-btn"
+                      [attr.data-testid]="'history-item-' + i"
+                      (click)="historySelect.emit(entry)"
+                      [title]="'Open ' + (tool?.name ?? entry.toolId) + ' in a new tab'"
+                    >
+                      <span class="tool-item-icon" aria-hidden="true">
+                        {{ getToolIcon(tool?.icon ?? 'zap') }}
+                      </span>
+                      <span class="tool-item-content">
+                        <span class="tool-item-name">{{ tool?.name ?? entry.toolId }}</span>
+                        <span class="tool-item-desc">{{ getHistoryPreview(entry) }}</span>
+                      </span>
+                      <span class="history-time">{{ formatHistoryTime(entry.timestamp) }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div id="explorer-section-recent" class="sidebar-empty">
+                <p>No recent tool history yet.</p>
+              </div>
+            }
+          }
+        </section>
+      }
     }
   </div>
 </div>
