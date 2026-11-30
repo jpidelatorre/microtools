@@ -1,3 +1,36 @@
+<ng-template #toolRow let-tool let-testIdPrefix="testIdPrefix">
+  <li
+    class="tool-tree-item"
+    [class.selected]="activeToolId() === tool.id"
+    [attr.data-testid]="testIdPrefix + tool.id"
+  >
+    <button
+      type="button"
+      class="tool-item-select"
+      [attr.aria-current]="activeToolId() === tool.id ? 'page' : null"
+      (click)="onToolClick(tool)"
+    >
+      <span class="tool-item-icon" aria-hidden="true">
+        {{ getToolIcon(tool.icon) }}
+      </span>
+      <span class="tool-item-content">
+        <span class="tool-item-name">{{ tool.name }}</span>
+        <span class="tool-item-desc">{{ tool.description }}</span>
+      </span>
+    </button>
+    <button
+      type="button"
+      class="tool-item-pin"
+      [class.pinned]="isPinned(tool.id)"
+      (click)="onTogglePin($event, tool.id)"
+      [attr.aria-label]="isPinned(tool.id) ? 'Unpin ' + tool.name : 'Pin ' + tool.name"
+      [title]="isPinned(tool.id) ? 'Unpin from favorites' : 'Pin to favorites'"
+    >
+      <span aria-hidden="true">{{ isPinned(tool.id) ? '★' : '☆' }}</span>
+    </button>
+  </li>
+</ng-template>
+
 <div class="sidebar-container">
   <!-- Side Bar Header -->
   <div class="sidebar-header">
@@ -72,35 +105,9 @@
             @if (favoriteTools().length > 0) {
               <ul id="explorer-section-favorites" class="tool-list" role="list">
                 @for (tool of favoriteTools(); track tool.id) {
-                  <li
-                    class="tool-tree-item"
-                    [class.selected]="activeToolId() === tool.id"
-                    [attr.data-testid]="'favorite-tool-item-' + tool.id"
-                  >
-                    <button
-                      type="button"
-                      class="tool-item-select"
-                      [attr.aria-current]="activeToolId() === tool.id ? 'page' : null"
-                      (click)="onToolClick(tool)"
-                    >
-                      <span class="tool-item-icon" aria-hidden="true">
-                        {{ getToolIcon(tool.icon) }}
-                      </span>
-                      <span class="tool-item-content">
-                        <span class="tool-item-name">{{ tool.name }}</span>
-                        <span class="tool-item-desc">{{ tool.description }}</span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      class="tool-item-pin pinned"
-                      (click)="onTogglePin($event, tool.id)"
-                      [attr.aria-label]="'Unpin ' + tool.name"
-                      title="Unpin from favorites"
-                    >
-                      <span aria-hidden="true">★</span>
-                    </button>
-                  </li>
+                  <ng-container
+                    *ngTemplateOutlet="toolRow; context: { $implicit: tool, testIdPrefix: 'favorite-tool-item-' }"
+                  />
                 }
               </ul>
             } @else {
@@ -139,36 +146,9 @@
               @if (isSectionExpanded(group.sectionId)) {
                 <ul [id]="sectionDomId(group.sectionId)" class="tool-list" role="list">
                   @for (tool of group.tools; track tool.id) {
-                    <li
-                      class="tool-tree-item"
-                      [class.selected]="activeToolId() === tool.id"
-                      [attr.data-testid]="'tool-tree-item-' + tool.id"
-                    >
-                      <button
-                        type="button"
-                        class="tool-item-select"
-                        [attr.aria-current]="activeToolId() === tool.id ? 'page' : null"
-                        (click)="onToolClick(tool)"
-                      >
-                        <span class="tool-item-icon" aria-hidden="true">
-                          {{ getToolIcon(tool.icon) }}
-                        </span>
-                        <span class="tool-item-content">
-                          <span class="tool-item-name">{{ tool.name }}</span>
-                          <span class="tool-item-desc">{{ tool.description }}</span>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        class="tool-item-pin"
-                        [class.pinned]="isPinned(tool.id)"
-                        (click)="onTogglePin($event, tool.id)"
-                        [attr.aria-label]="isPinned(tool.id) ? 'Unpin ' + tool.name : 'Pin ' + tool.name"
-                        [title]="isPinned(tool.id) ? 'Unpin from favorites' : 'Pin to favorites'"
-                      >
-                        <span aria-hidden="true">{{ isPinned(tool.id) ? '★' : '☆' }}</span>
-                      </button>
-                    </li>
+                    <ng-container
+                      *ngTemplateOutlet="toolRow; context: { $implicit: tool, testIdPrefix: 'tool-tree-item-' }"
+                    />
                   }
                 </ul>
               }

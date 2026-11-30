@@ -2,9 +2,9 @@ import {
   Component,
   ElementRef,
   HostListener,
-  effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -52,25 +52,16 @@ export class MenuBar {
   /** Currently keyboard-focused item index within the active menu */
   readonly activeItemIndex = signal<number | null>(null);
 
-  /** Mobile drawer open state */
-  readonly isMobileDrawerOpen = signal<boolean>(false);
-
-  constructor() {
-    effect(() => {
-      if (this.sidebarVisible() && this.isMobileDrawerOpen()) {
-        this.isMobileDrawerOpen.set(false);
-        this.mobileDrawerOpenChange.emit(false);
-      }
-    });
-  }
+  /** Mobile drawer open state (auto-closes whenever sidebarVisible becomes true) */
+  readonly isMobileDrawerOpen = linkedSignal<boolean, boolean>({
+    source: this.sidebarVisible,
+    computation: (visible, previous) => (visible ? false : (previous?.value ?? false)),
+  });
 
   onExplorerToggle(event: MouseEvent): void {
     event.stopPropagation();
     this.closeMenus();
-    if (this.isMobileDrawerOpen()) {
-      this.isMobileDrawerOpen.set(false);
-      this.mobileDrawerOpenChange.emit(false);
-    }
+    this.closeMobileDrawer();
     this.sidebarToggle.emit();
   }
 
@@ -110,10 +101,7 @@ export class MenuBar {
       return;
     }
     this.closeMenus();
-    if (this.isMobileDrawerOpen()) {
-      this.isMobileDrawerOpen.set(false);
-      this.mobileDrawerOpenChange.emit(false);
-    }
+    this.closeMobileDrawer();
 
     if (item.handler) {
       item.handler();

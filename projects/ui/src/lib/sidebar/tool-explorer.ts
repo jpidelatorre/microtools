@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { getToolIcon, ToolHistoryEntry } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
@@ -18,6 +19,7 @@ export function categorySectionId(categoryName: string): string {
 
 @Component({
   selector: 'microtools-tool-explorer',
+  imports: [NgTemplateOutlet],
   templateUrl: './tool-explorer.html',
   styleUrl: './tool-explorer.css',
 })
