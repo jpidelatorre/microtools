@@ -5,18 +5,18 @@ test.describe('3-Tier Responsive Mobile & Tablet Seam', () => {
     await page.goto('/');
   });
 
-  test('adapts to mobile viewport (<768px) with bottom rail and slide-over drawer', async ({ page }) => {
+  test('adapts to mobile viewport (<768px) with Menu Bar toggles and mutual-exclusion drawers', async ({ page }) => {
     // Set mobile viewport
     await page.setViewportSize({ width: 375, height: 667 });
 
     const container = page.locator('.ide-container');
     await expect(container).toHaveClass(/tier-mobile|mobile-layout/);
-
-    // Verify activity bar is positioned at the bottom
-    await expect(page.locator('microtools-activity-bar')).toBeVisible();
+    await expect(page.locator('microtools-activity-bar')).toHaveCount(0);
 
     const sidebar = page.locator('.ide-sidebar');
     const closeDrawerBtn = page.locator('.sidebar-header .header-btn[aria-label="Collapse Side Bar"]');
+    const explorerToggle = page.locator('[data-testid="menubar-explorer-toggle"]');
+    const hamburgerBtn = page.locator('.mobile-hamburger-btn');
 
     // If sidebar drawer is currently open, close it with the header close button
     if (await sidebar.isVisible()) {
@@ -24,24 +24,31 @@ test.describe('3-Tier Responsive Mobile & Tablet Seam', () => {
       await expect(sidebar).toBeHidden();
     }
 
-    // Click Explorer in Activity Bar to open mobile slide-over drawer
-    await page.locator('[data-testid="activitybar-tools"]').click();
+    // Open Explorer via Menu Bar toggle, then open mobile menu drawer -> closes sidebar
+    await explorerToggle.click();
     await expect(sidebar).toBeVisible();
 
-    // Close drawer via header close button
+    await hamburgerBtn.click();
+    await expect(page.locator('.mobile-drawer-sheet')).toBeVisible();
+    await expect(sidebar).toBeHidden();
+
+    // Trigger Toggle Primary Side Bar from inside mobile drawer -> closes drawer and opens sidebar
+    await page.locator('.drawer-item-btn', { hasText: 'Toggle Primary Side Bar' }).click();
+    await expect(page.locator('.mobile-drawer-sheet')).toHaveCount(0);
+    await expect(sidebar).toBeVisible();
+
+    // Close sidebar via header close button
     await closeDrawerBtn.click();
     await expect(sidebar).toBeHidden();
   });
 
-  test('adapts to tablet viewport (768px - 1023px) with left activity bar and push overlay drawer', async ({ page }) => {
+  test('adapts to tablet viewport (768px - 1023px) with left=0 push overlay drawer', async ({ page }) => {
     // Set tablet viewport
     await page.setViewportSize({ width: 850, height: 1024 });
 
     const container = page.locator('.ide-container');
     await expect(container).toHaveClass(/tier-tablet/);
-
-    // Activity bar is on the left
-    await expect(page.locator('microtools-activity-bar')).toBeVisible();
+    await expect(page.locator('microtools-activity-bar')).toHaveCount(0);
 
     // Side Bar opens as floating push overlay
     const sidebar = page.locator('.ide-sidebar');
