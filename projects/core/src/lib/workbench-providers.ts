@@ -67,7 +67,7 @@ export function provideWorkbenchCommands(): EnvironmentProviders {
           category: 'View',
           defaultHotkey: 'Mod+B',
           scope: 'global',
-          handler: () => layout.toggleSidebarCollapse(),
+          handler: () => layout.toggleSidebar(),
         },
         {
           id: 'workbench.action.toggleAuxiliary',
