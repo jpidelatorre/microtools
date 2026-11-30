@@ -115,34 +115,39 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(commandPalette.initialQuery()).toBe('>');
   });
 
-  it('should render Activity Bar, Tool Explorer, open tabs on selection, and show WorkspaceWelcome when closed', () => {
+  it('should omit Activity Bar, toggle Tool Explorer via MenuBar button, open tabs on selection, and show WorkspaceWelcome when closed', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('microtools-activity-bar')).toBeTruthy();
+    expect(compiled.querySelector('microtools-activity-bar')).toBeNull();
     expect(compiled.querySelector('microtools-tool-explorer')).toBeTruthy();
 
-    // Toggle sidebar via Activity Bar
-    expect(layoutService.activeSidebarView()).toBe('tools');
-    component.onActivityBarToggle('tools');
-    fixture.detectChanges();
-    expect(layoutService.activeSidebarView()).toBeNull();
-    expect(layoutService.sidebarVisible()).toBe(false);
-
-    component.onActivityBarToggle('favorites');
-    fixture.detectChanges();
-    expect(layoutService.activeSidebarView()).toBe('favorites');
+    // Toggle sidebar via MenuBar Explorer toggle button
+    const explorerToggle = compiled.querySelector(
+      '[data-testid="menubar-explorer-toggle"]'
+    ) as HTMLButtonElement;
+    expect(explorerToggle).toBeTruthy();
     expect(layoutService.sidebarVisible()).toBe(true);
 
-    // Switch back to 'tools' view so tool explorer items are rendered
-    component.onActivityBarToggle('tools');
+    explorerToggle.click();
     fixture.detectChanges();
-    expect(layoutService.activeSidebarView()).toBe('tools');
+    expect(layoutService.sidebarVisible()).toBe(false);
+
+    explorerToggle.click();
+    fixture.detectChanges();
+    expect(layoutService.sidebarVisible()).toBe(true);
+
+    // Opening mobile drawer closes sidebar
+    component.onMobileDrawerOpenChange(true);
+    fixture.detectChanges();
+    expect(layoutService.sidebarVisible()).toBe(false);
+    layoutService.setSidebarVisible(true);
+    fixture.detectChanges();
 
     // Select a tool from Tool Explorer
-    const diffExplorerItem = compiled.querySelector(
-      '[data-testid="tool-tree-item-diff-studio"]'
-    ) as HTMLElement;
-    expect(diffExplorerItem).toBeTruthy();
-    diffExplorerItem.click();
+    const diffExplorerBtn = compiled.querySelector(
+      '[data-testid="tool-tree-item-diff-studio"] .tool-item-select'
+    ) as HTMLButtonElement;
+    expect(diffExplorerBtn).toBeTruthy();
+    diffExplorerBtn.click();
     fixture.detectChanges();
 
     expect(session.activeTool()?.id).toBe('diff-studio');
@@ -198,15 +203,17 @@ describe('App Component (IDE Shell Integration)', () => {
     toolExecution.setValue('sourceText', 'sample tool payload');
     fixture.detectChanges();
 
-    // Open Settings via Activity Bar toggle
-    component.onActivityBarToggle('settings');
+    // Open Settings via MenuBar Settings button
+    const compiled = fixture.nativeElement as HTMLElement;
+    const settingsBtn = compiled.querySelector('.settings-btn') as HTMLButtonElement;
+    expect(settingsBtn).toBeTruthy();
+    settingsBtn.click();
     fixture.detectChanges();
 
     expect(workspaceTabs.activeTab()?.toolId).toBe('system:settings');
     expect(session.activeSystemView()).toBe('settings');
     expect(session.activeTool()).toBeNull();
 
-    const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('microtools-system-view')).toBeTruthy();
     expect(compiled.textContent).toContain('Workspace Settings');
 
