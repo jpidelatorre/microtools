@@ -8,8 +8,6 @@
   /* Layout Sizing Tokens */
   --ide-menu-height: 35px;
   --ide-statusbar-height: 24px;
-  --ide-activitybar-width: 48px;
-  --ide-activitybar-height: 48px;
   --ide-sidebar-width: 260px;
   --ide-sidebar-min-width: 180px;
   --ide-sidebar-max-width: 45%;
@@ -28,7 +26,6 @@
   /* Default Dark Theme (vs-dark) */
   --ide-bg-app: #181818;
   --ide-bg-menu: #1f1f1f;
-  --ide-bg-activitybar: #181818;
   --ide-bg-sidebar: #1f1f1f;
   --ide-bg-workspace: #181818;
   --ide-bg-auxiliary: #181818;
@@ -61,7 +58,6 @@
 [data-theme='vs-dark'] {
   --ide-bg-app: #181818;
   --ide-bg-menu: #1f1f1f;
-  --ide-bg-activitybar: #181818;
   --ide-bg-sidebar: #1f1f1f;
   --ide-bg-workspace: #181818;
   --ide-bg-auxiliary: #181818;
@@ -94,7 +90,6 @@
 [data-theme='vs-light'] {
   --ide-bg-app: #ffffff;
   --ide-bg-menu: #f8f8f8;
-  --ide-bg-activitybar: #2c2c2c;
   --ide-bg-sidebar: #f3f3f3;
   --ide-bg-workspace: #ffffff;
   --ide-bg-auxiliary: #f8f8f8;
@@ -127,7 +122,6 @@
 [data-theme='hc-black'] {
   --ide-bg-app: #000000;
   --ide-bg-menu: #000000;
-  --ide-bg-activitybar: #000000;
   --ide-bg-sidebar: #000000;
   --ide-bg-workspace: #000000;
   --ide-bg-auxiliary: #000000;
@@ -161,7 +155,6 @@
   :root:not([data-theme='vs-dark']):not([data-theme='hc-black']) {
     --ide-bg-app: #ffffff;
     --ide-bg-menu: #f8f8f8;
-    --ide-bg-activitybar: #2c2c2c;
     --ide-bg-sidebar: #f3f3f3;
     --ide-bg-workspace: #ffffff;
     --ide-bg-auxiliary: #f8f8f8;

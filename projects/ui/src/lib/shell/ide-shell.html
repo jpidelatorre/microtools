@@ -14,11 +14,6 @@
     <ng-content select="[slot=menu]" />
   </header>
 
-  <!-- Activity Bar Area -->
-  <nav class="ide-panel ide-activitybar" role="navigation" aria-label="Activity Bar">
-    <ng-content select="[slot=activitybar]" />
-  </nav>
-
   <!-- Primary Side Bar Overlay Backdrop for Tablet & Mobile -->
   @if ((isTablet() || isMobile()) && sidebarVisible()) {
     <div
