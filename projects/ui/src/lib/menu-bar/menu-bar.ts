@@ -2,6 +2,8 @@ import {
   Component,
   ElementRef,
   HostListener,
+  effect,
+  inject,
   input,
   output,
   signal,
@@ -14,19 +16,26 @@ import { MenuGroup, MenuItem, getToolIcon } from '@microtools/core';
   styleUrl: './menu-bar.css',
 })
 export class MenuBar {
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   getToolIcon = getToolIcon;
 
   /** Menu groups to render (File, Edit, Tools, View, Help) */
   readonly menus = input<MenuGroup[]>([]);
 
-  /** Application title for brand display */
-  readonly title = input<string>('Microtools');
+  /** Whether the Primary Side Bar Explorer is currently visible */
+  readonly sidebarVisible = input<boolean>(false);
 
   /** Mobile layout mode */
   readonly isMobile = input<boolean>(false);
 
   /** Feedback indicator when share URL is copied */
   readonly shareCopied = input<boolean>(false);
+
+  /** Emitted when the leftmost Explorer toggle button is activated */
+  readonly sidebarToggle = output<void>();
+
+  /** Emitted when the mobile application menu drawer opens or closes */
+  readonly mobileDrawerOpenChange = output<boolean>();
 
   /** Emitted when an enabled menu item is clicked */
   readonly itemClick = output<MenuItem>();
@@ -46,7 +55,24 @@ export class MenuBar {
   /** Mobile drawer open state */
   readonly isMobileDrawerOpen = signal<boolean>(false);
 
-  constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
+  constructor() {
+    effect(() => {
+      if (this.sidebarVisible() && this.isMobileDrawerOpen()) {
+        this.isMobileDrawerOpen.set(false);
+        this.mobileDrawerOpenChange.emit(false);
+      }
+    });
+  }
+
+  onExplorerToggle(event: MouseEvent): void {
+    event.stopPropagation();
+    this.closeMenus();
+    if (this.isMobileDrawerOpen()) {
+      this.isMobileDrawerOpen.set(false);
+      this.mobileDrawerOpenChange.emit(false);
+    }
+    this.sidebarToggle.emit();
+  }
 
   toggleMenu(index: number, event: MouseEvent): void {
     event.stopPropagation();
@@ -84,7 +110,10 @@ export class MenuBar {
       return;
     }
     this.closeMenus();
-    this.isMobileDrawerOpen.set(false);
+    if (this.isMobileDrawerOpen()) {
+      this.isMobileDrawerOpen.set(false);
+      this.mobileDrawerOpenChange.emit(false);
+    }
 
     if (item.handler) {
       item.handler();
@@ -94,11 +123,16 @@ export class MenuBar {
 
   toggleMobileDrawer(event: MouseEvent): void {
     event.stopPropagation();
-    this.isMobileDrawerOpen.update((open) => !open);
+    const next = !this.isMobileDrawerOpen();
+    this.isMobileDrawerOpen.set(next);
+    this.mobileDrawerOpenChange.emit(next);
   }
 
   closeMobileDrawer(): void {
-    this.isMobileDrawerOpen.set(false);
+    if (this.isMobileDrawerOpen()) {
+      this.isMobileDrawerOpen.set(false);
+      this.mobileDrawerOpenChange.emit(false);
+    }
   }
 
   @HostListener('document:click', ['$event'])

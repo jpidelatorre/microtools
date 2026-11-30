@@ -1,6 +1,22 @@
 <div class="menubar-container">
-  <!-- Left: Brand & Desktop Menus or Mobile Hamburger -->
+  <h1 class="sr-only">Microtools</h1>
+
+  <!-- Left: Explorer Toggle & Desktop Menus or Mobile Hamburger -->
   <div class="menubar-left">
+    <button
+      type="button"
+      class="explorer-toggle-btn"
+      [class.active]="sidebarVisible()"
+      data-testid="menubar-explorer-toggle"
+      aria-label="Toggle Explorer"
+      title="Toggle Explorer (Mod+B)"
+      [attr.aria-expanded]="sidebarVisible()"
+      [attr.aria-pressed]="sidebarVisible()"
+      (click)="onExplorerToggle($event)"
+    >
+      <span aria-hidden="true">📂</span>
+    </button>
+
     @if (isMobile()) {
       <button
         type="button"
@@ -11,15 +27,8 @@
         title="Menu"
       >
         <span class="hamburger-icon" aria-hidden="true">☰</span>
-        <span class="brand-icon" aria-hidden="true">⚡</span>
       </button>
-      <span class="brand-title mobile">{{ title() }}</span>
     } @else {
-      <div class="brand">
-        <span class="brand-icon" aria-hidden="true">⚡</span>
-        <h1 class="brand-title">{{ title() }}</h1>
-      </div>
-
       <!-- Desktop Top Menu Bar -->
       <nav class="desktop-menus" role="menubar" aria-label="Application Menu Bar">
         @for (group of menus(); track group.id; let groupIdx = $index) {
@@ -121,10 +130,7 @@
       (click)="$event.stopPropagation()"
     >
       <div class="drawer-header">
-        <div class="brand">
-          <span class="brand-icon" aria-hidden="true">⚡</span>
-          <span class="brand-title">{{ title() }}</span>
-        </div>
+        <span class="drawer-title">Menu</span>
         <button
           type="button"
           class="drawer-close-btn"
