@@ -9,7 +9,7 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
   test('Settings letterSpacing + Live Font Preview updates CSS tokens and Monaco', async ({ page }) => {
     const errors = attachErrorTrackers(page);
 
-    await page.locator('[data-testid="activitybar-settings"]').click();
+    await page.locator('.settings-btn').click();
     await expect(page.locator('microtools-system-view')).toBeVisible();
 
     const preview = page.locator('[data-testid="live-font-preview"]');
@@ -87,13 +87,20 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await expect(palette.locator('.item-pin-badge').first()).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // 3. Open Favorites & History view and click a Recent History entry -> opens new tab
+    // Verify pinned tool appears in unified Explorer FAVORITES section
+    await expect(page.locator('[data-testid="favorite-tool-item-diff-studio"]')).toBeVisible();
+
+    // 3. Click a Recent History entry in unified Explorer -> opens new tab
     const initialTabCount = await page.locator('.tab-item').count();
-    await page.locator('[data-testid="activitybar-favorites"]').click();
+    await expect(page.locator('[data-testid="recent-history-section"]')).toBeVisible();
     const historyItem = page.locator('[data-testid="history-item-0"]');
     await expect(historyItem).toBeVisible({ timeout: 5000 });
     await historyItem.click();
     await expect(page.locator('.tab-item')).toHaveCount(initialTabCount + 1);
+
+    // Clear recent history
+    await page.locator('[data-testid="clear-history-btn"]').click();
+    await expect(page.locator('[data-testid="history-item-0"]')).toHaveCount(0);
 
     errors.assertNoErrors();
   });

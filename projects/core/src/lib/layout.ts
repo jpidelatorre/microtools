@@ -4,15 +4,14 @@ export type DeviceTier = 'desktop' | 'tablet' | 'mobile';
 export type MobileLayoutMode = 'single' | 'stacked';
 export type ActiveTab = 'input' | 'options' | 'output';
 export type EffectiveLayout = 'single' | 'stacked' | 'side-by-side';
-export type SidebarView = 'tools' | 'favorites' | 'settings' | string;
 
 export interface LayoutPersistenceState {
   sidebarWidth?: number;
   sidebarVisible?: boolean;
-  activeSidebarView?: SidebarView | null;
   auxiliaryHeight?: number;
   auxiliaryVisible?: boolean;
   mobileMode?: MobileLayoutMode;
+  collapsedSections?: string[];
 }
 
 const LAYOUT_STORAGE_KEY = 'microtools:layout';
@@ -29,9 +28,9 @@ export class LayoutService {
   private readonly _mobileMode = signal<MobileLayoutMode>('single');
   private readonly _activeTab = signal<ActiveTab>('input');
 
-  private readonly _activeSidebarView = signal<SidebarView | null>('tools');
-  private readonly _lastSidebarView = signal<SidebarView>('tools');
+  private readonly _sidebarVisible = signal<boolean>(true);
   private readonly _sidebarWidth = signal<number>(260);
+  private readonly _collapsedSections = signal<string[]>([]);
 
   private readonly _auxiliaryVisible = signal<boolean>(false);
   private readonly _auxiliaryHeight = signal<number>(160);
@@ -62,14 +61,14 @@ export class LayoutService {
   /** Currently selected tab when in single pane mode */
   readonly activeTab = this._activeTab.asReadonly();
 
-  /** Currently active Primary Side Bar view ('tools', 'favorites', 'settings', etc.) */
-  readonly activeSidebarView = this._activeSidebarView.asReadonly();
-
   /** Whether the Primary Side Bar is currently expanded and visible */
-  readonly sidebarVisible = computed<boolean>(() => this._activeSidebarView() !== null);
+  readonly sidebarVisible = this._sidebarVisible.asReadonly();
 
   /** Current width in pixels of the Primary Side Bar */
   readonly sidebarWidth = this._sidebarWidth.asReadonly();
+
+  /** Persisted collapsed Explorer section IDs */
+  readonly collapsedSections = this._collapsedSections.asReadonly();
 
   /** Whether the bottom Auxiliary Panel is expanded and visible */
   readonly auxiliaryVisible = this._auxiliaryVisible.asReadonly();
@@ -117,33 +116,33 @@ export class LayoutService {
     this._activeTab.set(tab);
   }
 
-  /** Set or change the active sidebar view (null closes sidebar) */
-  setActiveSidebarView(view: SidebarView | null): void {
-    if (view !== null) {
-      this._lastSidebarView.set(view);
-    }
-    this._activeSidebarView.set(view);
+  /** Set Primary Side Bar visibility explicitly */
+  setSidebarVisible(visible: boolean): void {
+    this._sidebarVisible.set(visible);
     this.saveLayoutState();
   }
 
-  /** Toggle a sidebar view: opens if different or closed, closes if same view is clicked */
-  toggleSidebarView(view: SidebarView): void {
-    if (this._activeSidebarView() === view) {
-      this._activeSidebarView.set(null);
-    } else {
-      this._lastSidebarView.set(view);
-      this._activeSidebarView.set(view);
-    }
+  /** Toggle Primary Side Bar visibility */
+  toggleSidebar(visible?: boolean): void {
+    this._sidebarVisible.update((current) => (visible !== undefined ? visible : !current));
     this.saveLayoutState();
   }
 
-  /** Toggle sidebar expanded / collapsed state */
-  toggleSidebarCollapse(): void {
-    if (this.sidebarVisible()) {
-      this._activeSidebarView.set(null);
-    } else {
-      this._activeSidebarView.set(this._lastSidebarView() || 'tools');
-    }
+  /** Toggle a collapsible Explorer section ID */
+  toggleSection(sectionId: string): void {
+    const normalized = sectionId.trim();
+    if (!normalized) return;
+    this._collapsedSections.update((current) =>
+      current.includes(normalized)
+        ? current.filter((id) => id !== normalized)
+        : [...current, normalized]
+    );
+    this.saveLayoutState();
+  }
+
+  /** Replace collapsed Explorer section IDs */
+  setCollapsedSections(sectionIds: string[]): void {
+    this._collapsedSections.set(this.sanitizeCollapsedSections(sectionIds));
     this.saveLayoutState();
   }
 
@@ -163,11 +162,9 @@ export class LayoutService {
   applySidebarDrag(newWidth: number, maxWidth = 800): void {
     const snapThreshold = 140;
     if (newWidth < snapThreshold) {
-      this._activeSidebarView.set(null);
+      this._sidebarVisible.set(false);
     } else {
-      if (!this.sidebarVisible()) {
-        this._activeSidebarView.set(this._lastSidebarView() || 'tools');
-      }
+      this._sidebarVisible.set(true);
       this.setSidebarWidth(newWidth, maxWidth);
     }
     this.saveLayoutState();
@@ -211,10 +208,11 @@ export class LayoutService {
 
   /** Reset all panels and splitters to default initial dimensions */
   resetLayout(): void {
-    this._activeSidebarView.set('tools');
+    this._sidebarVisible.set(true);
     this._sidebarWidth.set(260);
     this._auxiliaryVisible.set(false);
     this._auxiliaryHeight.set(160);
+    this._collapsedSections.set([]);
     this.saveLayoutState();
   }
 
@@ -229,17 +227,32 @@ export class LayoutService {
     );
   }
 
+  private sanitizeCollapsedSections(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+    const seen = new Set<string>();
+    for (const entry of value) {
+      if (typeof entry === 'string' && entry.trim().length > 0) {
+        seen.add(entry.trim());
+      }
+    }
+    return Array.from(seen);
+  }
+
   private loadLayoutState(): void {
     if (typeof localStorage === 'undefined') return;
     try {
       const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
       if (raw) {
-        const saved: LayoutPersistenceState = JSON.parse(raw);
+        const saved = JSON.parse(raw) as LayoutPersistenceState & {
+          activeSidebarView?: unknown;
+        };
         if (typeof saved.sidebarWidth === 'number') {
           this._sidebarWidth.set(saved.sidebarWidth);
         }
-        if (saved.activeSidebarView !== undefined) {
-          this._activeSidebarView.set(saved.activeSidebarView);
+        if (typeof saved.sidebarVisible === 'boolean') {
+          this._sidebarVisible.set(saved.sidebarVisible);
+        } else if (saved.activeSidebarView !== undefined) {
+          this._sidebarVisible.set(saved.activeSidebarView !== null);
         }
         if (typeof saved.auxiliaryHeight === 'number') {
           this._auxiliaryHeight.set(saved.auxiliaryHeight);
@@ -250,6 +263,7 @@ export class LayoutService {
         if (saved.mobileMode) {
           this._mobileMode.set(saved.mobileMode);
         }
+        this._collapsedSections.set(this.sanitizeCollapsedSections(saved.collapsedSections));
       }
     } catch (e) {
       console.warn('Failed to load layout from localStorage:', e);
@@ -261,10 +275,11 @@ export class LayoutService {
     try {
       const state: LayoutPersistenceState = {
         sidebarWidth: this._sidebarWidth(),
-        activeSidebarView: this._activeSidebarView(),
+        sidebarVisible: this._sidebarVisible(),
         auxiliaryHeight: this._auxiliaryHeight(),
         auxiliaryVisible: this._auxiliaryVisible(),
         mobileMode: this._mobileMode(),
+        collapsedSections: this._collapsedSections(),
       };
       localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(state));
     } catch (e) {

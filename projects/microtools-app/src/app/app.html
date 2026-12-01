@@ -7,28 +7,23 @@
   [isMobile]="layout.isMobile()"
   [isTablet]="layout.isTablet()"
   (sidebarResize)="layout.applySidebarDrag($event)"
-  (sidebarCollapseToggle)="layout.toggleSidebarCollapse()"
+  (sidebarCollapseToggle)="layout.toggleSidebar()"
   (auxiliaryResize)="layout.applyAuxiliaryDrag($event)"
   (auxiliaryCollapseToggle)="layout.toggleAuxiliary()"
-  (backdropClick)="layout.setActiveSidebarView(null)"
+  (backdropClick)="layout.setSidebarVisible(false)"
   (auxiliaryBackdropClick)="layout.setAuxiliaryVisible(false)"
 >
   <!-- Menu Slot -->
   <microtools-menu-bar
     slot="menu"
     [menus]="menuService.menus()"
-    [title]="title()"
+    [sidebarVisible]="layout.sidebarVisible()"
     [isMobile]="layout.isMobile()"
     [shareCopied]="session.shareCopied()"
+    (sidebarToggle)="actionCatalog.executeCommand('workbench.action.toggleSidebar')"
+    (mobileDrawerOpenChange)="onMobileDrawerOpenChange($event)"
     (shareClick)="session.shareActiveToolState()"
     (settingsClick)="session.openSystemView('settings')"
-  />
-
-  <!-- Activity Bar Slot -->
-  <microtools-activity-bar
-    slot="activitybar"
-    [activeView]="layout.activeSidebarView()"
-    (viewToggle)="onActivityBarToggle($event)"
   />
 
   <!-- Side Bar Slot -->
@@ -36,15 +31,15 @@
     slot="sidebar"
     [tools]="tools()"
     [activeToolId]="session.activeTool()?.id ?? null"
-    [activeView]="layout.activeSidebarView() ?? 'tools'"
     [pinnedToolIds]="pinnedTools.pinnedTools()"
     [recentHistory]="storage.recentHistory()"
+    [collapsedSections]="layout.collapsedSections()"
     (toolSelect)="session.selectTool($event.id)"
     (togglePin)="pinnedTools.togglePin($event)"
     (historySelect)="session.selectTool($event.toolId, $event.inputs, { forceNew: true })"
     (clearHistory)="storage.clearHistory()"
-    (openSettings)="session.openSystemView('settings')"
-    (close)="layout.setActiveSidebarView(null)"
+    (toggleSection)="layout.toggleSection($event)"
+    (close)="layout.setSidebarVisible(false)"
   />
 
   <!-- Workspace Slot -->

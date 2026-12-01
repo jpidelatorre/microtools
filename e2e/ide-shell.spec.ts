@@ -5,9 +5,10 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await page.goto('/');
   });
 
-  test('renders all 6 IDE panels with semantic structure', async ({ page }) => {
+  test('renders simplified IDE panels with semantic structure and no Activity Bar', async ({ page }) => {
     await expect(page.locator('microtools-menu-bar')).toBeVisible();
-    await expect(page.locator('microtools-activity-bar')).toBeVisible();
+    await expect(page.locator('microtools-activity-bar')).toHaveCount(0);
+    await expect(page.locator('[data-testid="menubar-explorer-toggle"]')).toBeVisible();
     await expect(page.locator('microtools-tool-explorer')).toBeVisible();
     await expect(page.locator('.ide-workspace')).toBeVisible();
     await expect(page.locator('microtools-status-bar footer.status-bar')).toBeVisible();
@@ -25,8 +26,8 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
   test('toggles themes from Dark to Light and High Contrast via Settings', async ({ page }) => {
     const html = page.locator('html');
 
-    // Open Settings via Activity Bar
-    await page.locator('[data-testid="activitybar-settings"]').click();
+    // Open Settings via Menu Bar
+    await page.locator('.settings-btn').click();
     await expect(page.locator('microtools-system-view')).toBeVisible();
 
     // Click Light Mode Card
@@ -42,9 +43,9 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await expect(html).toHaveAttribute('data-theme', 'vs-dark');
   });
 
-  test('toggles Side Bar on Activity Bar clicks and splitter double-click', async ({ page }) => {
+  test('toggles Side Bar on Menu Bar Explorer button clicks and splitter double-click', async ({ page }) => {
     const sidebar = page.locator('.ide-sidebar');
-    const explorerBtn = page.locator('[data-testid="activitybar-tools"]');
+    const explorerBtn = page.locator('[data-testid="menubar-explorer-toggle"]');
 
     // Initially visible
     await expect(sidebar).toBeVisible();
@@ -86,5 +87,20 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     // Close button in Auxiliary Panel
     await page.locator('.aux-action-btn.close-btn').click();
     await expect(auxPanel).toBeHidden();
+  });
+
+  test('renders unified Explorer sections and persists collapsed state across reload', async ({ page }) => {
+    const favHeader = page.locator('#explorer-heading-favorites');
+    const recentHeader = page.locator('#explorer-heading-recent');
+
+    await expect(favHeader).toHaveAttribute('aria-expanded', 'true');
+    await expect(recentHeader).toHaveAttribute('aria-expanded', 'true');
+
+    await favHeader.click();
+    await expect(favHeader).toHaveAttribute('aria-expanded', 'false');
+
+    await page.reload();
+    await expect(page.locator('#explorer-heading-favorites')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#explorer-heading-recent')).toHaveAttribute('aria-expanded', 'true');
   });
 });

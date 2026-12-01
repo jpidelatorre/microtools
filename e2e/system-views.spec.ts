@@ -21,8 +21,8 @@ test.describe('System View Tabs & Shortcuts Rebinding Seam', () => {
     await expect(page.locator('.tab-item.active')).toContainText('Documentation');
     await expect(page.locator('.doc-card')).toHaveCount(3);
 
-    // Open Settings via Activity Bar
-    await page.locator('[data-testid="activitybar-settings"]').click();
+    // Open Settings via Menu Bar
+    await page.locator('.settings-btn').click();
     await expect(page.locator('.tab-item.active')).toContainText('Settings');
     await expect(page.locator('.theme-card')).toHaveCount(4);
   });

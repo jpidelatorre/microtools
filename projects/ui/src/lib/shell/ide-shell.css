@@ -25,12 +25,12 @@
 
   /* Desktop Grid Template */
   grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-auxiliary-height, 160px) var(--ide-statusbar-height, 24px);
-  grid-template-columns: var(--ide-activitybar-width, 48px) var(--ide-sidebar-width, 260px) 1fr;
+  grid-template-columns: var(--ide-sidebar-width, 260px) 1fr;
   grid-template-areas:
-    "menu menu menu"
-    "activitybar sidebar workspace"
-    "activitybar sidebar auxiliary"
-    "statusbar statusbar statusbar";
+    "menu menu"
+    "sidebar workspace"
+    "sidebar auxiliary"
+    "statusbar statusbar";
 }
 
 /* When Auxiliary panel is hidden / collapsed */
@@ -45,7 +45,7 @@
 
 /* When Sidebar is hidden / collapsed on Desktop */
 .ide-container.sidebar-hidden {
-  grid-template-columns: var(--ide-activitybar-width, 48px) 0px 1fr;
+  grid-template-columns: 0px 1fr;
 }
 
 .ide-container.sidebar-hidden .ide-sidebar,
@@ -57,7 +57,7 @@
 .ide-sidebar-backdrop,
 .ide-auxiliary-backdrop {
   position: absolute;
-  inset: var(--ide-menu-height, 35px) 0 var(--ide-statusbar-height, 24px) var(--ide-activitybar-width, 48px);
+  inset: var(--ide-menu-height, 35px) 0 var(--ide-statusbar-height, 24px) 0;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(2px);
   z-index: 60;
@@ -80,17 +80,16 @@
 
 /* ==========================================================================
    2. Tablet Responsive Mode (768px - 1023px)
-   - Persistent Activity Bar (left rail)
-   - Side Bar as an overlay push drawer over Workspace
+   - Side Bar as an overlay push drawer over Workspace anchored at left: 0
    - Workspace defaults to Side-by-Side
    ========================================================================== */
 .ide-container.tier-tablet {
-  grid-template-columns: var(--ide-activitybar-width, 48px) 1fr;
+  grid-template-columns: 1fr;
   grid-template-areas:
-    "menu menu"
-    "activitybar workspace"
-    "activitybar auxiliary"
-    "statusbar statusbar";
+    "menu"
+    "workspace"
+    "auxiliary"
+    "statusbar";
 }
 
 .ide-container.tier-tablet .ide-sidebar-splitter {
@@ -98,15 +97,15 @@
 }
 
 .ide-container.tier-tablet .ide-sidebar-backdrop {
-  inset: var(--ide-menu-height, 35px) 0 var(--ide-statusbar-height, 24px) var(--ide-activitybar-width, 48px);
+  inset: var(--ide-menu-height, 35px) 0 var(--ide-statusbar-height, 24px) 0;
 }
 
 .ide-container.tier-tablet .ide-sidebar {
   position: absolute;
-  left: var(--ide-activitybar-width, 48px);
+  left: 0;
   top: var(--ide-menu-height, 35px);
   bottom: var(--ide-statusbar-height, 24px);
-  width: min(var(--ide-sidebar-width, 280px), calc(100vw - 64px));
+  width: min(var(--ide-sidebar-width, 280px), calc(100vw - 48px));
   max-width: 400px;
   z-index: 70;
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
@@ -128,18 +127,17 @@
 
 /* ==========================================================================
    3. Mobile Responsive Mode (< 768px)
-   - Activity Bar relocated to bottom rail
+   - 3-row grid: Menu Bar, Workspace, Status Bar
    - Side Bar full-width slide-over drawer
-   - Auxiliary Panel bottom sheet
+   - Auxiliary Panel bottom sheet above Status Bar
    ========================================================================== */
 .ide-container.mobile-layout,
 .ide-container.tier-mobile {
-  grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-activitybar-height, 48px) var(--ide-statusbar-height, 24px);
+  grid-template-rows: var(--ide-menu-height, 44px) 1fr var(--ide-statusbar-height, 40px);
   grid-template-columns: 1fr;
   grid-template-areas:
     "menu"
     "workspace"
-    "activitybar"
     "statusbar";
 }
 
@@ -152,14 +150,14 @@
 
 .ide-container.mobile-layout .ide-sidebar-backdrop,
 .ide-container.tier-mobile .ide-sidebar-backdrop {
-  inset: var(--ide-menu-height, 35px) 0 calc(var(--ide-activitybar-height, 48px) + var(--ide-statusbar-height, 24px)) 0;
+  inset: var(--ide-menu-height, 44px) 0 var(--ide-statusbar-height, 40px) 0;
 }
 
 /* Mobile Slide-Over Drawer */
 .ide-container.mobile-layout .ide-sidebar,
 .ide-container.tier-mobile .ide-sidebar {
   position: fixed;
-  inset: var(--ide-menu-height, 35px) 0 calc(var(--ide-activitybar-height, 48px) + var(--ide-statusbar-height, 24px)) 0;
+  inset: var(--ide-menu-height, 44px) 0 var(--ide-statusbar-height, 40px) 0;
   width: 100vw;
   z-index: 95;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
@@ -177,7 +175,7 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--ide-activitybar-height, 48px) + var(--ide-statusbar-height, 24px));
+  bottom: var(--ide-statusbar-height, 40px);
   max-height: 65dvh;
   height: min(var(--ide-auxiliary-height, 240px), 65dvh);
   z-index: 95;
@@ -209,12 +207,11 @@
   }
 
   .ide-container {
-    grid-template-rows: var(--ide-menu-height, 44px) 1fr var(--ide-activitybar-height, 48px) var(--ide-statusbar-height, 40px);
+    grid-template-rows: var(--ide-menu-height, 44px) 1fr var(--ide-statusbar-height, 40px);
     grid-template-columns: 1fr;
     grid-template-areas:
       "menu"
       "workspace"
-      "activitybar"
       "statusbar";
   }
 }
@@ -235,13 +232,6 @@
   overflow: visible;
 }
 
-.ide-activitybar {
-  grid-area: activitybar;
-  background-color: var(--ide-bg-activitybar, #181818);
-  border-right: 1px solid var(--ide-border, #2d2d2d);
-  z-index: 80;
-}
-
 .ide-sidebar {
   grid-area: sidebar;
   background-color: var(--ide-bg-sidebar, #1f1f1f);
@@ -250,7 +240,7 @@
 }
 
 .ide-sidebar-splitter {
-  grid-area: 2 / 2 / 4 / 3;
+  grid-area: 2 / 1 / 4 / 2;
   justify-self: end;
   z-index: 25;
   height: 100%;
@@ -266,7 +256,7 @@
 }
 
 .ide-auxiliary-splitter {
-  grid-area: 3 / 3 / 4 / 4;
+  grid-area: 3 / 2 / 4 / 3;
   align-self: start;
   z-index: 25;
   width: 100%;

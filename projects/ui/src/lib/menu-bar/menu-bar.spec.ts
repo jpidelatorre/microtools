@@ -10,7 +10,9 @@ import { MenuBar } from './menu-bar';
     <microtools-menu-bar
       [menus]="menus()"
       [isMobile]="isMobile()"
-      [title]="'Microtools IDE'"
+      [sidebarVisible]="sidebarVisible()"
+      (sidebarToggle)="onSidebarToggle()"
+      (mobileDrawerOpenChange)="onMobileDrawerOpenChange($event)"
       (itemClick)="onItemClick($event)"
       (shareClick)="onShareClick()"
       (settingsClick)="onSettingsClick()"
@@ -21,6 +23,10 @@ class TestHostComponent {
   readonly hasOpenTabs = signal(true);
   readonly canUndo = signal(false);
   readonly isMobile = signal(false);
+  readonly sidebarVisible = signal(false);
+
+  sidebarToggleCount = 0;
+  mobileDrawerOpenEvents: boolean[] = [];
 
   readonly fileHandlerSpy = vi.fn();
   readonly editHandlerSpy = vi.fn();
@@ -100,6 +106,14 @@ class TestHostComponent {
 
   onSettingsClick(): void {
     this.settingsClicked = true;
+  }
+
+  onSidebarToggle(): void {
+    this.sidebarToggleCount++;
+  }
+
+  onMobileDrawerOpenChange(open: boolean): void {
+    this.mobileDrawerOpenEvents.push(open);
   }
 }
 
@@ -230,7 +244,67 @@ describe('MenuBar Component', () => {
 
     const drawer = document.querySelector('.mobile-drawer-sheet');
     expect(drawer).toBeTruthy();
+    expect(drawer?.textContent).toContain('Menu');
     expect(drawer?.textContent).toContain('File');
     expect(drawer?.textContent).toContain('Tools');
+    expect(host.mobileDrawerOpenEvents).toEqual([true]);
+
+    // Clicking Explorer toggle closes mobile drawer and emits sidebarToggle
+    const explorerBtn = compiled.querySelector('[data-testid="menubar-explorer-toggle"]') as HTMLElement;
+    explorerBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(document.querySelector('.mobile-drawer-sheet')).toBeNull();
+    expect(host.sidebarToggleCount).toBe(1);
+    expect(host.mobileDrawerOpenEvents).toEqual([true, false]);
+  });
+
+  it('should render leftmost Explorer toggle without visible brand chrome and close open menus on click', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.brand-icon')).toBeNull();
+    expect(compiled.querySelector('.brand-title')).toBeNull();
+    expect(compiled.querySelector('h1.sr-only')?.textContent?.trim()).toBe('Microtools');
+
+    const explorerBtn = compiled.querySelector('[data-testid="menubar-explorer-toggle"]') as HTMLElement;
+    expect(explorerBtn).toBeTruthy();
+    expect(explorerBtn.getAttribute('aria-label')).toBe('Toggle Explorer');
+    expect(explorerBtn.getAttribute('title')).toBe('Toggle Explorer (Mod+B)');
+    expect(explorerBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(explorerBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(explorerBtn.classList.contains('active')).toBe(false);
+
+    // Explorer toggle sits outside <nav role="menubar">
+    expect(explorerBtn.closest('[role="menubar"]')).toBeNull();
+
+    host.sidebarVisible.set(true);
+    fixture.detectChanges();
+    expect(explorerBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(explorerBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(explorerBtn.classList.contains('active')).toBe(true);
+
+    // Open File menu, then click Explorer toggle -> closes menu and emits sidebarToggle
+    const fileBtn = compiled.querySelectorAll('.top-menu-btn')[0] as HTMLElement;
+    fileBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.menu-dropdown')).toBeTruthy();
+
+    explorerBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.menu-dropdown')).toBeNull();
+    expect(host.sidebarToggleCount).toBe(1);
+  });
+
+  it('should close mobile drawer automatically when sidebarVisible becomes true', () => {
+    host.isMobile.set(true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const hamburgerBtn = compiled.querySelector('.mobile-hamburger-btn') as HTMLElement;
+    hamburgerBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(document.querySelector('.mobile-drawer-sheet')).toBeTruthy();
+
+    host.sidebarVisible.set(true);
+    fixture.detectChanges();
+    expect(document.querySelector('.mobile-drawer-sheet')).toBeNull();
   });
 });

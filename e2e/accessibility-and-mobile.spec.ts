@@ -95,7 +95,7 @@ test.describe('WCAG 2.1 AA Accessibility, Overflow & Mobile Touch Gates', () => 
     await assertWcagAndNoOverflow(page, 'Desktop Text Transformer Studio');
 
     // 4. Settings System View
-    await page.locator('[data-testid="activitybar-settings"]').click();
+    await page.locator('.settings-btn').click();
     await expect(page.locator('microtools-system-view')).toBeVisible();
     await assertWcagAndNoOverflow(page, 'Desktop Settings');
 
@@ -136,7 +136,7 @@ test.describe('WCAG 2.1 AA Accessibility, Overflow & Mobile Touch Gates', () => 
     await assertWcagAndNoOverflow(page, 'Mobile Data Format Stacked');
 
     // 2. Diff Studio on Mobile (<textarea> fallback + mobile toolbar)
-    await page.locator('[data-testid="activitybar-tools"]').click();
+    await page.locator('[data-testid="menubar-explorer-toggle"]').click();
     await page.locator('[data-testid="tool-tree-item-diff-studio"]').click();
     await closeMobileSidebarIfOpen(page);
     await expect(page.locator('.tab-item.active')).toContainText('Diff Studio');
@@ -147,14 +147,14 @@ test.describe('WCAG 2.1 AA Accessibility, Overflow & Mobile Touch Gates', () => 
     await assertWcagAndNoOverflow(page, 'Mobile Diff Studio');
 
     // 3. Text Transformer Studio on Mobile
-    await page.locator('[data-testid="activitybar-tools"]').click();
+    await page.locator('[data-testid="menubar-explorer-toggle"]').click();
     await page.locator('[data-testid="tool-tree-item-text-transformer-studio"]').click();
     await closeMobileSidebarIfOpen(page);
     await expect(page.locator('.tab-item.active')).toContainText('Text Transformer & Decoder');
     await assertWcagAndNoOverflow(page, 'Mobile Text Transformer');
 
     // 4. Settings on Mobile
-    await page.locator('[data-testid="activitybar-settings"]').click();
+    await page.locator('.settings-btn').click();
     await expect(page.locator('microtools-system-view')).toBeVisible();
     await assertWcagAndNoOverflow(page, 'Mobile Settings');
 

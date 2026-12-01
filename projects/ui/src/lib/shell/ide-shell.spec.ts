@@ -23,7 +23,6 @@ import { IdeShell } from './ide-shell';
       (auxiliaryBackdropClick)="onAuxiliaryBackdropClick()"
     >
       <div slot="menu" data-testid="menu-content">Menu Bar Content</div>
-      <div slot="activitybar" data-testid="activitybar-content">Activity Bar Content</div>
       <div slot="sidebar" data-testid="sidebar-content">Sidebar Content</div>
       <div slot="workspace" data-testid="workspace-content">Workspace Content</div>
       <div slot="auxiliary" data-testid="auxiliary-content">Auxiliary Content</div>
@@ -86,7 +85,7 @@ describe('IdeShell Component', () => {
     fixture.detectChanges();
   });
 
-  it('should render all 6 named grid panels with semantic ARIA roles and landmarks', () => {
+  it('should render the 5 named grid panels with semantic ARIA roles and landmarks (no activitybar)', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     const menu = compiled.querySelector('.ide-menu');
@@ -100,9 +99,7 @@ describe('IdeShell Component', () => {
     expect(menu?.getAttribute('role')).toBe('banner');
     expect(menu?.getAttribute('aria-label')).toBe('Menu Bar');
 
-    expect(activitybar).toBeTruthy();
-    expect(activitybar?.getAttribute('role')).toBe('navigation');
-    expect(activitybar?.getAttribute('aria-label')).toBe('Activity Bar');
+    expect(activitybar).toBeNull();
 
     expect(sidebar).toBeTruthy();
     expect(sidebar?.getAttribute('role')).toBe('complementary');
@@ -125,7 +122,6 @@ describe('IdeShell Component', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('.ide-menu [data-testid="menu-content"]')).toBeTruthy();
-    expect(compiled.querySelector('.ide-activitybar [data-testid="activitybar-content"]')).toBeTruthy();
     expect(compiled.querySelector('.ide-sidebar [data-testid="sidebar-content"]')).toBeTruthy();
     expect(compiled.querySelector('.ide-workspace [data-testid="workspace-content"]')).toBeTruthy();
     expect(compiled.querySelector('.ide-auxiliary [data-testid="auxiliary-content"]')).toBeTruthy();
