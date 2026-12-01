@@ -19,11 +19,16 @@ import type * as MonacoType from 'monaco-editor';
 import { DiffMetrics, computeDiffMetrics } from './diff-metrics';
 import { getAdaptiveMonacoOptions } from './monaco-config';
 import { observeMonacoResize } from './monaco-layout';
-import { loadMonaco } from './monaco-loader';
+import { MonacoLoaderService } from './monaco-loader';
 import { MonacoShell } from './monaco-shell';
 import { toMonacoTheme } from './monaco-theme';
 
 export type { DiffMetrics };
+
+export interface MonacoDiffViewState {
+  original: MonacoType.editor.ICodeEditorViewState | null;
+  modified: MonacoType.editor.ICodeEditorViewState | null;
+}
 
 @Component({
   selector: 'microtools-monaco-diff',
@@ -50,6 +55,15 @@ export class MonacoDiff {
   /** Read-only mode override (defaults to false for bidirectional editing) */
   readonly readOnly = input<boolean>(false);
 
+  /** Accessible label for the diff editor region */
+  readonly ariaLabel = input<string>('Monaco Diff Editor');
+
+  /** Accessible label for the original pane */
+  readonly originalAriaLabel = input<string>('Original text');
+
+  /** Accessible label for the modified pane */
+  readonly modifiedAriaLabel = input<string>('Modified text');
+
   /** Native fallback mode (e.g. testing / low-resource / mobile) */
   readonly useNativeFallback = model<boolean>(false);
 
@@ -67,13 +81,16 @@ export class MonacoDiff {
   readonly diffMetricsChange = output<DiffMetrics>();
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly layoutService = inject(LayoutService);
   private readonly themeService = inject(ThemeService);
+  private readonly monacoLoader = inject(MonacoLoaderService);
   protected readonly isMobile = this.layoutService.isMobile;
 
   readonly diffContainer = viewChild<ElementRef<HTMLDivElement>>('diffContainer');
   private readonly diffEditorInstance = signal<MonacoType.editor.IStandaloneDiffEditor | null>(null);
+  private pendingViewState: MonacoDiffViewState | null = null;
   private readonly originalModel = signal<MonacoType.editor.ITextModel | null>(null);
   private readonly modifiedModel = signal<MonacoType.editor.ITextModel | null>(null);
   private monacoApi: typeof MonacoType | null = null;
@@ -81,6 +98,8 @@ export class MonacoDiff {
   private initPromise: Promise<void> | null = null;
   private destroyed = false;
   private mountToken = 0;
+  private appliedFontFamily: string | null = null;
+  private appliedLetterSpacing: number | null = null;
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
@@ -159,6 +178,41 @@ export class MonacoDiff {
           originalEditable: !readOnly,
           enableSplitViewResizing: true,
         });
+        diffEditor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+        diffEditor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
+      }
+    });
+
+    effect(() => {
+      const diffEditor = this.diffEditorInstance();
+      const origLabel = this.originalAriaLabel();
+      const modLabel = this.modifiedAriaLabel();
+      if (diffEditor) {
+        diffEditor.getOriginalEditor?.()?.updateOptions({ ariaLabel: origLabel });
+        diffEditor.getModifiedEditor?.()?.updateOptions({ ariaLabel: modLabel });
+      }
+    });
+
+    effect(() => {
+      const font = this.themeService.editorFont();
+      const diffEditor = this.diffEditorInstance();
+      if (diffEditor && this.monacoApi) {
+        diffEditor.updateOptions({
+          fontFamily: font.family,
+          fontSize: font.size,
+          letterSpacing: font.letterSpacing,
+        });
+        diffEditor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+        diffEditor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
+        const fontMetricsChanged =
+          this.appliedFontFamily !== null &&
+          (this.appliedFontFamily !== font.family ||
+            this.appliedLetterSpacing !== font.letterSpacing);
+        this.appliedFontFamily = font.family;
+        this.appliedLetterSpacing = font.letterSpacing;
+        if (fontMetricsChanged) {
+          this.monacoApi.editor.remeasureFonts();
+        }
       }
     });
   }
@@ -176,12 +230,15 @@ export class MonacoDiff {
     const token = this.mountToken;
     this.initPromise = (async () => {
       try {
-        this.monacoApi = await loadMonaco();
+        this.monacoApi = await this.monacoLoader.loadMonaco();
         if (this.destroyed || this.useNativeFallback() || token !== this.mountToken) {
           return;
         }
 
         const theme = toMonacoTheme(this.themeService.effectiveTheme());
+        const font = this.themeService.editorFont();
+        this.appliedFontFamily = font.family;
+        this.appliedLetterSpacing = font.letterSpacing;
         const options = getAdaptiveMonacoOptions({
           isMobile: this.isMobile(),
           language: this.language(),
@@ -191,6 +248,9 @@ export class MonacoDiff {
 
         const editor = this.monacoApi.editor.createDiffEditor(container, {
           ...options,
+          fontFamily: font.family,
+          fontSize: font.size,
+          letterSpacing: font.letterSpacing,
           renderSideBySide: this.renderSideBySide() && !this.isMobile(),
           readOnly: this.readOnly(),
           originalEditable: !this.readOnly(),
@@ -199,6 +259,8 @@ export class MonacoDiff {
           automaticLayout: false,
         });
         this.diffEditorInstance.set(editor);
+        editor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+        editor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
 
         const origModel = this.monacoApi.editor.createModel(this.original(), this.language());
         const modModel = this.monacoApi.editor.createModel(this.modified(), this.language());
@@ -209,6 +271,8 @@ export class MonacoDiff {
           original: origModel,
           modified: modModel,
         });
+        editor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+        editor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
 
         this.disposables.push(
           origModel.onDidChangeContent(() => {
@@ -225,10 +289,18 @@ export class MonacoDiff {
           }),
           editor.onDidUpdateDiff(() => {
             this.updateDiffMetrics();
+        if (this.pendingViewState) {
+          this.restoreViewState(this.pendingViewState);
+          this.pendingViewState = null;
+        }
           })
         );
 
         this.updateDiffMetrics();
+        if (this.pendingViewState) {
+          this.restoreViewState(this.pendingViewState);
+          this.pendingViewState = null;
+        }
 
         const stopResize = observeMonacoResize(container, (size) => {
           this.diffEditorInstance()?.layout(size);
@@ -288,6 +360,60 @@ export class MonacoDiff {
 
   toggleFallback(): void {
     this.useNativeFallback.update((current) => !current);
+  }
+
+  focus(): void {
+    if (this.useNativeFallback()) {
+      const textarea = this.elementRef.nativeElement.querySelector(
+        'textarea.native-textarea'
+      ) as HTMLTextAreaElement | null;
+      textarea?.focus();
+      return;
+    }
+
+    const diffEditor = this.diffEditorInstance();
+    if (!diffEditor) {
+      return;
+    }
+    const modifiedEditor = diffEditor.getModifiedEditor?.();
+    if (modifiedEditor && typeof modifiedEditor.focus === 'function') {
+      modifiedEditor.focus();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => modifiedEditor.focus());
+      }
+      return;
+    }
+    if (typeof diffEditor.focus === 'function') {
+      diffEditor.focus();
+    }
+  }
+
+  saveViewState(): MonacoDiffViewState | null {
+    const diffEditor = this.diffEditorInstance();
+    if (!diffEditor) {
+      return null;
+    }
+    return {
+      original: diffEditor.getOriginalEditor().saveViewState(),
+      modified: diffEditor.getModifiedEditor().saveViewState(),
+    };
+  }
+
+  restoreViewState(state: MonacoDiffViewState | null | undefined): void {
+    if (!state) {
+      return;
+    }
+    const diffEditor = this.diffEditorInstance();
+    if (!diffEditor) {
+      this.pendingViewState = state;
+      return;
+    }
+    if (state.original) {
+      diffEditor.getOriginalEditor().restoreViewState(state.original);
+    }
+    if (state.modified) {
+      diffEditor.getModifiedEditor().restoreViewState(state.modified);
+    }
   }
 
   private cleanupMonaco(): void {

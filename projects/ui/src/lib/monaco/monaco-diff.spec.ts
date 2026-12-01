@@ -1,15 +1,11 @@
 import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LayoutService, ThemeService, StorageService } from '@microtools/core';
 import { MonacoDiff, DiffMetrics } from './monaco-diff';
-import * as monacoLoader from './monaco-loader';
+import { MonacoLoaderService } from './monaco-loader';
 
 describe('MonacoDiff', () => {
-  afterEach(() => {
-    monacoLoader.setMonacoLoaderPromise(null);
-  });
-
   describe('Native Fallback Mode', () => {
     let fixture: ComponentFixture<MonacoDiff>;
     let component: MonacoDiff;
@@ -17,7 +13,15 @@ describe('MonacoDiff', () => {
     beforeEach(async () => {
       await TestBed.configureTestingModule({
         imports: [MonacoDiff],
-        providers: [LayoutService, ThemeService, StorageService],
+        providers: [
+          LayoutService,
+          ThemeService,
+          StorageService,
+          {
+            provide: MonacoLoaderService,
+            useValue: { loadMonaco: vi.fn(() => new Promise(() => {})) },
+          },
+        ],
       }).compileComponents();
 
       fixture = TestBed.createComponent(MonacoDiff);
@@ -64,6 +68,24 @@ describe('MonacoDiff', () => {
       expect(textareas[1].readOnly).toBe(true);
     });
 
+    it('should apply distinct per-pane ariaLabel inputs to fallback textareas and diff container', () => {
+      fixture.componentRef.setInput('ariaLabel', 'Custom Diff Region');
+      fixture.componentRef.setInput('originalAriaLabel', 'Left source pane');
+      fixture.componentRef.setInput('modifiedAriaLabel', 'Right target pane');
+      component.useNativeFallback.set(true);
+      fixture.detectChanges();
+
+      const textareas = fixture.nativeElement.querySelectorAll('textarea');
+      expect(textareas[0].getAttribute('aria-label')).toBe('Left source pane');
+      expect(textareas[1].getAttribute('aria-label')).toBe('Right target pane');
+
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+
+      const container = fixture.nativeElement.querySelector('.monaco-diff-container') as HTMLElement;
+      expect(container.getAttribute('aria-label')).toBe('Custom Diff Region');
+    });
+
     it('should toggle fallback mode and preserve toggle button selector', () => {
       component.useNativeFallback.set(true);
       fixture.detectChanges();
@@ -87,15 +109,29 @@ describe('MonacoDiff', () => {
       expect(component.original()).toBe('Beta');
       expect(component.modified()).toBe('Alpha');
     });
+
+    it('should focus the first fallback textarea when focus() is called in fallback mode', () => {
+      component.useNativeFallback.set(true);
+      fixture.detectChanges();
+
+      const textareas = fixture.nativeElement.querySelectorAll('textarea');
+      const focusSpy = vi.spyOn(textareas[0], 'focus');
+
+      component.focus();
+      expect(focusSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('Monaco Editor Integration & Bidirectional Reactivity', () => {
     let fixture: ComponentFixture<MonacoDiff>;
     let component: MonacoDiff;
     let mockDiffEditor: any;
+    let mockOriginalEditor: any;
+    let mockModifiedEditor: any;
     let mockOriginalModel: any;
     let mockModifiedModel: any;
     let mockMonacoApi: any;
+    let mockLoader: { loadMonaco: ReturnType<typeof vi.fn> };
     let origContentListener: (() => void) | null = null;
     let modContentListener: (() => void) | null = null;
     let diffUpdateListener: (() => void) | null = null;
@@ -137,12 +173,26 @@ describe('MonacoDiff', () => {
         dispose: vi.fn(),
       };
 
+      mockOriginalEditor = {
+        saveViewState: vi.fn(() => ({ pane: 'orig' })),
+        restoreViewState: vi.fn(),
+        updateOptions: vi.fn(),
+      };
+
+      mockModifiedEditor = {
+        saveViewState: vi.fn(() => ({ pane: 'mod' })),
+        restoreViewState: vi.fn(),
+        updateOptions: vi.fn(),
+      };
+
       mockDiffEditor = {
         setModel: vi.fn(),
         updateOptions: vi.fn(),
         layout: vi.fn(),
         dispose: vi.fn(),
         goToDiff: vi.fn(),
+        getOriginalEditor: vi.fn(() => mockOriginalEditor),
+        getModifiedEditor: vi.fn(() => mockModifiedEditor),
         onDidUpdateDiff: vi.fn((cb: () => void) => {
           diffUpdateListener = cb;
           return { dispose: vi.fn() };
@@ -172,14 +222,22 @@ describe('MonacoDiff', () => {
           }),
           setModelLanguage: vi.fn(),
           setTheme: vi.fn(),
+          remeasureFonts: vi.fn(),
         },
       };
 
-      monacoLoader.setMonacoLoaderPromise(Promise.resolve(mockMonacoApi as any));
+      mockLoader = {
+        loadMonaco: vi.fn(() => Promise.resolve(mockMonacoApi)),
+      };
 
       await TestBed.configureTestingModule({
         imports: [MonacoDiff],
-        providers: [LayoutService, ThemeService, StorageService],
+        providers: [
+          LayoutService,
+          ThemeService,
+          StorageService,
+          { provide: MonacoLoaderService, useValue: mockLoader },
+        ],
       }).compileComponents();
 
       fixture = TestBed.createComponent(MonacoDiff);
@@ -197,6 +255,7 @@ describe('MonacoDiff', () => {
 
       await component.initDiffMonaco();
 
+      expect(mockLoader.loadMonaco).toHaveBeenCalled();
       expect(mockMonacoApi.editor.createDiffEditor).toHaveBeenCalled();
       expect(mockDiffEditor.setModel).toHaveBeenCalledWith({
         original: mockOriginalModel,
@@ -261,6 +320,53 @@ describe('MonacoDiff', () => {
       );
     });
 
+    it('should sync ThemeService.editorFont() and call remeasureFonts() on fontFamily or letterSpacing changes', async () => {
+      const themeService = TestBed.inject(ThemeService);
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initDiffMonaco();
+
+      mockDiffEditor.updateOptions.mockClear();
+      mockMonacoApi.editor.remeasureFonts.mockClear();
+
+      const current = themeService.editorFont();
+      themeService.setEditorFont({ ...current, size: 17 });
+      fixture.detectChanges();
+
+      expect(mockDiffEditor.updateOptions).toHaveBeenCalledWith(
+        expect.objectContaining({
+          fontFamily: current.family,
+          fontSize: 17,
+          letterSpacing: current.letterSpacing,
+        })
+      );
+      expect(mockMonacoApi.editor.remeasureFonts).not.toHaveBeenCalled();
+
+      themeService.setEditorFont({ family: 'JetBrains Mono, monospace', size: 17, letterSpacing: current.letterSpacing });
+      fixture.detectChanges();
+      expect(mockMonacoApi.editor.remeasureFonts).toHaveBeenCalledTimes(1);
+
+      themeService.setEditorFont({ family: 'JetBrains Mono, monospace', size: 17, letterSpacing: 1 });
+      fixture.detectChanges();
+      expect(mockMonacoApi.editor.remeasureFonts).toHaveBeenCalledTimes(2);
+    });
+
+    it('should expose saveViewState() and restoreViewState() for both diff panes', async () => {
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initDiffMonaco();
+
+      const state = component.saveViewState();
+      expect(state).toEqual({
+        original: { pane: 'orig' },
+        modified: { pane: 'mod' },
+      });
+
+      component.restoreViewState(state);
+      expect(mockOriginalEditor.restoreViewState).toHaveBeenCalledWith({ pane: 'orig' });
+      expect(mockModifiedEditor.restoreViewState).toHaveBeenCalledWith({ pane: 'mod' });
+    });
+
     it('should compute diff metrics and line changes on onDidUpdateDiff event', async () => {
       component.useNativeFallback.set(false);
       let emittedMetrics: DiffMetrics | null = null;
@@ -313,11 +419,16 @@ describe('MonacoDiff', () => {
     });
 
     it('should fallback to native view when Monaco loading throws error', async () => {
-      monacoLoader.setMonacoLoaderPromise(Promise.reject(new Error('Monaco load failed')));
+      mockLoader.loadMonaco.mockRejectedValueOnce(new Error('Monaco load failed'));
       await TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
         imports: [MonacoDiff],
-        providers: [LayoutService, ThemeService, StorageService],
+        providers: [
+          LayoutService,
+          ThemeService,
+          StorageService,
+          { provide: MonacoLoaderService, useValue: mockLoader },
+        ],
       }).compileComponents();
 
       const freshFixture = TestBed.createComponent(MonacoDiff);

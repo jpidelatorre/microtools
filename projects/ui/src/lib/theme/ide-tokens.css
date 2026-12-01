@@ -8,8 +8,6 @@
   /* Layout Sizing Tokens */
   --ide-menu-height: 35px;
   --ide-statusbar-height: 24px;
-  --ide-activitybar-width: 48px;
-  --ide-activitybar-height: 48px;
   --ide-sidebar-width: 260px;
   --ide-sidebar-min-width: 180px;
   --ide-sidebar-max-width: 45%;
@@ -22,11 +20,12 @@
   --ide-font-editor: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', Menlo, Monaco, Consolas, 'Courier New', monospace;
   --ide-font-size-ui: 13px;
   --ide-font-size-editor: 13px;
+  --ide-letter-spacing-ui: 0px;
+  --ide-letter-spacing-editor: 0px;
 
   /* Default Dark Theme (vs-dark) */
   --ide-bg-app: #181818;
   --ide-bg-menu: #1f1f1f;
-  --ide-bg-activitybar: #181818;
   --ide-bg-sidebar: #1f1f1f;
   --ide-bg-workspace: #181818;
   --ide-bg-auxiliary: #181818;
@@ -59,7 +58,6 @@
 [data-theme='vs-dark'] {
   --ide-bg-app: #181818;
   --ide-bg-menu: #1f1f1f;
-  --ide-bg-activitybar: #181818;
   --ide-bg-sidebar: #1f1f1f;
   --ide-bg-workspace: #181818;
   --ide-bg-auxiliary: #181818;
@@ -92,7 +90,6 @@
 [data-theme='vs-light'] {
   --ide-bg-app: #ffffff;
   --ide-bg-menu: #f8f8f8;
-  --ide-bg-activitybar: #2c2c2c;
   --ide-bg-sidebar: #f3f3f3;
   --ide-bg-workspace: #ffffff;
   --ide-bg-auxiliary: #f8f8f8;
@@ -102,8 +99,8 @@
   --ide-bg-selected: rgba(0, 122, 204, 0.1);
 
   --ide-fg-primary: #333333;
-  --ide-fg-secondary: #616161;
-  --ide-fg-muted: #8c8c8c;
+  --ide-fg-secondary: #595959;
+  --ide-fg-muted: #595959;
   --ide-fg-active: #000000;
   --ide-fg-statusbar: #ffffff;
 
@@ -125,7 +122,6 @@
 [data-theme='hc-black'] {
   --ide-bg-app: #000000;
   --ide-bg-menu: #000000;
-  --ide-bg-activitybar: #000000;
   --ide-bg-sidebar: #000000;
   --ide-bg-workspace: #000000;
   --ide-bg-auxiliary: #000000;
@@ -159,7 +155,6 @@
   :root:not([data-theme='vs-dark']):not([data-theme='hc-black']) {
     --ide-bg-app: #ffffff;
     --ide-bg-menu: #f8f8f8;
-    --ide-bg-activitybar: #2c2c2c;
     --ide-bg-sidebar: #f3f3f3;
     --ide-bg-workspace: #ffffff;
     --ide-bg-auxiliary: #f8f8f8;
@@ -169,8 +164,8 @@
     --ide-bg-selected: rgba(0, 122, 204, 0.1);
 
     --ide-fg-primary: #333333;
-    --ide-fg-secondary: #616161;
-    --ide-fg-muted: #8c8c8c;
+    --ide-fg-secondary: #595959;
+    --ide-fg-muted: #595959;
     --ide-fg-active: #000000;
     --ide-fg-statusbar: #ffffff;
 

@@ -1,0 +1,250 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.diff-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--ide-bg-workspace, #181818);
+  overflow: hidden;
+}
+
+.diff-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--ide-bg-sidebar, #1f1f1f);
+  border-bottom: 1px solid var(--ide-border, #2d2d2d);
+  flex-shrink: 0;
+}
+
+.toolbar-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.toolbar-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ide-fg-secondary, #999999);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.toolbar-select {
+  background: var(--ide-bg-app, #181818);
+  border: 1px solid var(--ide-border, #2d2d2d);
+  color: var(--ide-fg-primary, #cccccc);
+  padding: 0 6px;
+  height: 26px;
+  border-radius: 3px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.toolbar-btn {
+  background: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--ide-border, #2d2d2d);
+  color: var(--ide-fg-primary, #cccccc);
+  padding: 0 8px;
+  height: 26px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.toolbar-btn:hover:not(:disabled) {
+  background: var(--ide-bg-active, rgba(255, 255, 255, 0.14));
+  color: var(--ide-fg-active, #ffffff);
+  border-color: var(--ide-border-active, #007acc);
+}
+
+.toolbar-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hunk-nav-group,
+.patch-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hunk-counter {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ide-fg-secondary, #999999);
+  min-width: 36px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-stats-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stat-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.stat-badge.added {
+  background: var(--ide-success-bg, rgba(34, 197, 94, 0.15));
+  color: var(--ide-success-fg, #4ade80);
+  border: 1px solid var(--ide-success-border, rgba(34, 197, 94, 0.3));
+}
+
+.stat-badge.removed {
+  background: var(--ide-error-bg, rgba(239, 68, 68, 0.15));
+  color: var(--ide-error-fg, #f87171);
+  border: 1px solid var(--ide-error-border, rgba(239, 68, 68, 0.3));
+}
+
+.stat-badge.similarity {
+  background: var(--ide-accent, #005a9e);
+  color: #ffffff;
+  border: 1px solid var(--ide-accent, #005a9e);
+}
+
+.diff-filters-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ide-fg-primary, #cccccc);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.filter-checkbox-label input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.filtered-view-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--ide-warning-bg, rgba(245, 158, 11, 0.14));
+  border-bottom: 1px solid var(--ide-warning-border, rgba(245, 158, 11, 0.35));
+  color: var(--ide-warning-fg, #fbbf24);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.filtered-banner-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.clear-filters-btn {
+  background: var(--ide-accent, #007acc);
+  border: 1px solid transparent;
+  color: #ffffff;
+  padding: 4px 10px;
+  min-height: 26px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.clear-filters-btn:hover {
+  filter: brightness(1.1);
+}
+
+.diff-editor-area {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .diff-toolbar {
+    padding: 6px 8px;
+  }
+
+  .toolbar-label-text {
+    display: none;
+  }
+
+  .toolbar-select,
+  .toolbar-btn,
+  .clear-filters-btn {
+    min-height: 40px;
+  }
+
+  .toolbar-btn.icon-btn {
+    min-width: 40px;
+  }
+
+  .diff-filters-group {
+    width: 100%;
+    padding-top: 4px;
+    border-top: 1px solid var(--ide-border, #2d2d2d);
+  }
+
+  .filter-checkbox-label {
+    min-height: 36px;
+  }
+}

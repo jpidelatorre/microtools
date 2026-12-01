@@ -96,6 +96,20 @@
           </label>
 
           <label class="form-control">
+            <span class="control-label">UI Letter Spacing (px)</span>
+            <input
+              type="number"
+              class="setting-input"
+              data-testid="ui-letter-spacing-input"
+              [value]="uiFont().letterSpacing"
+              min="-1"
+              max="3"
+              step="0.5"
+              (change)="onLetterSpacingChange('ui', +$any($event.target).value)"
+            />
+          </label>
+
+          <label class="form-control">
             <span class="control-label">Editor Font Family</span>
             <select
               class="setting-select"
@@ -119,6 +133,36 @@
               (change)="onFontSizeChange('editor', +$any($event.target).value)"
             />
           </label>
+
+          <label class="form-control">
+            <span class="control-label">Editor Letter Spacing (px)</span>
+            <input
+              type="number"
+              class="setting-input"
+              data-testid="editor-letter-spacing-input"
+              [value]="editorFont().letterSpacing"
+              min="-1"
+              max="3"
+              step="0.5"
+              (change)="onLetterSpacingChange('editor', +$any($event.target).value)"
+            />
+          </label>
+        </div>
+
+        <div class="live-font-preview" data-testid="live-font-preview">
+          <div class="preview-header">Live Font Preview</div>
+          <div class="preview-samples">
+            <div class="preview-sample-block">
+              <span class="preview-label">UI Typography</span>
+              <p class="preview-ui-sample">
+                The quick brown fox jumps over the lazy dog — 0123456789
+              </p>
+            </div>
+            <div class="preview-sample-block">
+              <span class="preview-label">Editor Typography</span>
+              <pre class="preview-editor-sample" tabindex="0">const microtools = &#123; offline: true, privacy: '100%' &#125;;</pre>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -252,7 +296,7 @@
             </div>
           </div>
           <p class="doc-body">
-            Converts, validates, beautifies, and minifies between <strong>JSON</strong>, <strong>YAML</strong>, <strong>TOML</strong>, <strong>CSV</strong>, and <strong>XML</strong> with instant format auto-detection and structural tree inspector.
+            Converts, validates, beautifies, and minifies between <strong>JSON</strong>, <strong>YAML</strong>, <strong>TOML</strong> (v1.0/1.1), and <strong>XML</strong> with instant format auto-detection, structured diagnostics, and an interactive <strong>Tree View</strong> inspector.
           </p>
           <div class="doc-actions">
             <button type="button" class="doc-launch-btn" (click)="openTool.emit('text-data-studio')">
@@ -270,7 +314,7 @@
             </div>
           </div>
           <p class="doc-body">
-            Transform text casing (camelCase, snake_case, PascalCase, kebab-case, CONSTANT_CASE), encode/decode <strong>Base64</strong>, <strong>Hex</strong>, <strong>Binary</strong>, <strong>URL</strong>, <strong>HTML Entities</strong>, and inspect <strong>JWT tokens</strong> with full header/payload decode.
+            Transform text line-by-line across Case &amp; <strong>Slugifier</strong> styles (with an <strong>All Case Styles</strong> preview), tidy lists with <strong>Line Utilities</strong>, encode/decode <strong>Base64URL</strong>, <strong>Base64</strong>, <strong>Hex</strong>, <strong>Binary</strong>, <strong>URL</strong>, and <strong>HTML Entities</strong>, and audit <strong>JWT</strong> payloads in the visual Token Inspector.
           </p>
           <div class="doc-actions">
             <button type="button" class="doc-launch-btn" (click)="openTool.emit('text-transformer-studio')">
@@ -288,7 +332,7 @@
             </div>
           </div>
           <p class="doc-body">
-            Compare two documents side-by-side with Monaco Diff editor. Supports granular preprocessing filters (ignore whitespace, ignore letter case, trim line endings, and ignore empty lines) with live additions/deletions statistics.
+            Compare and edit two documents in a full-height bidirectional Monaco Diff workspace with <strong>Side-by-Side / Inline</strong> toggle, hunk navigation (<code>F7</code>/<code>Shift+F7</code>), non-destructive preprocessing filters, live diff stats, and unified <code>.patch</code> export.
           </p>
           <div class="doc-actions">
             <button type="button" class="doc-launch-btn" (click)="openTool.emit('diff-studio')">

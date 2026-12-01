@@ -40,12 +40,8 @@ _Avoid_: App state, tab controller
 The top-level application menu providing access to global commands, view switches, and future site sections (File, Edit, View, Tools, Help, About).
 _Avoid_: Nav bar, app header
 
-**Activity Bar**:
-The slim vertical icon rail positioned on the outer edge for switching between primary side bar views.
-_Avoid_: Side toolbar, icon strip
-
 **Primary Side Bar**:
-The collapsible container housing tool discovery (Tool Explorer), execution history, pinned favorites, and workspace settings.
+The collapsible container housing the unified Tool Explorer (pinned favorites, categorized microtools, and recent execution history).
 _Avoid_: Drawer, left sidebar, tool menu
 
 **Tabbed Workspace**:
@@ -61,7 +57,7 @@ A persistent, condensed workspace tab fixed to the leading edge of the tab strip
 _Avoid_: Locked tab, sticky tab
 
 **Tab State Registry**:
-The centralized service managing serialized state snapshots, Monaco text models, and view states across all open tabs.
+The centralized service managing serialized state snapshots and editor view states across all open tabs.
 _Avoid_: Tab manager, session cache
 
 **System View Tab**:

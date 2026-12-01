@@ -2,12 +2,16 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { LayoutService } from '@microtools/core';
-import { Shell } from './shell';
+import { Shell, ShellOutputStatus } from './shell';
 
 @Component({
   imports: [Shell],
   template: `
-    <microtools-shell [orientation]="orientation()">
+    <microtools-shell
+      [orientation]="orientation()"
+      [optionsSummary]="optionsSummary()"
+      [outputStatus]="outputStatus()"
+    >
       <div slot="input" data-testid="input-pane">Input Content</div>
       <div slot="options" data-testid="options-pane">Options Content</div>
       <div slot="output" data-testid="output-pane">Output Content</div>
@@ -16,6 +20,8 @@ import { Shell } from './shell';
 })
 class TestHostComponent {
   readonly orientation = signal<'vertical' | 'horizontal'>('vertical');
+  readonly optionsSummary = signal<string>('');
+  readonly outputStatus = signal<ShellOutputStatus>('idle');
 }
 
 describe('Shell Component', () => {
@@ -258,5 +264,135 @@ describe('Shell Component', () => {
 
     expect(inputPane.style.height).toBe('30%');
     expect(outputPane.style.height).toBe('70%');
+  });
+
+  describe('Mobile Stacked Mode options disclosure', () => {
+    it('should collapse options bar by default behind an Options disclosure button with optionsSummary', () => {
+      layoutService.setIsMobile(true);
+      layoutService.setMobileMode('stacked');
+      fixture.componentInstance.optionsSummary.set('Auto-Detect · Same as Input · 2 Spaces');
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const toggleBtn = compiled.querySelector('.stacked-options-toggle') as HTMLButtonElement;
+      const optionsBar = compiled.querySelector('.shell-options-bar') as HTMLElement;
+
+      expect(toggleBtn).toBeTruthy();
+      expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+      expect(toggleBtn.textContent).toContain('Options');
+      expect(toggleBtn.textContent).toContain('Auto-Detect · Same as Input · 2 Spaces');
+      expect(optionsBar.classList.contains('mobile-hidden')).toBe(true);
+
+      toggleBtn.click();
+      fixture.detectChanges();
+
+      expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+      expect(optionsBar.classList.contains('mobile-hidden')).toBe(false);
+    });
+  });
+
+  describe('Single Pane Mode outputStatus dot', () => {
+    it('should display updated status dot on Output tab without auto-switching and clear once viewed', () => {
+      layoutService.setIsMobile(true);
+      layoutService.setMobileMode('single');
+      layoutService.setActiveTab('input');
+      fixture.componentInstance.outputStatus.set('updated');
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const outputTab = compiled.querySelector('[data-tab="output"]') as HTMLButtonElement;
+      expect(layoutService.activeTab()).toBe('input');
+      expect(outputTab.querySelector('.output-status-dot.status-updated')).toBeTruthy();
+
+      // Viewing Output clears the 'updated' dot
+      outputTab.click();
+      fixture.detectChanges();
+      expect(layoutService.activeTab()).toBe('output');
+      expect(outputTab.querySelector('.output-status-dot')).toBeNull();
+
+      // Returning to Input keeps it cleared
+      const inputTab = compiled.querySelector('[data-tab="input"]') as HTMLButtonElement;
+      inputTab.click();
+      fixture.detectChanges();
+      expect(outputTab.querySelector('.output-status-dot')).toBeNull();
+    });
+
+    it('should display error status dot on Output tab when outputStatus is error', () => {
+      layoutService.setIsMobile(true);
+      layoutService.setMobileMode('single');
+      layoutService.setActiveTab('input');
+      fixture.componentInstance.outputStatus.set('error');
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const outputTab = compiled.querySelector('[data-tab="output"]') as HTMLButtonElement;
+      expect(outputTab.querySelector('.output-status-dot.status-error')).toBeTruthy();
+    });
+  });
+
+  describe('Single Pane tablist WAI-ARIA keyboard navigation & linkage', () => {
+    it('should link tabs and tabpanels via id, aria-controls, role=tabpanel, and aria-labelledby', () => {
+      layoutService.setIsMobile(true);
+      layoutService.setMobileMode('single');
+      layoutService.setActiveTab('input');
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const tabs = Array.from(compiled.querySelectorAll('[role="tab"]')) as HTMLElement[];
+      expect(tabs.length).toBe(3);
+
+      for (const tab of tabs) {
+        const tabId = tab.getAttribute('id');
+        const controlsId = tab.getAttribute('aria-controls');
+        expect(tabId).toBeTruthy();
+        expect(controlsId).toBeTruthy();
+
+        const panel = compiled.querySelector(`#${controlsId}`) as HTMLElement;
+        expect(panel).toBeTruthy();
+        expect(panel.getAttribute('role')).toBe('tabpanel');
+        expect(panel.getAttribute('aria-labelledby')).toBe(tabId);
+      }
+    });
+
+    it('should navigate tabs with ArrowRight, ArrowLeft, Home, and End', () => {
+      layoutService.setIsMobile(true);
+      layoutService.setMobileMode('single');
+      layoutService.setActiveTab('input');
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const tablist = compiled.querySelector('[role="tablist"]') as HTMLElement;
+      const inputTab = compiled.querySelector('[data-tab="input"]') as HTMLButtonElement;
+      const optionsTab = compiled.querySelector('[data-tab="options"]') as HTMLButtonElement;
+      const outputTab = compiled.querySelector('[data-tab="output"]') as HTMLButtonElement;
+
+      expect(inputTab.getAttribute('tabindex')).toBe('0');
+      expect(optionsTab.getAttribute('tabindex')).toBe('-1');
+      expect(outputTab.getAttribute('tabindex')).toBe('-1');
+
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      fixture.detectChanges();
+      expect(layoutService.activeTab()).toBe('options');
+      expect(optionsTab.getAttribute('tabindex')).toBe('0');
+
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      fixture.detectChanges();
+      expect(layoutService.activeTab()).toBe('output');
+      expect(outputTab.getAttribute('tabindex')).toBe('0');
+
+      // ArrowRight wraps from output -> input
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      fixture.detectChanges();
+      expect(layoutService.activeTab()).toBe('input');
+
+      // ArrowLeft wraps from input -> output
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      fixture.detectChanges();
+      expect(layoutService.activeTab()).toBe('output');
+
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      fixture.detectChanges();
+      expect(layoutService.activeTab()).toBe('input');
+    });
   });
 });

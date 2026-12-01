@@ -42,6 +42,16 @@ export class MicroUrlService {
     return `${origin}/#/tool/${encodeURIComponent(payload.toolId)}?s=${compressed}`;
   }
 
+  /** Check whether a URL hash contains a Micro-URL `s` state parameter */
+  hasSharePayload(hash: string): boolean {
+    if (!hash) return false;
+    const queryIndex = hash.indexOf('?');
+    if (queryIndex === -1) return false;
+    const params = new URLSearchParams(hash.substring(queryIndex + 1));
+    const s = params.get('s');
+    return typeof s === 'string' && s.length > 0;
+  }
+
   /** Parse and restore payload from a URL hash string (e.g. `#/tool/json?s=...`) */
   restoreFromHash(hash: string): ToolStatePayload | null {
     if (!hash) return null;

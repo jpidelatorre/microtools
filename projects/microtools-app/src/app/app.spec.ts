@@ -22,7 +22,7 @@ import {
   diffStudio,
   diffStudioUi,
   textTransformerStudio,
-  tracerTool,
+  textTransformerStudioUi,
 } from '@microtools/tools';
 import { provideToolUi } from '@microtools/ui';
 import { App } from './app';
@@ -45,9 +45,9 @@ describe('App Component (IDE Shell Integration)', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
-        provideMicrotools(tracerTool, dataFormatStudio, textTransformerStudio, diffStudio),
+        provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
         provideWorkbench({ defaultToolId: dataFormatStudio.id }),
-        provideToolUi(dataFormatStudioUi, diffStudioUi),
+        provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
       ],
     }).compileComponents();
 
@@ -68,12 +68,12 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
   });
 
-  it('should register all 4 MVP tools, core IDE commands, and render 5 top menus', () => {
+  it('should register only the 3 production studios, core IDE commands, and render 5 top menus', () => {
     expect(component).toBeTruthy();
 
     const tools = toolRegistry.allTools();
-    expect(tools.length).toBe(4);
-    expect(tools.some((t) => t.id === 'tracer-text-tool')).toBe(true);
+    expect(tools.length).toBe(3);
+    expect(tools.some((t) => t.id === 'tracer-text-tool')).toBe(false);
     expect(tools.some((t) => t.id === 'text-data-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'text-transformer-studio')).toBe(true);
     expect(tools.some((t) => t.id === 'diff-studio')).toBe(true);
@@ -115,34 +115,39 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(commandPalette.initialQuery()).toBe('>');
   });
 
-  it('should render Activity Bar, Tool Explorer, open tabs on selection, and show WorkspaceWelcome when closed', () => {
+  it('should omit Activity Bar, toggle Tool Explorer via MenuBar button, open tabs on selection, and show WorkspaceWelcome when closed', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('microtools-activity-bar')).toBeTruthy();
+    expect(compiled.querySelector('microtools-activity-bar')).toBeNull();
     expect(compiled.querySelector('microtools-tool-explorer')).toBeTruthy();
 
-    // Toggle sidebar via Activity Bar
-    expect(layoutService.activeSidebarView()).toBe('tools');
-    component.onActivityBarToggle('tools');
-    fixture.detectChanges();
-    expect(layoutService.activeSidebarView()).toBeNull();
-    expect(layoutService.sidebarVisible()).toBe(false);
-
-    component.onActivityBarToggle('favorites');
-    fixture.detectChanges();
-    expect(layoutService.activeSidebarView()).toBe('favorites');
+    // Toggle sidebar via MenuBar Explorer toggle button
+    const explorerToggle = compiled.querySelector(
+      '[data-testid="menubar-explorer-toggle"]'
+    ) as HTMLButtonElement;
+    expect(explorerToggle).toBeTruthy();
     expect(layoutService.sidebarVisible()).toBe(true);
 
-    // Switch back to 'tools' view so tool explorer items are rendered
-    component.onActivityBarToggle('tools');
+    explorerToggle.click();
     fixture.detectChanges();
-    expect(layoutService.activeSidebarView()).toBe('tools');
+    expect(layoutService.sidebarVisible()).toBe(false);
+
+    explorerToggle.click();
+    fixture.detectChanges();
+    expect(layoutService.sidebarVisible()).toBe(true);
+
+    // Opening mobile drawer closes sidebar
+    component.onMobileDrawerOpenChange(true);
+    fixture.detectChanges();
+    expect(layoutService.sidebarVisible()).toBe(false);
+    layoutService.setSidebarVisible(true);
+    fixture.detectChanges();
 
     // Select a tool from Tool Explorer
-    const diffExplorerItem = compiled.querySelector(
-      '[data-testid="tool-tree-item-diff-studio"]'
-    ) as HTMLElement;
-    expect(diffExplorerItem).toBeTruthy();
-    diffExplorerItem.click();
+    const diffExplorerBtn = compiled.querySelector(
+      '[data-testid="tool-tree-item-diff-studio"] .tool-item-select'
+    ) as HTMLButtonElement;
+    expect(diffExplorerBtn).toBeTruthy();
+    diffExplorerBtn.click();
     fixture.detectChanges();
 
     expect(session.activeTool()?.id).toBe('diff-studio');
@@ -198,15 +203,17 @@ describe('App Component (IDE Shell Integration)', () => {
     toolExecution.setValue('sourceText', 'sample tool payload');
     fixture.detectChanges();
 
-    // Open Settings via Activity Bar toggle
-    component.onActivityBarToggle('settings');
+    // Open Settings via MenuBar Settings button
+    const compiled = fixture.nativeElement as HTMLElement;
+    const settingsBtn = compiled.querySelector('.settings-btn') as HTMLButtonElement;
+    expect(settingsBtn).toBeTruthy();
+    settingsBtn.click();
     fixture.detectChanges();
 
     expect(workspaceTabs.activeTab()?.toolId).toBe('system:settings');
     expect(session.activeSystemView()).toBe('settings');
     expect(session.activeTool()).toBeNull();
 
-    const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('microtools-system-view')).toBeTruthy();
     expect(compiled.textContent).toContain('Workspace Settings');
 
@@ -287,7 +294,7 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(toolExecution.result().output).toBe('HelloWorld');
   });
 
-  it('should render Diff Studio dual input columns, swap inputs, show stats, and use horizontal split', () => {
+  it('should render Diff Studio custom workspace, swap inputs, and show diff stats', () => {
     session.selectTool('diff-studio');
     toolExecution.patchValues({
       originalText: 'Line A\nLine B',
@@ -296,12 +303,11 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const cols = compiled.querySelectorAll('.diff-input-col');
-    expect(cols.length).toBe(2);
-    expect(cols[0].textContent).toContain('Original (Before)');
-    expect(cols[1].textContent).toContain('Modified (After)');
+    expect(compiled.querySelector('microtools-diff-studio-workspace')).toBeTruthy();
+    expect(compiled.querySelectorAll('microtools-monaco-diff').length).toBe(1);
+    expect(compiled.querySelectorAll('.diff-input-col').length).toBe(0);
 
-    const swapBtn = compiled.querySelector('.swap-btn') as HTMLButtonElement;
+    const swapBtn = compiled.querySelector('button[data-testid="swap-diff"]') as HTMLButtonElement;
     expect(swapBtn).toBeTruthy();
     swapBtn.click();
     fixture.detectChanges();
@@ -314,9 +320,6 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(statsBar?.textContent).toContain('Added');
     expect(statsBar?.textContent).toContain('Removed');
     expect(statsBar?.textContent).toContain('% Match');
-
-    const shellContent = compiled.querySelector('.shell-content');
-    expect(shellContent?.classList.contains('layout-horizontal')).toBe(true);
   });
 
   it('should render live error banner and report diagnostics, metrics, and output logs in Auxiliary Panel', () => {
@@ -376,11 +379,14 @@ describe('App Component (IDE Shell Integration)', () => {
     networkService.setIsOnline(false);
     fixture.detectChanges();
 
-    expect(compiled.querySelector('microtools-offline-indicator')).toBeTruthy();
-    expect(compiled.querySelector('.offline-badge')).toBeTruthy();
+    expect(compiled.querySelector('microtools-offline-indicator')).toBeNull();
+    expect(compiled.querySelector('microtools-status-bar')).toBeTruthy();
+    const networkPill = compiled.querySelector('[data-testid="status-network-pill"]');
+    expect(networkPill?.textContent).toContain('Offline');
+    expect(networkPill?.classList.contains('offline')).toBe(true);
   });
 
-  it('should persist workspace session and layout in localStorage and preserve state across 3-tier responsive breakpoints', () => {
+  it('should persist workspace session and layout in localStorage and preserve state across 3-tier responsive breakpoints', async () => {
     session.selectTool('text-data-studio');
     toolExecution.setValue('sourceText', '{"persistence":"verified"}');
     session.selectTool('diff-studio');
@@ -397,7 +403,7 @@ describe('App Component (IDE Shell Integration)', () => {
 
     // Simulate reload with persisted localStorage session
     localStorage.setItem('microtools:session', rawSession!);
-    session.restoreOnStartup();
+    await session.restoreOnStartup();
     expect(workspaceTabs.openTabs().length).toBe(parsedSession.tabs.length);
     expect(workspaceTabs.activeTab()?.toolId).toBe('diff-studio');
 

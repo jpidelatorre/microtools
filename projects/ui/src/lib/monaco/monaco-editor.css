@@ -40,6 +40,7 @@
     monospace
   );
   font-size: var(--ide-font-size-editor, 13px);
+  letter-spacing: var(--ide-letter-spacing-editor, 0px);
   line-height: 1.5;
   border: none;
   outline: none;

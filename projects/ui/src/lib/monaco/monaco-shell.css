@@ -51,6 +51,6 @@
 
 .fallback-toggle-btn:hover {
   background: var(--ide-bg-hover, rgba(255, 255, 255, 0.08));
-  border-color: var(--ide-accent, #007acc);
-  color: var(--ide-accent, #007acc);
+  border-color: var(--ide-border-active, #007acc);
+  color: var(--ide-fg-active, #ffffff);
 }

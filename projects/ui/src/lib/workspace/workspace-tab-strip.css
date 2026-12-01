@@ -85,7 +85,7 @@
   height: 100%;
   box-sizing: border-box;
   background-color: var(--ide-bg-sidebar, #1f1f1f);
-  color: var(--ide-fg-muted, #999999);
+  color: var(--ide-fg-secondary, #595959);
   border-right: 1px solid var(--ide-border, #2d2d2d);
   cursor: pointer;
   font-family: var(--ide-font-ui, system-ui, sans-serif);
@@ -287,4 +287,26 @@
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-2px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 767px) {
+  .tab-strip-container {
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .tab-item,
+  .tab-item.pinned {
+    min-height: 40px;
+  }
+
+  .tab-close-btn {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .tab-action-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }

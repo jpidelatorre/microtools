@@ -9,16 +9,20 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CommandDefinition, fuzzyMatch, HotkeyRegistryService } from '@microtools/core';
+import { CommandDefinition, fuzzyMatch, HotkeyRegistryService, ToolHistoryEntry } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { formatHistoryPreview } from '../shared/history-preview';
 
 export interface CommandPaletteItem {
   id: string;
-  type: 'tool' | 'command' | 'shortcut';
+  type: 'tool' | 'command' | 'shortcut' | 'history';
   title: string;
   subtitle?: string;
   category?: string;
   hotkey?: string;
+  isPinned?: boolean;
+  groupLabel?: string;
+  historyEntry?: ToolHistoryEntry;
   score: number;
   indices: number[];
 }
@@ -43,8 +47,17 @@ export class CommandPalette {
   /** Available action catalog commands list */
   readonly commands = input<CommandDefinition[]>([]);
 
+  /** Pinned / favorite tool IDs */
+  readonly pinnedToolIds = input<string[]>([]);
+
+  /** Recent cross-tool execution history entries */
+  readonly recentHistory = input<ToolHistoryEntry[]>([]);
+
   /** Emitted when a tool is selected */
   readonly toolSelect = output<string>();
+
+  /** Emitted when a recent history entry is selected */
+  readonly historySelect = output<ToolHistoryEntry>();
 
   /** Emitted when a command is executed */
   readonly commandExecute = output<string>();
@@ -88,13 +101,69 @@ export class CommandPalette {
     const pattern = m === 'tools' ? rawQuery : rawQuery.slice(1).trimStart();
 
     if (m === 'tools') {
+      const pinnedSet = new Set(this.pinnedToolIds());
+      const allTools = this.tools();
+
+      if (!pattern) {
+        const items: CommandPaletteItem[] = [];
+        const pinnedTools = allTools.filter((t) => pinnedSet.has(t.id));
+        const recent = this.recentHistory().slice(0, 5);
+        const hasSections = pinnedTools.length > 0 || recent.length > 0;
+
+        pinnedTools.forEach((tool, idx) => {
+          items.push({
+            id: `pinned:${tool.id}`,
+            type: 'tool',
+            title: tool.name,
+            subtitle: tool.description,
+            category: tool.category,
+            isPinned: true,
+            groupLabel: idx === 0 ? 'Pinned / Favorites' : undefined,
+            score: 0,
+            indices: [],
+          });
+        });
+
+        recent.forEach((entry, idx) => {
+          const tool = allTools.find((t) => t.id === entry.toolId);
+          items.push({
+            id: `history:${entry.id ?? idx}:${entry.toolId}`,
+            type: 'history',
+            title: tool?.name ?? entry.toolId,
+            subtitle: formatHistoryPreview(entry, 56, 'Open saved inputs in new tab'),
+            category: 'History',
+            isPinned: pinnedSet.has(entry.toolId),
+            groupLabel: idx === 0 ? 'Recent History' : undefined,
+            historyEntry: entry,
+            score: 0,
+            indices: [],
+          });
+        });
+
+        allTools.forEach((tool, idx) => {
+          items.push({
+            id: tool.id,
+            type: 'tool',
+            title: tool.name,
+            subtitle: tool.description,
+            category: tool.category,
+            isPinned: pinnedSet.has(tool.id),
+            groupLabel: hasSections && idx === 0 ? 'All Tools' : undefined,
+            score: 0,
+            indices: [],
+          });
+        });
+
+        return items;
+      }
+
       const items: CommandPaletteItem[] = [];
-      for (const tool of this.tools()) {
+      for (const tool of allTools) {
         const titleMatch = fuzzyMatch(pattern, tool.name);
         const tagMatch = tool.tags?.some((t) => fuzzyMatch(pattern, t)) ? 50 : 0;
         const descMatch = fuzzyMatch(pattern, tool.description || '') ? 20 : 0;
 
-        if (!pattern || titleMatch !== null || tagMatch > 0 || descMatch > 0) {
+        if (titleMatch !== null || tagMatch > 0 || descMatch > 0) {
           const score = (titleMatch?.score ?? 0) + tagMatch + descMatch;
           items.push({
             id: tool.id,
@@ -102,12 +171,13 @@ export class CommandPalette {
             title: tool.name,
             subtitle: tool.description,
             category: tool.category,
-            score: pattern ? score : 0,
+            isPinned: pinnedSet.has(tool.id),
+            score,
             indices: titleMatch?.indices ?? [],
           });
         }
       }
-      return pattern ? items.sort((a, b) => b.score - a.score) : items;
+      return items.sort((a, b) => b.score - a.score);
     }
 
     if (m === 'commands') {
@@ -206,8 +276,11 @@ export class CommandPalette {
   }
 
   selectItem(item: CommandPaletteItem): void {
-    if (item.type === 'tool') {
-      this.toolSelect.emit(item.id);
+    if (item.type === 'history' && item.historyEntry) {
+      this.historySelect.emit(item.historyEntry);
+    } else if (item.type === 'tool') {
+      const toolId = item.id.startsWith('pinned:') ? item.id.slice('pinned:'.length) : item.id;
+      this.toolSelect.emit(toolId);
     } else {
       this.commandExecute.emit(item.id);
     }

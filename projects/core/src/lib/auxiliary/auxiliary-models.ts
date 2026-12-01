@@ -19,6 +19,6 @@ export interface OutputLogEntry {
   timestamp: number;
   operation: string;
   toolId: string;
-  status: 'success' | 'error' | 'info';
+  status: 'success' | 'error' | 'info' | 'warning';
   details?: string;
 }

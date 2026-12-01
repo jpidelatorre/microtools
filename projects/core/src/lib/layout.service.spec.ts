@@ -45,35 +45,100 @@ describe('LayoutService', () => {
     expect(service.effectiveLayout()).toBe('side-by-side');
   });
 
-  it('should initialize with tools sidebar active and visible', () => {
-    expect(service.activeSidebarView()).toBe('tools');
+  it('should initialize with sidebar visible and empty collapsedSections', () => {
     expect(service.sidebarVisible()).toBe(true);
     expect(service.sidebarWidth()).toBe(260);
+    expect(service.collapsedSections()).toEqual([]);
   });
 
-  it('should toggle sidebar view: collapse when clicked active, expand when clicked different', () => {
-    // Clicking active 'tools' collapses
-    service.toggleSidebarView('tools');
-    expect(service.activeSidebarView()).toBeNull();
+  it('should set and toggle sidebar visibility', () => {
+    expect(service.sidebarVisible()).toBe(true);
+    service.toggleSidebar();
     expect(service.sidebarVisible()).toBe(false);
-
-    // Clicking 'favorites' expands with favorites
-    service.toggleSidebarView('favorites');
-    expect(service.activeSidebarView()).toBe('favorites');
+    service.toggleSidebar();
     expect(service.sidebarVisible()).toBe(true);
 
-    // Clicking 'settings' switches view
-    service.toggleSidebarView('settings');
-    expect(service.activeSidebarView()).toBe('settings');
+    service.setSidebarVisible(false);
+    expect(service.sidebarVisible()).toBe(false);
+    service.toggleSidebar(false);
+    expect(service.sidebarVisible()).toBe(false);
+    service.toggleSidebar(true);
     expect(service.sidebarVisible()).toBe(true);
   });
 
-  it('should toggle sidebar collapse on double-click action', () => {
+  it('should toggle and set collapsedSections and persist to localStorage', () => {
+    service.toggleSection('section:favorites');
+    expect(service.collapsedSections()).toEqual(['section:favorites']);
+
+    service.toggleSection('category:FORMATTERS');
+    expect(service.collapsedSections()).toEqual(['section:favorites', 'category:FORMATTERS']);
+
+    service.toggleSection('section:favorites');
+    expect(service.collapsedSections()).toEqual(['category:FORMATTERS']);
+
+    service.setCollapsedSections(['section:recent', '', 'section:recent', 'category:ENCODING']);
+    expect(service.collapsedSections()).toEqual(['section:recent', 'category:ENCODING']);
+
+    const saved = JSON.parse(localStorage.getItem('microtools:layout') ?? '{}');
+    expect(saved.sidebarVisible).toBe(true);
+    expect(saved.activeSidebarView).toBeUndefined();
+    expect(saved.collapsedSections).toEqual(['section:recent', 'category:ENCODING']);
+  });
+
+  it('should reset layout including sidebarVisible and collapsedSections', () => {
+    service.setSidebarVisible(false);
+    service.setSidebarWidth(340);
+    service.setAuxiliaryVisible(true);
+    service.setAuxiliaryHeight(240);
+    service.toggleSection('section:favorites');
+
+    service.resetLayout();
+
     expect(service.sidebarVisible()).toBe(true);
-    service.toggleSidebarCollapse();
-    expect(service.sidebarVisible()).toBe(false);
-    service.toggleSidebarCollapse();
-    expect(service.sidebarVisible()).toBe(true);
+    expect(service.sidebarWidth()).toBe(260);
+    expect(service.auxiliaryVisible()).toBe(false);
+    expect(service.auxiliaryHeight()).toBe(160);
+    expect(service.collapsedSections()).toEqual([]);
+  });
+
+  it('should migrate legacy activeSidebarView and sanitize corrupt collapsedSections on load', () => {
+    localStorage.setItem(
+      'microtools:layout',
+      JSON.stringify({
+        activeSidebarView: null,
+        collapsedSections: ['section:favorites', 42, '', null, 'section:favorites'],
+      })
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [LayoutService] });
+    const migratedClosed = TestBed.inject(LayoutService);
+    expect(migratedClosed.sidebarVisible()).toBe(false);
+    expect(migratedClosed.collapsedSections()).toEqual(['section:favorites']);
+
+    localStorage.setItem(
+      'microtools:layout',
+      JSON.stringify({
+        activeSidebarView: 'tools',
+        collapsedSections: 'not-an-array',
+      })
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [LayoutService] });
+    const migratedOpen = TestBed.inject(LayoutService);
+    expect(migratedOpen.sidebarVisible()).toBe(true);
+    expect(migratedOpen.collapsedSections()).toEqual([]);
+
+    localStorage.setItem(
+      'microtools:layout',
+      JSON.stringify({
+        sidebarVisible: false,
+        activeSidebarView: 'tools',
+      })
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [LayoutService] });
+    const explicitWins = TestBed.inject(LayoutService);
+    expect(explicitWins.sidebarVisible()).toBe(false);
   });
 
   it('should set and clamp sidebar width', () => {

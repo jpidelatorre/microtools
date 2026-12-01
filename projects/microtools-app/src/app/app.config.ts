@@ -12,9 +12,10 @@ import {
   diffStudio,
   diffStudioUi,
   textTransformerStudio,
-  tracerTool,
+  textTransformerStudioUi,
+  tomlLanguageContribution,
 } from '@microtools/tools';
-import { provideToolUi } from '@microtools/ui';
+import { provideMonaco, provideMonacoLanguages, provideToolUi } from '@microtools/ui';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -25,8 +26,21 @@ export const appConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
-    provideMicrotools(tracerTool, dataFormatStudio, textTransformerStudio, diffStudio),
+    provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
     provideWorkbench({ defaultToolId: dataFormatStudio.id }),
-    provideToolUi(dataFormatStudioUi, diffStudioUi),
+    provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
+    provideMonacoLanguages(tomlLanguageContribution),
+    provideMonaco({
+      getWorker: (_moduleId: string, label: string) => {
+        if (label === 'json') {
+          return new Worker(new URL('./monaco-workers/json.worker', import.meta.url), {
+            type: 'module',
+          });
+        }
+        return new Worker(new URL('./monaco-workers/editor.worker', import.meta.url), {
+          type: 'module',
+        });
+      },
+    }),
   ],
 };

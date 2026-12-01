@@ -1,25 +1,115 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
-import { ToolExecutionService } from '@microtools/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import {
+  LayoutService,
+  TabStateRegistryService,
+  ToolExecutionRun,
+  ToolExecutionService,
+  WorkspaceSessionService,
+} from '@microtools/core';
 import { MicrotoolInputParam, resolveInputRole } from '@microtools/plugin-sdk';
-import { MonacoDiff } from '../monaco/monaco-diff';
 import { MonacoEditor } from '../monaco/monaco-editor';
-import { Shell } from '../shell/shell';
+import { Shell, ShellOutputStatus } from '../shell/shell';
 import { ResolvedOutputComponent, ToolUiRegistryService } from './tool-ui-registry.service';
 
 @Component({
   selector: 'microtools-tool-workspace',
-  imports: [NgComponentOutlet, Shell, MonacoEditor, MonacoDiff],
+  imports: [NgComponentOutlet, Shell, MonacoEditor],
   templateUrl: './tool-workspace-host.html',
   styleUrl: './tool-workspace-host.css',
 })
 export class ToolWorkspaceHost {
   protected readonly execution = inject(ToolExecutionService);
   private readonly uiRegistry = inject(ToolUiRegistryService);
+  private readonly layoutService = inject(LayoutService);
+  private readonly session = inject(WorkspaceSessionService);
+  private readonly tabStateRegistry = inject(TabStateRegistryService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly inputEditor = viewChild<MonacoEditor>('inputEditor');
+  private restoredTabId: string | null = null;
 
   readonly tool = this.execution.activeTool;
   readonly values = this.execution.values;
   readonly result = this.execution.result;
+
+  readonly outputStatus = signal<ShellOutputStatus>('idle');
+
+  private trackedToolId: string | null = null;
+  private baselineRun: ToolExecutionRun | null = null;
+
+  constructor() {
+    const unregisterCapture = this.tabStateRegistry.registerActiveViewStateCapture(() => {
+      const editor = this.inputEditor();
+      if (!editor) return null;
+      const viewState = editor.saveViewState();
+      return viewState ? { editorViewState: viewState } : null;
+    });
+
+    effect(() => {
+      const tabId = this.session.activeTabId();
+      const editor = this.inputEditor();
+      if (!tabId || !editor) {
+        this.restoredTabId = null;
+        return;
+      }
+      if (this.restoredTabId === tabId) {
+        return;
+      }
+      const saved = this.tabStateRegistry.getTabState(tabId)?.editorViewState as
+        | Parameters<MonacoEditor['restoreViewState']>[0]
+        | undefined;
+      if (saved) {
+        editor.restoreViewState(saved);
+      }
+      this.restoredTabId = tabId;
+    });
+
+    this.destroyRef.onDestroy(() => {
+      unregisterCapture();
+      if (this.restoredTabId) {
+        const viewState = this.inputEditor()?.saveViewState();
+        if (viewState) {
+          this.tabStateRegistry.saveTabSnapshot(this.restoredTabId, {
+            editorViewState: viewState,
+          });
+        }
+      }
+    });
+    effect(() => {
+      const currentToolId = this.tool()?.id ?? null;
+      const run = this.execution.lastCompletedRun();
+
+      if (currentToolId !== this.trackedToolId) {
+        this.trackedToolId = currentToolId;
+        this.baselineRun = run;
+        this.outputStatus.set(run && !run.result.isValid ? 'error' : 'idle');
+        return;
+      }
+
+      if (!run || run === this.baselineRun) {
+        this.outputStatus.set(run && !run.result.isValid ? 'error' : 'idle');
+        return;
+      }
+
+      if (!run.result.isValid) {
+        this.outputStatus.set('error');
+      } else if (untracked(() => this.layoutService.activeTab()) !== 'output') {
+        this.outputStatus.set('updated');
+      } else {
+        this.outputStatus.set('idle');
+      }
+    });
+
+    effect(() => {
+      if (
+        this.layoutService.activeTab() === 'output' &&
+        untracked(() => this.outputStatus()) === 'updated'
+      ) {
+        this.outputStatus.set('idle');
+      }
+    });
+  }
 
   readonly contribution = computed(() => {
     const t = this.tool();
@@ -30,18 +120,6 @@ export class ToolWorkspaceHost {
     const t = this.tool();
     if (!t) return undefined;
     return t.inputs.find((p) => resolveInputRole(p, t.inputs, t.workspaceType) === 'primary');
-  });
-
-  readonly secondaryParam = computed<MicrotoolInputParam | undefined>(() => {
-    const t = this.tool();
-    if (!t) return undefined;
-    return t.inputs.find((p) => resolveInputRole(p, t.inputs, t.workspaceType) === 'secondary');
-  });
-
-  readonly diffInputParams = computed<MicrotoolInputParam[]>(() => {
-    const primary = this.primaryParam();
-    const secondary = this.secondaryParam();
-    return primary && secondary ? [primary, secondary] : [];
   });
 
   readonly visibleOptionParams = computed<MicrotoolInputParam[]>(() => {
@@ -59,11 +137,25 @@ export class ToolWorkspaceHost {
     return this.contribution()?.resolveOutputComponent?.(this.values(), this.result()) ?? null;
   });
 
-  readonly diffData = computed<{ original?: string; modified?: string } | null>(() => {
-    if (this.tool()?.workspaceType !== 'diff-editor') return null;
-    const data = this.result().data;
-    if (!data || typeof data !== 'object') return null;
-    return data as { original?: string; modified?: string };
+  readonly optionsSummary = computed<string>(() => {
+    const params = this.visibleOptionParams();
+    const vals = this.values();
+    const parts: string[] = [];
+
+    for (const param of params) {
+      const val = vals[param.id];
+      if (param.type === 'select') {
+        const opt = param.options?.find((o) => o.value === val);
+        const label = opt?.label ?? (val !== undefined && val !== null ? String(val) : '');
+        if (label) parts.push(label);
+      } else if (param.type === 'boolean') {
+        if (val) parts.push(param.label);
+      } else if (val !== undefined && val !== null && String(val) !== '') {
+        parts.push(`${param.label}: ${String(val)}`);
+      }
+    }
+
+    return parts.join(' · ');
   });
 
   stringValue(paramId: string): string {

@@ -28,6 +28,16 @@ export function decodeBase64(base64: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+/** Encodes text using URL-safe Base64 without padding. */
+export function encodeBase64Url(text: string): string {
+  return encodeBase64(text, true);
+}
+
+/** Decodes URL-safe Base64 text. */
+export function decodeBase64Url(base64Url: string): string {
+  return decodeBase64(base64Url);
+}
+
 // 2. URL Codec
 export function encodeUrl(text: string): string {
   if (!text) return '';

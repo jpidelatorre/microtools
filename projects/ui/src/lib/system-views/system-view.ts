@@ -110,6 +110,15 @@ export class SystemView {
     }
   }
 
+  onLetterSpacingChange(type: 'ui' | 'editor', letterSpacing: number): void {
+    const clamped = Math.max(-1, Math.min(3, Number.isFinite(letterSpacing) ? letterSpacing : 0));
+    if (type === 'ui') {
+      this.themeService.setUiFont({ ...this.uiFont(), letterSpacing: clamped });
+    } else {
+      this.themeService.setEditorFont({ ...this.editorFont(), letterSpacing: clamped });
+    }
+  }
+
   async clearAllStorage(): Promise<void> {
     try {
       await this.storage.clearHistory();

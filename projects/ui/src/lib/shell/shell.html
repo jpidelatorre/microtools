@@ -3,11 +3,14 @@
     <!-- Mobile Controls Bar: Tab Navigation & Mode Switcher -->
     <div class="mobile-controls-bar">
       @if (computedLayout() === 'single') {
-        <nav class="tab-bar" role="tablist" aria-label="Tool views">
+        <nav class="tab-bar" role="tablist" aria-label="Tool views" (keydown)="onTabKeydown($event)">
           <button
             type="button"
             role="tab"
             class="tab-btn"
+            [id]="shellId + '-tab-input'"
+            [attr.aria-controls]="shellId + '-panel-input'"
+            [attr.tabindex]="activeTab() === 'input' ? 0 : -1"
             [class.active]="activeTab() === 'input'"
             [attr.aria-selected]="activeTab() === 'input'"
             data-tab="input"
@@ -19,6 +22,9 @@
             type="button"
             role="tab"
             class="tab-btn"
+            [id]="shellId + '-tab-options'"
+            [attr.aria-controls]="shellId + '-panel-options'"
+            [attr.tabindex]="activeTab() === 'options' ? 0 : -1"
             [class.active]="activeTab() === 'options'"
             [attr.aria-selected]="activeTab() === 'options'"
             data-tab="options"
@@ -30,12 +36,23 @@
             type="button"
             role="tab"
             class="tab-btn"
+            [id]="shellId + '-tab-output'"
+            [attr.aria-controls]="shellId + '-panel-output'"
+            [attr.tabindex]="activeTab() === 'output' ? 0 : -1"
             [class.active]="activeTab() === 'output'"
             [attr.aria-selected]="activeTab() === 'output'"
             data-tab="output"
             (click)="setTab('output')"
           >
-            Output
+            <span>Output</span>
+            @if (visibleOutputStatus() !== 'idle') {
+              <span
+                class="output-status-dot"
+                [class.status-updated]="visibleOutputStatus() === 'updated'"
+                [class.status-error]="visibleOutputStatus() === 'error'"
+                [attr.aria-label]="visibleOutputStatus() === 'error' ? 'Output error' : 'Output updated'"
+              ></span>
+            }
           </button>
         </nav>
       }
@@ -53,12 +70,35 @@
     </div>
   }
 
+  @if (isMobile() && computedLayout() === 'stacked') {
+    <div class="stacked-options-disclosure">
+      <button
+        type="button"
+        class="stacked-options-toggle"
+        [attr.aria-expanded]="stackedOptionsExpanded()"
+        [attr.aria-controls]="shellId + '-panel-options'"
+        (click)="toggleStackedOptions()"
+      >
+        <span class="stacked-options-label">Options</span>
+        @if (optionsSummary()) {
+          <span class="stacked-options-summary">{{ optionsSummary() }}</span>
+        }
+        <span class="stacked-options-chevron" [class.expanded]="stackedOptionsExpanded()" aria-hidden="true">▾</span>
+      </button>
+    </div>
+  }
+
   <!-- Options Toolbar (Visible on Desktop across the top, and in Mobile Options tab / Stacked mode) -->
   <div
     class="shell-options-bar"
-    [class.mobile-hidden]="computedLayout() === 'single' && activeTab() !== 'options'"
-    role="region"
-    aria-label="Tool Controls and Options"
+    [id]="shellId + '-panel-options'"
+    [class.mobile-hidden]="
+      (computedLayout() === 'single' && activeTab() !== 'options') ||
+      (isMobile() && computedLayout() === 'stacked' && !stackedOptionsExpanded())
+    "
+    [attr.role]="computedLayout() === 'single' ? 'tabpanel' : 'region'"
+    [attr.aria-labelledby]="computedLayout() === 'single' ? shellId + '-tab-options' : null"
+    [attr.aria-label]="computedLayout() === 'single' ? null : 'Tool Controls and Options'"
   >
     <ng-content select="[slot=options]" />
   </div>
@@ -74,11 +114,13 @@
     <!-- Input Pane -->
     <section
       class="pane pane-input"
+      [id]="shellId + '-panel-input'"
       [class.active]="computedLayout() !== 'single' || activeTab() === 'input'"
       [style.width.%]="computedLayout() === 'side-by-side' ? splitPercent() : null"
       [style.height.%]="computedLayout() === 'horizontal' ? splitPercent() : null"
-      role="region"
-      aria-label="Input Panel"
+      [attr.role]="computedLayout() === 'single' ? 'tabpanel' : 'region'"
+      [attr.aria-labelledby]="computedLayout() === 'single' ? shellId + '-tab-input' : null"
+      [attr.aria-label]="computedLayout() === 'single' ? null : 'Input Panel'"
     >
       <div class="pane-header">Input</div>
       <div class="pane-body">
@@ -113,11 +155,13 @@
     <!-- Output Pane -->
     <section
       class="pane pane-output"
+      [id]="shellId + '-panel-output'"
       [class.active]="computedLayout() !== 'single' || activeTab() === 'output'"
       [style.width.%]="computedLayout() === 'side-by-side' ? 100 - splitPercent() : null"
       [style.height.%]="computedLayout() === 'horizontal' ? 100 - splitPercent() : null"
-      role="region"
-      aria-label="Output Panel"
+      [attr.role]="computedLayout() === 'single' ? 'tabpanel' : 'region'"
+      [attr.aria-labelledby]="computedLayout() === 'single' ? shellId + '-tab-output' : null"
+      [attr.aria-label]="computedLayout() === 'single' ? null : 'Output Panel'"
     >
       <div class="pane-header">Output</div>
       <div class="pane-body">

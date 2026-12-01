@@ -2,11 +2,17 @@ import 'fake-indexeddb/auto';
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { ToolExecutionService } from '@microtools/core';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import {
+  LayoutService,
+  TabStateRegistryService,
+  ToolExecutionService,
+  ToolRegistryService,
+  WorkspaceSessionService,
+} from '@microtools/core';
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
-import { MonacoDiff } from '../monaco/monaco-diff';
 import { MonacoEditor } from '../monaco/monaco-editor';
+import { Shell } from '../shell/shell';
 import { ToolUiRegistryService } from './tool-ui-registry.service';
 import { ToolWorkspaceHost } from './tool-workspace-host';
 
@@ -297,39 +303,16 @@ describe('ToolWorkspaceHost', () => {
     expect(el.querySelector('.error-banner')).toBeNull();
   });
 
-  it('should render diff-editor with horizontal shell, dual input columns, and MonacoDiff output', () => {
+  it('should not render legacy diff-editor special-case layout in ToolWorkspaceHost', () => {
     execution.loadTool(diffTool);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const shellContent = el.querySelector('.shell-content');
-    expect(shellContent?.classList.contains('layout-horizontal')).toBe(true);
-
-    const dualInputs = el.querySelector('.diff-dual-inputs');
-    expect(dualInputs).toBeTruthy();
-
-    const cols = el.querySelectorAll('.diff-input-col');
-    expect(cols.length).toBe(2);
-    expect(cols[0].querySelector('.col-title')?.textContent?.trim()).toBe('Original (Before)');
-    expect(cols[1].querySelector('.col-title')?.textContent?.trim()).toBe('Modified (After)');
-
-    const diffComp = fixture.debugElement.query(By.directive(MonacoDiff))
-      .componentInstance as MonacoDiff;
-    expect(diffComp.original()).toBe('const a = 1;');
-    expect(diffComp.modified()).toBe('const a = 2;');
-
-    // Update both input editors and verify diff output updates
-    const inputEditors = fixture.debugElement
-      .queryAll(By.css('.diff-input-col microtools-monaco-editor'))
-      .map((de) => de.componentInstance as MonacoEditor);
-    inputEditors[0].value.set('line1');
-    inputEditors[1].value.set('line2');
-    fixture.detectChanges();
-
-    expect(execution.values()['original']).toBe('line1');
-    expect(execution.values()['modified']).toBe('line2');
-    expect(diffComp.original()).toBe('line1');
-    expect(diffComp.modified()).toBe('line2');
+    expect(el.querySelector('.diff-dual-inputs')).toBeNull();
+    expect(el.querySelector('microtools-monaco-diff')).toBeNull();
+    expect(el.querySelector('.shell-content')?.classList.contains('layout-side-by-side')).toBe(
+      true
+    );
   });
 
   it('should support workspaceComponent contribution slot overriding the default shell', () => {
@@ -364,6 +347,25 @@ describe('ToolWorkspaceHost', () => {
     expect(el.querySelector('.options-hint')).toBeNull();
   });
 
+  it('should render optionsExtraComponent inline right after the target param when optionsExtraAfterParamId is set', () => {
+    uiRegistry.register({
+      toolId: 'dual-sample',
+      optionsExtraComponent: TestOptionsExtraComponent,
+      optionsExtraAfterParamId: 'mode',
+    });
+
+    execution.loadTool(dualTool);
+    fixture.detectChanges();
+
+    const grid = (fixture.nativeElement as HTMLElement).querySelector('.studio-options-grid');
+    expect(grid).toBeTruthy();
+    const children = Array.from(grid!.children);
+    const modeIdx = children.findIndex((c) => c.querySelector('select[aria-label="Mode"]'));
+    const extraIdx = children.findIndex((c) => c.classList.contains('options-extra-marker') || c.querySelector('.options-extra-marker'));
+    expect(modeIdx).toBeGreaterThanOrEqual(0);
+    expect(extraIdx).toBe(modeIdx + 1);
+  });
+
   it('should support resolveOutputComponent contribution slot with dynamic inputs and fallback', () => {
     uiRegistry.register({
       toolId: 'dual-sample',
@@ -394,5 +396,86 @@ describe('ToolWorkspaceHost', () => {
     expect(customOutput).toBeTruthy();
     expect(customOutput?.textContent).toContain('Custom Output: {"a":1}');
     expect(el.querySelectorAll('microtools-monaco-editor').length).toBe(1);
+  });
+
+  it('should pass optionsSummary and outputStatus to microtools-shell', () => {
+    const layoutService = TestBed.inject(LayoutService);
+    layoutService.setIsMobile(true);
+    layoutService.setMobileMode('single');
+    layoutService.setActiveTab('input');
+
+    execution.loadTool(dualTool);
+    fixture.detectChanges();
+
+    const shell = fixture.debugElement.query(By.directive(Shell)).componentInstance as Shell;
+    expect(shell.optionsSummary()).toContain('Format');
+    expect(shell.optionsSummary()).toContain('2 Spaces');
+    expect(shell.outputStatus()).toBe('idle');
+
+    // Editing input updates outputStatus to 'updated'
+    execution.setValue('source', '{"b":2}');
+    fixture.detectChanges();
+    expect(shell.outputStatus()).toBe('updated');
+
+    // Viewing output tab clears outputStatus back to 'idle'
+    layoutService.setActiveTab('output');
+    fixture.detectChanges();
+    expect(shell.outputStatus()).toBe('idle');
+
+    // Switching back to input and producing an error sets outputStatus to 'error'
+    layoutService.setActiveTab('input');
+    execution.setValue('source', 'INVALID');
+    fixture.detectChanges();
+    expect(shell.outputStatus()).toBe('error');
+  });
+
+  it('should save and restore Monaco editorViewState via TabStateRegistryService on Workspace Tab switches', () => {
+    const registry = TestBed.inject(ToolRegistryService);
+    const session = TestBed.inject(WorkspaceSessionService);
+    const tabState = TestBed.inject(TabStateRegistryService);
+
+    registry.registerTool(dualTool);
+    registry.registerTool(minimalTool);
+
+    session.selectTool('dual-sample');
+    const tab1 = session.activeTabId()!;
+    fixture.detectChanges();
+
+    const editorDes = fixture.debugElement.queryAll(By.directive(MonacoEditor));
+    const inputEditor = editorDes[0].componentInstance as MonacoEditor;
+    const savedViewState = { cursorState: [{ position: { lineNumber: 5, column: 3 } }] };
+    const saveSpy = vi.spyOn(inputEditor, 'saveViewState').mockReturnValue(savedViewState as never);
+    const restoreSpy = vi.spyOn(inputEditor, 'restoreViewState');
+
+    session.selectTool('minimal-tool');
+    const tab2 = session.activeTabId()!;
+    fixture.detectChanges();
+
+    expect(saveSpy).toHaveBeenCalled();
+    expect(tabState.getTabState(tab1)?.editorViewState).toEqual(savedViewState);
+
+    session.activateTab(tab1);
+    fixture.detectChanges();
+
+    expect(restoreSpy).toHaveBeenCalledWith(savedViewState);
+    expect(session.activeTabId()).toBe(tab1);
+    expect(tab2).not.toBe(tab1);
+  });
+
+  it('should pass distinct ariaLabel inputs to Input and Output Monaco editors', () => {
+    execution.loadTool(dualTool);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const editorDes = fixture.debugElement.queryAll(By.directive(MonacoEditor));
+    expect(editorDes.length).toBe(2);
+
+    const inputEditor = editorDes[0].componentInstance as MonacoEditor;
+    const outputEditor = editorDes[1].componentInstance as MonacoEditor;
+    expect(inputEditor.ariaLabel()).toBe('Input editor');
+    expect(outputEditor.ariaLabel()).toBe('Output editor');
+
+    expect(el.querySelector('[aria-label="Input editor"]')).toBeTruthy();
+    expect(el.querySelector('[aria-label="Output editor"]')).toBeTruthy();
   });
 });

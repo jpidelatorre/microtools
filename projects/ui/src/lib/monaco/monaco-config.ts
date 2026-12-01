@@ -10,7 +10,6 @@ export interface MonacoEditorOptions {
   theme: string;
   readOnly: boolean;
   automaticLayout: boolean;
-  fontSize: number;
   lineNumbers: 'on' | 'off';
   minimap: { enabled: boolean };
   folding: boolean;
@@ -34,7 +33,6 @@ export function getAdaptiveMonacoOptions(
     theme: params.theme ?? 'vs-dark',
     readOnly: params.readOnly ?? false,
     automaticLayout: true,
-    fontSize: isMobile ? 13 : 14,
     lineNumbers: 'on',
     minimap: { enabled: !isMobile },
     folding: !isMobile,

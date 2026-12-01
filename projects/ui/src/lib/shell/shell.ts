@@ -1,5 +1,20 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActiveTab, LayoutService } from '@microtools/core';
+
+export type ShellOutputStatus = 'idle' | 'updated' | 'error';
+
+const MOBILE_TABS: readonly ActiveTab[] = ['input', 'options', 'output'];
+let nextShellId = 0;
 
 @Component({
   selector: 'microtools-shell',
@@ -10,10 +25,41 @@ export class Shell {
   /** Desired desktop split orientation: 'vertical' (side-by-side) or 'horizontal' (top-down stacked split) */
   readonly orientation = input<'vertical' | 'horizontal'>('vertical');
 
+  /** Compact summary of active options shown in mobile Stacked Mode disclosure button */
+  readonly optionsSummary = input<string>('');
+
+  /** Non-intrusive output status indicator for mobile Single Pane Mode */
+  readonly outputStatus = input<ShellOutputStatus>('idle');
+
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   protected readonly layoutService = inject(LayoutService);
   protected readonly isMobile = this.layoutService.isMobile;
   protected readonly activeTab = this.layoutService.activeTab;
   protected readonly mobileMode = this.layoutService.mobileMode;
+
+  protected readonly shellId = `microtools-shell-${++nextShellId}`;
+  protected readonly stackedOptionsExpanded = signal<boolean>(false);
+
+  protected readonly viewedUpdated = linkedSignal<ShellOutputStatus, boolean>({
+    source: this.outputStatus,
+    computation: (status) => status === 'updated' && untracked(() => this.activeTab() === 'output'),
+  });
+
+  protected readonly visibleOutputStatus = computed<ShellOutputStatus>(() => {
+    const status = this.outputStatus();
+    if (status === 'updated' && this.viewedUpdated()) {
+      return 'idle';
+    }
+    return status;
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.activeTab() === 'output' && this.outputStatus() === 'updated') {
+        this.viewedUpdated.set(true);
+      }
+    });
+  }
 
   /** Effective layout mode taking responsive breakpoints and desktop orientation into account */
   readonly computedLayout = computed<string>(() => {
@@ -28,7 +74,47 @@ export class Shell {
   readonly isDragging = signal<boolean>(false);
 
   setTab(tab: ActiveTab): void {
+    if (tab === 'output' && this.outputStatus() === 'updated') {
+      this.viewedUpdated.set(true);
+    }
     this.layoutService.setActiveTab(tab);
+  }
+
+  toggleStackedOptions(): void {
+    this.stackedOptionsExpanded.update((expanded) => !expanded);
+  }
+
+  onTabKeydown(event: KeyboardEvent): void {
+    const currentIndex = MOBILE_TABS.indexOf(this.activeTab());
+    if (currentIndex === -1) return;
+
+    let nextIndex = -1;
+    switch (event.key) {
+      case 'ArrowRight':
+        nextIndex = (currentIndex + 1) % MOBILE_TABS.length;
+        break;
+      case 'ArrowLeft':
+        nextIndex = (currentIndex - 1 + MOBILE_TABS.length) % MOBILE_TABS.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = MOBILE_TABS.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    const nextTab = MOBILE_TABS[nextIndex];
+    this.setTab(nextTab);
+
+    const root = this.elementRef.nativeElement as HTMLElement;
+    const btn = root.querySelector(`[data-tab="${nextTab}"]`);
+    if (btn instanceof HTMLElement) {
+      btn.focus();
+    }
   }
 
   toggleMobileMode(): void {

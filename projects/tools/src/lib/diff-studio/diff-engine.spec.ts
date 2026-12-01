@@ -198,10 +198,9 @@ describe('DiffEngine and Preprocessing Pipeline', () => {
 
     it('should use navigator.clipboard.writeText when available', async () => {
       const writeTextSpy = vi.fn().mockResolvedValue(undefined);
-      Object.assign(navigator, {
-        clipboard: {
-          writeText: writeTextSpy,
-        },
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: writeTextSpy },
+        configurable: true,
       });
 
       const result = await copyPatchToClipboard('sample patch');
@@ -210,10 +209,9 @@ describe('DiffEngine and Preprocessing Pipeline', () => {
     });
 
     it('should fallback to document.execCommand when clipboard API throws', async () => {
-      Object.assign(navigator, {
-        clipboard: {
-          writeText: vi.fn().mockRejectedValue(new Error('Permission denied')),
-        },
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn().mockRejectedValue(new Error('Permission denied')) },
+        configurable: true,
       });
 
       (document as any).execCommand = vi.fn().mockReturnValue(true);
@@ -224,10 +222,9 @@ describe('DiffEngine and Preprocessing Pipeline', () => {
     });
 
     it('should return false if copy fails completely', async () => {
-      Object.assign(navigator, {
-        clipboard: {
-          writeText: vi.fn().mockRejectedValue(new Error('Failed')),
-        },
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn().mockRejectedValue(new Error('Failed')) },
+        configurable: true,
       });
 
       (document as any).execCommand = vi.fn().mockImplementation(() => {

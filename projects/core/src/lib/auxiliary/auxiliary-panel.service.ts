@@ -142,6 +142,24 @@ export class AuxiliaryPanelService {
     this._outputLogs.update((current) => [entry, ...current].slice(0, MAX_OUTPUT_LOGS));
   }
 
+  logMessage(entry: {
+    toolId: string;
+    operation: string;
+    status: OutputLogEntry['status'];
+    details?: string;
+  }): void {
+    const logEntry: OutputLogEntry = {
+      id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      timestamp: Date.now(),
+      toolId: entry.toolId,
+      operation: entry.operation,
+      status: entry.status,
+      details: entry.details,
+    };
+
+    this._outputLogs.update((current) => [logEntry, ...current].slice(0, MAX_OUTPUT_LOGS));
+  }
+
   clearLogs(): void {
     this._outputLogs.set([]);
   }

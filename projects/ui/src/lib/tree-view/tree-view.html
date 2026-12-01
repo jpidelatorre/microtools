@@ -14,13 +14,22 @@
 
 <!-- Recursive Node Template -->
 <ng-template #nodeTemplate let-node let-path="path">
-  <li class="tree-node" role="treeitem" [attr.aria-expanded]="node.isExpandable ? !isCollapsed(path) : null">
-    <div class="node-row">
+  <li
+    class="tree-node"
+    role="treeitem"
+    [attr.data-tree-path]="path"
+    [attr.tabindex]="activePath() === path ? 0 : -1"
+    [attr.aria-expanded]="node.isExpandable ? !isCollapsed(path) : null"
+    (focus)="onNodeFocus(path)"
+    (keydown)="onNodeKeydown($event, path)"
+  >
+    <div class="node-row" (click)="onNodeFocus(path)">
       @if (node.isExpandable) {
         <button
           type="button"
           class="node-toggle-btn"
-          (click)="toggleCollapse(path)"
+          tabindex="-1"
+          (click)="toggleCollapse(path); $event.stopPropagation()"
           [attr.aria-label]="isCollapsed(path) ? 'Expand ' + node.key : 'Collapse ' + node.key"
         >
           <span class="toggle-icon" [class.rotated]="!isCollapsed(path)">▶</span>
