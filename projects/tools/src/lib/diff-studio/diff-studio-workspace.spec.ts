@@ -22,6 +22,7 @@ describe('DiffStudioWorkspace', () => {
   let component: DiffStudioWorkspace;
   let execution: ToolExecutionService;
   let layout: LayoutService;
+  let session: WorkspaceSessionService;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -47,6 +48,7 @@ describe('DiffStudioWorkspace', () => {
 
     execution = TestBed.inject(ToolExecutionService);
     layout = TestBed.inject(LayoutService);
+    session = TestBed.inject(WorkspaceSessionService);
     layout.setViewportWidth(1280);
     execution.loadTool(diffStudio, {
       originalText: 'const a = 1;\nconst b = 2;',
