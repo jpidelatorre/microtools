@@ -32,21 +32,23 @@ test.describe('Microtool Transformation Seam', () => {
     await page.locator('[data-testid="tool-tree-item-text-data-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
 
-    // Switch input & output to plain text mode for straightforward reliable DOM interaction
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
-    await page.locator('[slot="output"] .fallback-toggle-btn').click();
+    // Switch tab to plain text mode via Status Bar for straightforward reliable DOM interaction
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
 
     // Type JSON payload in input textarea
     const inputArea = page.locator('[slot="input"] .native-textarea');
     await inputArea.fill('{"name":"Microtools","privacy":"offline-first"}');
 
-    // Verify auto-detected format badge
-    const detectedBadge = page.locator('.detected-badge');
-    await expect(detectedBadge).toBeVisible();
-    await expect(detectedBadge).toContainText('JSON');
+    // Verify auto-detected format in Status Bar
+    const inputLangBtn = page.locator('[data-testid="status-input-language-btn"]');
+    await expect(inputLangBtn).toBeVisible();
+    await expect(inputLangBtn).toContainText('⚡ JSON');
 
-    // Select YAML output format
-    await page.locator('select[aria-label="Output Format"]').selectOption('yaml');
+    // Select YAML output format via Status Bar Language Selector Dialog
+    await page.locator('[data-testid="status-output-language-btn"]').click();
+    const langDialog = page.locator('microtools-language-selector-dialog .lang-modal');
+    await expect(langDialog).toBeVisible();
+    await langDialog.locator('.lang-item', { hasText: 'YAML' }).click();
 
     // Verify output pane shows converted YAML
     const outputArea = page.locator('[slot="output"] .native-textarea');
@@ -59,9 +61,8 @@ test.describe('Microtool Transformation Seam', () => {
     await page.locator('[data-testid="tool-tree-item-text-transformer-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Text Transformer & Decoder');
 
-    // Switch input & output to plain text mode
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
-    await page.locator('[slot="output"] .fallback-toggle-btn').click();
+    // Switch tab to plain text mode via Status Bar
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
 
     const inputArea = page.locator('[slot="input"] .native-textarea');
     const outputArea = page.locator('[slot="output"] .native-textarea');
@@ -86,7 +87,7 @@ test.describe('Microtool Transformation Seam', () => {
     await expect(page.locator('.tab-item.active')).toContainText('Diff Studio');
 
     // Switch to native textareas for deterministic text assertion
-    await page.locator('microtools-monaco-diff .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
 
     const origTextarea = page.locator('textarea[aria-label="Original text"]');
     const modTextarea = page.locator('textarea[aria-label="Modified text"]');

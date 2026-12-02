@@ -1,17 +1,3 @@
 <div class="monaco-shell-wrapper" [class.native-mode]="useNativeFallback()">
-  <div class="monaco-shell-toolbar">
-    <span class="monaco-lang-badge">{{ badge() }}</span>
-    <button
-      type="button"
-      class="fallback-toggle-btn"
-      (click)="toggleFallback.emit()"
-      [title]="
-        useNativeFallback() ? switchToMonacoAriaLabel() : switchToFallbackAriaLabel()
-      "
-    >
-      {{ useNativeFallback() ? monacoLabel() : fallbackLabel() }}
-    </button>
-  </div>
-
   <ng-content />
 </div>

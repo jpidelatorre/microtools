@@ -47,6 +47,7 @@ export interface PersistedTabState {
   tabId: string;
   toolId: string;
   values: Record<string, unknown>;
+  selectedLanguage?: string;
   updatedAt: number;
 }
 
@@ -242,11 +243,13 @@ export class StorageService {
     tabId: string;
     toolId: string;
     values: Record<string, unknown>;
+    selectedLanguage?: string;
   }): Promise<SaveTabStateResult> {
     const record: PersistedTabState = {
       tabId: state.tabId,
       toolId: state.toolId,
       values: state.values,
+      ...(state.selectedLanguage ? { selectedLanguage: state.selectedLanguage } : {}),
       updatedAt: Date.now(),
     };
 

@@ -8,20 +8,26 @@
       title="Toggle Problems (Mod+J)"
     >
       <span class="status-icon" aria-hidden="true">{{ problemCount() > 0 ? '🔴' : '✅' }}</span>
-      <span>{{ problemCount() }} Problems</span>
+      <span class="status-problems-count">{{ problemCount() }}</span>
+      <span class="status-problems-label">Problems</span>
     </button>
 
     <button
       type="button"
       class="status-btn"
       (click)="metricsClick.emit()"
+      [attr.aria-label]="
+        metrics()
+          ? 'Execution Metrics: ' + metrics()!.durationMs.toFixed(1) + 'ms, ' + metrics()!.inputChars + ' characters'
+          : 'Toggle Execution Metrics'
+      "
       title="Toggle Execution Metrics"
     >
       <span class="status-icon" aria-hidden="true">📊</span>
       @if (metrics(); as m) {
-        <span>{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span>
+        <span class="status-metrics-text">{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span>
       } @else {
-        <span>Metrics</span>
+        <span class="status-metrics-text">Metrics</span>
       }
     </button>
   </div>
@@ -32,10 +38,58 @@
         <span class="status-icon" aria-hidden="true">{{ toolIcon() }}</span>
         <span class="status-tool-name">{{ tool.name }}</span>
       </span>
-    }
 
-    @if (modeMetadata(); as meta) {
-      <span class="status-meta" data-testid="status-mode-meta">{{ meta }}</span>
+      @if (languageState().mode === 'single') {
+        <button
+          type="button"
+          class="status-btn status-lang-btn"
+          data-testid="status-language-btn"
+          (click)="languageClick.emit()"
+          aria-label="Select Language Mode"
+          title="Select Language Mode (Mod+Shift+L)"
+        >
+          {{ singleLanguageLabel() }}
+        </button>
+      } @else if (languageState().mode === 'dual') {
+        <div class="status-dual-lang" role="group" aria-label="Input and output formats">
+          <button
+            type="button"
+            class="status-btn status-lang-btn"
+            data-testid="status-input-language-btn"
+            (click)="languageClick.emit()"
+            aria-label="Select Input Format"
+            title="Select Input Format (Mod+Shift+L)"
+          >
+            {{ dualInputLabel() }}
+          </button>
+          <span class="status-lang-arrow" aria-hidden="true">→</span>
+          <button
+            type="button"
+            class="status-btn status-lang-btn"
+            data-testid="status-output-language-btn"
+            (click)="outputLanguageClick.emit()"
+            aria-label="Select Output Format"
+            title="Select Output Format"
+          >
+            {{ dualOutputLabel() }}
+          </button>
+        </div>
+      }
+
+      <button
+        type="button"
+        class="status-btn status-editor-mode-btn"
+        data-testid="status-editor-mode-btn"
+        (click)="editorModeToggle.emit()"
+        [attr.aria-label]="
+          editorMode() === 'plain' ? 'Switch to Monaco Editor' : 'Switch to Plain Text Editor'
+        "
+        [title]="
+          editorMode() === 'plain' ? 'Switch to Monaco Editor' : 'Switch to Plain Text Editor'
+        "
+      >
+        {{ editorMode() === 'plain' ? 'Plain Text' : 'Monaco' }}
+      </button>
     }
 
     <span

@@ -263,14 +263,13 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(workspace?.getAttribute('aria-label')).toBe('Data Format Studio workspace');
     expect(compiled.querySelector('.shell-options-bar')).toBeTruthy();
 
-    const paneHeaders = compiled.querySelectorAll('.pane-header');
-    expect(paneHeaders.length).toBe(2);
-    expect(paneHeaders[0].textContent?.trim()).toBe('Input');
-    expect(paneHeaders[1].textContent?.trim()).toBe('Output');
+    expect(compiled.querySelectorAll('.pane-header').length).toBe(0);
 
-    // Auto-detect XML badge and JSON -> YAML conversion
+    // Auto-detect XML in Status Bar and JSON -> YAML conversion
     expect(toolExecution.inputLanguage()).toBe('xml');
-    expect(compiled.textContent).toContain('Detected: XML');
+    expect(
+      compiled.querySelector('[data-testid="status-input-language-btn"]')?.textContent?.trim()
+    ).toBe('⚡ XML');
 
     toolExecution.patchValues({
       sourceText: '{"app":"microtools","fast":true}',

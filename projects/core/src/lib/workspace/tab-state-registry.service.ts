@@ -4,6 +4,8 @@ export interface TabState {
   tabId: string;
   toolId: string;
   values: Record<string, unknown>;
+  selectedLanguage?: string;
+  editorMode?: 'monaco' | 'plain';
   isDirty?: boolean;
   editorViewState?: unknown;
   diffEditorViewState?: unknown;
@@ -65,6 +67,8 @@ export class TabStateRegistryService {
         tabId,
         toolId: snapshot.toolId,
         values: snapshot.values ? { ...snapshot.values } : {},
+        selectedLanguage: snapshot.selectedLanguage,
+        editorMode: snapshot.editorMode,
         isDirty: snapshot.isDirty ?? false,
         editorViewState: snapshot.editorViewState,
         diffEditorViewState: snapshot.diffEditorViewState,
@@ -86,6 +90,8 @@ export class TabStateRegistryService {
         tabId,
         toolId,
         values: defaults?.values ? { ...defaults.values } : {},
+        selectedLanguage: defaults?.selectedLanguage,
+        editorMode: defaults?.editorMode,
         isDirty: defaults?.isDirty ?? false,
         editorViewState: defaults?.editorViewState,
         diffEditorViewState: defaults?.diffEditorViewState,

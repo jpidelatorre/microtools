@@ -12,6 +12,7 @@ import { HotkeyRegistryService } from './action-catalog/hotkey-registry.service'
 import { MenuService } from './action-catalog/menu.service';
 import { AuxiliaryPanelService } from './auxiliary/auxiliary-panel.service';
 import { ToolExecutionService } from './execution/tool-execution.service';
+import { LanguagePickerService } from './language/language-picker.service';
 import { LayoutService } from './layout';
 import { PinnedToolsService } from './pinned-tools.service';
 import { ThemeService } from './theme.service';
@@ -59,6 +60,7 @@ export function provideWorkbenchCommands(): EnvironmentProviders {
       const palette = inject(CommandPaletteService);
       const session = inject(WorkspaceSessionService);
       const execution = inject(ToolExecutionService);
+      const languagePicker = inject(LanguagePickerService);
 
       catalog.registerCommands([
         {
@@ -154,6 +156,23 @@ export function provideWorkbenchCommands(): EnvironmentProviders {
           scope: 'tool',
           isEnabled: () => execution.hasPrimaryInputContent(),
           handler: () => execution.clearPrimaryInputs(),
+        },
+        {
+          id: 'workbench.action.changeLanguageMode',
+          title: 'Change Language Mode',
+          category: 'View',
+          defaultHotkey: 'Mod+Shift+L',
+          scope: 'tool',
+          isEnabled: () => execution.statusBarLanguageState().mode !== 'none',
+          handler: () => languagePicker.open('input'),
+        },
+        {
+          id: 'workbench.action.toggleEditorMode',
+          title: 'Toggle Plain Text / Monaco Editor',
+          category: 'View',
+          scope: 'tool',
+          isEnabled: () => session.activeTool() !== null,
+          handler: () => session.toggleActiveEditorMode(),
         },
         {
           id: 'workbench.action.resetLayout',

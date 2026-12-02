@@ -14,8 +14,7 @@ test.describe('Offline Smoke & Production Build Artifact Gates', () => {
     // Pre-warm Data Format Studio (including native fallback) while online
     await expect(page.locator('[data-testid="status-network-pill"]')).toContainText('Online');
     await expect(page.locator('[slot="input"] .monaco-editor')).toBeVisible({ timeout: 15000 });
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
-    await page.locator('[slot="output"] .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
 
     // Switch browser context offline while Data Format Studio is active
     await context.setOffline(true);
@@ -25,14 +24,15 @@ test.describe('Offline Smoke & Production Build Artifact Gates', () => {
 
     // Data Format Studio continues converting offline
     await page.locator('[slot="input"] .native-textarea').fill('{"offline": true}');
-    await page.locator('select[aria-label="Output Format"]').selectOption('yaml');
+    await page.locator('[data-testid="status-output-language-btn"]').click();
+    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'YAML' }).click();
     await expect(page.locator('[slot="output"] .native-textarea')).toHaveValue(/offline: true/);
 
     // Reconnect briefly to open Diff Studio (ng serve dev mode does not run SW), then go offline again
     await context.setOffline(false);
     await page.locator('[data-testid="tool-tree-item-diff-studio"]').click();
     await expect(page.locator('.monaco-diff-editor')).toBeVisible({ timeout: 15000 });
-    await page.locator('microtools-monaco-diff .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
 
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));

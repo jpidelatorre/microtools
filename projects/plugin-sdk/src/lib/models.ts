@@ -10,7 +10,17 @@ export interface DiagnosticProblem {
   source?: string;
 }
 
-export type MicrotoolInputRole = 'primary' | 'secondary' | 'option';
+export type MicrotoolInputRole = 'primary' | 'secondary' | 'option' | 'status-bar';
+
+export interface LanguagePickerOption {
+  id: string;
+  label: string;
+}
+
+export type MicrotoolLanguageConfig =
+  | { mode: 'single' }
+  | { mode: 'dual'; inputParamId: string; outputParamId: string }
+  | { mode: 'none' };
 
 export interface MicrotoolInputParam<T = unknown> {
   id: string;
@@ -57,6 +67,7 @@ export interface MicrotoolDefinition<TInput = any, TOutput = MicrotoolExecutionR
   icon: string;
   tags: string[];
   workspaceType?: WorkspaceType;
+  languageConfig?: MicrotoolLanguageConfig;
   debounceMs?: number;
   defaultSettings?: Record<string, unknown>;
   inputs: MicrotoolInputParam[];

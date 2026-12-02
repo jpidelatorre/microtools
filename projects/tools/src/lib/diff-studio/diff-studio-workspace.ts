@@ -16,7 +16,6 @@ import {
 import {
   MonacoDiff,
   MonacoDiffViewState,
-  MonacoLoaderService,
   DiffMetrics,
   ToolUiContribution,
 } from '@microtools/ui';
@@ -27,27 +26,6 @@ import {
 } from './diff-engine';
 import { defaultDiffPreprocessingRegistry } from './diff-preprocessing-registry';
 import { DiffStudioData, DiffStudioStats, diffStudio } from './diff-studio';
-
-export interface DiffLanguageOption {
-  id: string;
-  label: string;
-}
-
-const CURATED_LANGUAGES: readonly DiffLanguageOption[] = [
-  { id: 'plaintext', label: 'Plain Text' },
-  { id: 'typescript', label: 'TypeScript' },
-  { id: 'javascript', label: 'JavaScript' },
-  { id: 'json', label: 'JSON' },
-  { id: 'yaml', label: 'YAML' },
-  { id: 'toml', label: 'TOML' },
-  { id: 'xml', label: 'XML' },
-  { id: 'html', label: 'HTML' },
-  { id: 'css', label: 'CSS' },
-  { id: 'markdown', label: 'Markdown' },
-  { id: 'sql', label: 'SQL' },
-  { id: 'python', label: 'Python' },
-  { id: 'shell', label: 'Shell' },
-];
 
 /**
  * Full-height bidirectional editable Diff Studio workspace (`workspaceType: 'custom'`).
@@ -62,10 +40,9 @@ const CURATED_LANGUAGES: readonly DiffLanguageOption[] = [
   },
 })
 export class DiffStudioWorkspace {
-  private readonly execution = inject(ToolExecutionService);
+  protected readonly execution = inject(ToolExecutionService);
   private readonly layoutService = inject(LayoutService);
-  private readonly monacoLoader = inject(MonacoLoaderService);
-  private readonly session = inject(WorkspaceSessionService);
+  protected readonly session = inject(WorkspaceSessionService);
   private readonly tabStateRegistry = inject(TabStateRegistryService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -74,30 +51,10 @@ export class DiffStudioWorkspace {
   readonly isMobile = this.layoutService.isMobile;
   readonly filterExtensions = defaultDiffPreprocessingRegistry.getAll();
 
-  readonly languageOptions = computed<DiffLanguageOption[]>(() => {
-    const seen = new Set(CURATED_LANGUAGES.map((l) => l.id));
-    const merged = [...CURATED_LANGUAGES];
-    for (const contrib of this.monacoLoader.getLanguageContributions()) {
-      if (!seen.has(contrib.id)) {
-        seen.add(contrib.id);
-        merged.push({
-          id: contrib.id,
-          label: contrib.aliases?.[0] ?? contrib.id,
-        });
-      }
-    }
-    return merged;
-  });
-
   readonly values = this.execution.values;
   readonly resultData = computed<DiffStudioData | null>(
     () => (this.execution.result().data as DiffStudioData | undefined) ?? null
   );
-
-  readonly language = computed<string>(() => {
-    const lang = this.values()['language'];
-    return typeof lang === 'string' && lang.length > 0 ? lang : 'typescript';
-  });
 
   readonly inlineView = computed<boolean>(() => Boolean(this.values()['inlineView']));
   readonly renderSideBySide = computed<boolean>(() => !this.inlineView() && !this.isMobile());
@@ -246,11 +203,6 @@ export class DiffStudioWorkspace {
     } else if (this._activeChangeIndex() < 1 || this._activeChangeIndex() > metrics.changesCount) {
       this._activeChangeIndex.set(1);
     }
-  }
-
-  onLanguageChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.execution.setValue('language', value);
   }
 
   toggleInlineView(): void {

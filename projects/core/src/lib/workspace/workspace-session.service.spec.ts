@@ -400,4 +400,29 @@ describe('WorkspaceSessionService', () => {
 
     warnSpy.mockRestore();
   });
+
+  it('isolates activeEditorMode per Workspace Tab, copies on duplicateTab, and clears on closeTab', () => {
+    service.selectTool('text-data-studio');
+    const tab1 = service.activeTabId()!;
+    expect(service.activeEditorMode()).toBe('monaco');
+
+    service.setActiveEditorMode('plain');
+    expect(service.activeEditorMode()).toBe('plain');
+
+    service.selectTool('diff-studio');
+    const tab2 = service.activeTabId()!;
+    expect(tab2).not.toBe(tab1);
+    expect(service.activeEditorMode()).toBe('monaco');
+
+    service.activateTab(tab1);
+    expect(service.activeEditorMode()).toBe('plain');
+
+    service.duplicateTab(tab1);
+    const dupTab = service.activeTabId()!;
+    expect(dupTab).not.toBe(tab1);
+    expect(service.activeEditorMode()).toBe('plain');
+
+    service.closeTab(dupTab);
+    expect(tabState.getTabState(dupTab)).toBeUndefined();
+  });
 });

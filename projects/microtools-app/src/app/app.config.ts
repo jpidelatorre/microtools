@@ -5,8 +5,9 @@ import {
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideMicrotools, provideWorkbench } from '@microtools/core';
+import { provideLanguageFormatValidators, provideMicrotools, provideWorkbench } from '@microtools/core';
 import {
+  builtInLanguageFormatValidators,
   dataFormatStudio,
   dataFormatStudioUi,
   diffStudio,
@@ -29,6 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
     provideWorkbench({ defaultToolId: dataFormatStudio.id }),
     provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
+    provideLanguageFormatValidators(...builtInLanguageFormatValidators),
     provideMonacoLanguages(tomlLanguageContribution),
     provideMonaco({
       getWorker: (_moduleId: string, label: string) => {

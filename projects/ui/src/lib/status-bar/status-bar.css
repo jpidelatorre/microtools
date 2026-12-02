@@ -70,6 +70,24 @@
   white-space: nowrap;
 }
 
+.status-dual-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.status-lang-arrow {
+  font-size: 10px;
+  opacity: 0.85;
+  user-select: none;
+}
+
+.status-lang-btn,
+.status-editor-mode-btn {
+  background-color: rgba(0, 0, 0, 0.22);
+  font-weight: 600;
+}
+
 .status-network-pill {
   display: inline-flex;
   align-items: center;
@@ -104,6 +122,7 @@
     height: auto;
     min-height: 40px;
     padding: 0 8px;
+    overflow-x: auto;
   }
 
   .status-btn {
@@ -112,7 +131,13 @@
     padding: 0 8px;
   }
 
-  .status-tool-name {
+  .status-problems-label,
+  .status-metrics-text,
+  .status-tool {
+    display: none;
+  }
+
+  .status-network-pill:not(.offline) {
     display: none;
   }
 }
