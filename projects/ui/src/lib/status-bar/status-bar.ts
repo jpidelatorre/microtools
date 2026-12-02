@@ -37,15 +37,13 @@ export class StatusBar {
   readonly singleLanguageLabel = computed<string>(() => {
     const state = this.languageState();
     if (state.mode !== 'single') return '';
-    const label = getLanguageDisplayLabel(state.resolved);
-    return state.isAutoDetected ? `⚡ ${label}` : label;
+    return this.formatLanguageLabel(state.resolved, state.isAutoDetected);
   });
 
   readonly dualInputLabel = computed<string>(() => {
     const state = this.languageState();
     if (state.mode !== 'dual') return '';
-    const label = getLanguageDisplayLabel(state.inputResolved);
-    return state.isInputAutoDetected ? `⚡ ${label}` : label;
+    return this.formatLanguageLabel(state.inputResolved, state.isInputAutoDetected);
   });
 
   readonly dualOutputLabel = computed<string>(() => {
@@ -53,4 +51,9 @@ export class StatusBar {
     if (state.mode !== 'dual') return '';
     return getCompactLanguageLabel(state.outputSelected);
   });
+
+  private formatLanguageLabel(id: string, isAutoDetected: boolean): string {
+    const label = getLanguageDisplayLabel(id);
+    return isAutoDetected ? `⚡ ${label}` : label;
+  }
 }

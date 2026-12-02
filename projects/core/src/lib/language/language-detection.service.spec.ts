@@ -126,4 +126,11 @@ describe('LanguageDetectionService', () => {
     expect(detected).toBe('typescript');
     expect(elapsed).toBeLessThan(50);
   });
+
+  it('detects valid JSON larger than the 12 KB Stage-2 heuristic prefix', () => {
+    const service = setup();
+    const largeJson = JSON.stringify({ items: Array.from({ length: 2000 }, (_, i) => ({ id: i })) });
+    expect(largeJson.length).toBeGreaterThan(12_288);
+    expect(service.detect(largeJson)).toBe('json');
+  });
 });

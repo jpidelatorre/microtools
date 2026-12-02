@@ -255,18 +255,22 @@ export class LanguageDetectionService {
   detect(text: string): string {
     if (!text) return 'plaintext';
 
-    const prefix = text.length > MAX_INSPECT_CHARS ? text.slice(0, MAX_INSPECT_CHARS) : text;
-    const trimmed = prefix.trim();
-    if (!trimmed) return 'plaintext';
+    const fullTrimmed = text.trim();
+    if (!fullTrimmed) return 'plaintext';
+
+    const prefix =
+      fullTrimmed.length > MAX_INSPECT_CHARS
+        ? fullTrimmed.slice(0, MAX_INSPECT_CHARS)
+        : fullTrimmed;
 
     // Stage 1: Deterministic structured-data & markup checks
-    if (HTML_PREFIX_REGEX.test(trimmed)) {
+    if (HTML_PREFIX_REGEX.test(prefix)) {
       return 'html';
     }
 
-    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    if (fullTrimmed.startsWith('{') || fullTrimmed.startsWith('[')) {
       try {
-        JSON.parse(trimmed);
+        JSON.parse(fullTrimmed);
         return 'json';
       } catch {
         // Not valid JSON; continue to remaining validators and heuristics
@@ -275,7 +279,7 @@ export class LanguageDetectionService {
 
     for (const validator of this.validators) {
       try {
-        if (validator.validate(trimmed)) {
+        if (validator.validate(fullTrimmed)) {
           return validator.id;
         }
       } catch {
@@ -283,8 +287,8 @@ export class LanguageDetectionService {
       }
     }
 
-    // Stage 2: Shebang + lightweight heuristic scorer
-    const firstLine = trimmed.split(/\r?\n/, 1)[0] ?? '';
+    // Stage 2: Shebang + lightweight heuristic scorer (bounded to prefix)
+    const firstLine = prefix.split(/\r?\n/, 1)[0] ?? '';
     if (firstLine.startsWith('#!')) {
       for (const entry of SHEBANG_MAP) {
         if (entry.pattern.test(firstLine)) {

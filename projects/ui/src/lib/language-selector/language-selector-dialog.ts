@@ -1,12 +1,13 @@
 import {
   Component,
   ElementRef,
+  afterRenderEffect,
   computed,
-  effect,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { StatusBarLanguageState, fuzzyMatch } from '@microtools/core';
@@ -41,8 +42,14 @@ export class LanguageSelectorDialog {
   private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private previousFocus: HTMLElement | null = null;
 
-  readonly query = signal<string>('');
-  readonly selectedIndex = signal<number>(0);
+  readonly query = linkedSignal<boolean, string>({
+    source: this.isOpen,
+    computation: () => '',
+  });
+  readonly selectedIndex = linkedSignal<{ open: boolean; query: string }, number>({
+    source: () => ({ open: this.isOpen(), query: this.query() }),
+    computation: () => 0,
+  });
 
   readonly isDualOutput = computed<boolean>(
     () => this.languageState().mode === 'dual' && this.target() === 'output'
@@ -164,24 +171,25 @@ export class LanguageSelectorDialog {
   });
 
   constructor() {
-    effect(() => {
-      if (this.isOpen()) {
-        if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
-          this.previousFocus = document.activeElement;
-        }
-        this.query.set('');
-        this.selectedIndex.set(0);
-        setTimeout(() => {
-          this.inputRef()?.nativeElement.focus();
-        }, 0);
-      } else if (this.previousFocus) {
+    afterRenderEffect(() => {
+      const open = this.isOpen();
+      const inputEl = this.inputRef()?.nativeElement;
+
+      if (open && inputEl) {
+        untracked(() => {
+          if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement && document.activeElement !== inputEl) {
+            this.previousFocus = document.activeElement;
+          }
+          inputEl.focus();
+        });
+      } else if (!open && this.previousFocus) {
         const el = this.previousFocus;
         this.previousFocus = null;
-        setTimeout(() => {
+        untracked(() => {
           if (el.isConnected) {
             el.focus();
           }
-        }, 0);
+        });
       }
     });
   }
