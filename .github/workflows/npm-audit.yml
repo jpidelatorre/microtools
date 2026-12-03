@@ -1,0 +1,89 @@
+name: Security Audit Gate
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Run npm audit
+        id: audit
+        run: |
+          set +e
+          npm audit --audit-level=high --json > audit-report.json
+          exit_code=$?
+          echo "exit_code=$exit_code" >> "$GITHUB_OUTPUT"
+
+      - name: Sync maintenance gate issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          AUDIT_EXIT_CODE: ${{ steps.audit.outputs.exit_code }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { readFileSync } from 'node:fs';
+          import { createGitHubClient, syncGateIssue } from './.github/scripts/maintenance-gate.mjs';
+
+          const raw = readFileSync('audit-report.json', 'utf8');
+          const report = JSON.parse(raw);
+
+          if (!report.metadata?.vulnerabilities) {
+            throw new Error(`npm audit did not return vulnerability metadata (exit ${process.env.AUDIT_EXIT_CODE}).`);
+          }
+
+          const vulns = Object.values(report.vulnerabilities ?? {}).filter(
+            (v) => v.severity === 'high' || v.severity === 'critical',
+          );
+
+          const actions = vulns.map((v) => {
+            const fix =
+              v.fixAvailable && typeof v.fixAvailable === 'object'
+                ? `fix available: \`${v.fixAvailable.name}@${v.fixAvailable.version}\`${v.fixAvailable.isSemVerMajor ? ' (semver major)' : ''}`
+                : v.fixAvailable
+                  ? 'run `npm audit fix`'
+                  : 'no automatic fix available';
+            return {
+              severity: v.severity,
+              text: `Resolve \`${v.name}\` (${v.range ?? 'unknown range'}; ${fix})`,
+            };
+          });
+
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+          const client = createGitHubClient({
+            token: process.env.GITHUB_TOKEN,
+            owner,
+            repo,
+          });
+
+          const counts = report.metadata.vulnerabilities;
+          const summary =
+            actions.length > 0
+              ? `Found ${counts.critical ?? 0} critical and ${counts.high ?? 0} high vulnerabilities via \`npm audit --audit-level=high\`.`
+              : 'No high or critical vulnerabilities found.';
+
+          const result = await syncGateIssue(client, {
+            id: 'npm-audit',
+            title: '[Gate] Security audit (high/critical)',
+            trigger: 'Weekly scheduled security audit',
+            runUrl: process.env.RUN_URL,
+            summary,
+            actions,
+          });
+
+          console.log('Gate sync result:', JSON.stringify(result));
+          EOF

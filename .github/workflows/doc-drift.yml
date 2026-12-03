@@ -1,0 +1,39 @@
+name: Docs & Skills Drift Gate
+
+on:
+  schedule:
+    - cron: '0 9 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  doc-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Check upstream skills lock
+        run: |
+          set +e
+          npx -y skills check > skills-check.txt 2>&1
+          status=$?
+          cat skills-check.txt
+          if ! grep -q "Checking " skills-check.txt; then
+            echo "skills check failed unexpectedly (exit $status)" >&2
+            exit 1
+          fi
+
+      - name: Check internal markdown links and sync maintenance gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node .github/scripts/check-doc-drift.mjs --skills-output skills-check.txt --sync
