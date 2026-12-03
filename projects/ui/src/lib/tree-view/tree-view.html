@@ -61,7 +61,10 @@
       <ul class="node-children" [class.collapsed]="isCollapsed(path)" [hidden]="isCollapsed(path)">
         @for (child of node.children; track child.key) {
           <ng-container
-            *ngTemplateOutlet="nodeTemplate; context: { $implicit: child, path: path + '.' + child.key }"
+            *ngTemplateOutlet="
+              nodeTemplate;
+              context: { $implicit: child, path: path + '.' + child.key }
+            "
           />
         }
       </ul>

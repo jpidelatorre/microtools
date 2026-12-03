@@ -17,8 +17,20 @@ describe('AuxiliaryPanelService', () => {
     tags: [],
     workspaceType: 'diff-editor',
     inputs: [
-      { id: 'primaryIn', label: 'Primary', type: 'code', role: 'primary', defaultValue: 'abc\ndef' },
-      { id: 'secondaryIn', label: 'Secondary', type: 'code', role: 'secondary', defaultValue: '12' },
+      {
+        id: 'primaryIn',
+        label: 'Primary',
+        type: 'code',
+        role: 'primary',
+        defaultValue: 'abc\ndef',
+      },
+      {
+        id: 'secondaryIn',
+        label: 'Secondary',
+        type: 'code',
+        role: 'secondary',
+        defaultValue: '12',
+      },
       { id: 'flag', label: 'Flag', type: 'boolean', role: 'option', defaultValue: true },
     ],
     outputs: [{ id: 'out', label: 'Output', type: 'code' }],
@@ -27,9 +39,7 @@ describe('AuxiliaryPanelService', () => {
         return {
           output: '',
           isValid: false,
-          diagnostics: [
-            { id: 'd1', severity: 'warning', message: 'Missing key', line: 2 },
-          ],
+          diagnostics: [{ id: 'd1', severity: 'warning', message: 'Missing key', line: 2 }],
         };
       }
       if (inputs['primaryIn'] === 'ERROR_LINE_COL') {

@@ -1,12 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import {
-  AuxiliaryTab,
-  DiagnosticProblem,
-  ExecutionMetric,
-  OutputLogEntry,
-} from '@microtools/core';
+import { AuxiliaryTab, DiagnosticProblem, ExecutionMetric, OutputLogEntry } from '@microtools/core';
 import { AuxiliaryPanel } from './auxiliary-panel';
 
 @Component({

@@ -5,7 +5,7 @@ import { Injectable, signal, OnDestroy } from '@angular/core';
 })
 export class NetworkStatusService implements OnDestroy {
   private readonly _isOnline = signal<boolean>(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   private readonly _hasOfflineBeenSeen = signal<boolean>(false);
 

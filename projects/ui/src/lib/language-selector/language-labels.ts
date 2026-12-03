@@ -153,5 +153,5 @@ export const BUILTIN_MONACO_LANGUAGES: readonly LanguagePickerOption[] = BUILTIN
   (id) => ({
     id,
     label: getLanguageDisplayLabel(id),
-  })
+  }),
 );

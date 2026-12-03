@@ -210,10 +210,18 @@ describe('ToolWorkspaceHost', () => {
     expect(editors.length).toBe(2);
 
     const modeSelect = el.querySelector('select[aria-label="Mode"]') as HTMLSelectElement;
-    const indentSelect = el.querySelector('select[aria-label="Indent Spaces"]') as HTMLSelectElement;
-    const checkbox = el.querySelector('input[type="checkbox"][aria-label="Uppercase"]') as HTMLInputElement;
-    const numberInput = el.querySelector('input[type="number"][aria-label="Limit"]') as HTMLInputElement;
-    const textInput = el.querySelector('input[type="text"][aria-label="Prefix"]') as HTMLInputElement;
+    const indentSelect = el.querySelector(
+      'select[aria-label="Indent Spaces"]',
+    ) as HTMLSelectElement;
+    const checkbox = el.querySelector(
+      'input[type="checkbox"][aria-label="Uppercase"]',
+    ) as HTMLInputElement;
+    const numberInput = el.querySelector(
+      'input[type="number"][aria-label="Limit"]',
+    ) as HTMLInputElement;
+    const textInput = el.querySelector(
+      'input[type="text"][aria-label="Prefix"]',
+    ) as HTMLInputElement;
 
     expect(modeSelect).toBeTruthy();
     expect(indentSelect).toBeTruthy();
@@ -228,7 +236,9 @@ describe('ToolWorkspaceHost', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.studio-options-grid')).toBeNull();
-    expect(el.querySelector('.options-hint')?.textContent?.trim()).toBe('Live transformation active');
+    expect(el.querySelector('.options-hint')?.textContent?.trim()).toBe(
+      'Live transformation active',
+    );
   });
 
   it('should toggle conditional options with visibleWhen and coerce numeric select/input values', () => {
@@ -236,7 +246,9 @@ describe('ToolWorkspaceHost', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const indentSelect = el.querySelector('select[aria-label="Indent Spaces"]') as HTMLSelectElement;
+    const indentSelect = el.querySelector(
+      'select[aria-label="Indent Spaces"]',
+    ) as HTMLSelectElement;
     expect(indentSelect).toBeTruthy();
 
     // Change numeric select option from 2 to 4
@@ -248,15 +260,21 @@ describe('ToolWorkspaceHost', () => {
     expect(typeof execution.values()['indent']).toBe('number');
 
     // Toggle boolean, number, and text option inputs
-    const checkbox = el.querySelector('input[type="checkbox"][aria-label="Uppercase"]') as HTMLInputElement;
+    const checkbox = el.querySelector(
+      'input[type="checkbox"][aria-label="Uppercase"]',
+    ) as HTMLInputElement;
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));
 
-    const numberInput = el.querySelector('input[type="number"][aria-label="Limit"]') as HTMLInputElement;
+    const numberInput = el.querySelector(
+      'input[type="number"][aria-label="Limit"]',
+    ) as HTMLInputElement;
     numberInput.value = '25';
     numberInput.dispatchEvent(new Event('input'));
 
-    const textInput = el.querySelector('input[type="text"][aria-label="Prefix"]') as HTMLInputElement;
+    const textInput = el.querySelector(
+      'input[type="text"][aria-label="Prefix"]',
+    ) as HTMLInputElement;
     textInput.value = '>>';
     textInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -311,7 +329,7 @@ describe('ToolWorkspaceHost', () => {
     expect(el.querySelector('.diff-dual-inputs')).toBeNull();
     expect(el.querySelector('microtools-monaco-diff')).toBeNull();
     expect(el.querySelector('.shell-content')?.classList.contains('layout-side-by-side')).toBe(
-      true
+      true,
     );
   });
 
@@ -327,7 +345,7 @@ describe('ToolWorkspaceHost', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.active-tool-workspace')).toBeTruthy();
     expect(el.querySelector('.custom-workspace-marker')?.textContent).toContain(
-      'Full Custom Workspace'
+      'Full Custom Workspace',
     );
     expect(el.querySelector('microtools-shell')).toBeNull();
   });
@@ -361,7 +379,10 @@ describe('ToolWorkspaceHost', () => {
     expect(grid).toBeTruthy();
     const children = Array.from(grid!.children);
     const modeIdx = children.findIndex((c) => c.querySelector('select[aria-label="Mode"]'));
-    const extraIdx = children.findIndex((c) => c.classList.contains('options-extra-marker') || c.querySelector('.options-extra-marker'));
+    const extraIdx = children.findIndex(
+      (c) =>
+        c.classList.contains('options-extra-marker') || c.querySelector('.options-extra-marker'),
+    );
     expect(modeIdx).toBeGreaterThanOrEqual(0);
     expect(extraIdx).toBe(modeIdx + 1);
   });

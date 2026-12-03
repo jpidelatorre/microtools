@@ -38,7 +38,8 @@ vi.mock('monaco-editor', () => ({
 }));
 
 describe('MonacoLoaderService', () => {
-  const originalMonacoEnv = (window as unknown as { MonacoEnvironment?: unknown }).MonacoEnvironment;
+  const originalMonacoEnv = (window as unknown as { MonacoEnvironment?: unknown })
+    .MonacoEnvironment;
   const originalWorker = globalThis.Worker;
   const originalCreateObjectURL = URL.createObjectURL;
 
@@ -72,8 +73,11 @@ describe('MonacoLoaderService', () => {
     await loader.loadMonaco();
 
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('provideMonaco'));
-    const env = (window as unknown as { MonacoEnvironment: { getWorker: (id: string, label: string) => unknown } })
-      .MonacoEnvironment;
+    const env = (
+      window as unknown as {
+        MonacoEnvironment: { getWorker: (id: string, label: string) => unknown };
+      }
+    ).MonacoEnvironment;
     expect(env).toBeDefined();
     const worker = env.getWorker('', 'json');
     expect(worker).toBeDefined();
@@ -96,8 +100,11 @@ describe('MonacoLoaderService', () => {
     const monaco2 = await loader.loadMonaco();
     expect(monaco2).toBe(monaco);
 
-    const env = (window as unknown as { MonacoEnvironment: { getWorker: (id: string, label: string) => unknown } })
-      .MonacoEnvironment;
+    const env = (
+      window as unknown as {
+        MonacoEnvironment: { getWorker: (id: string, label: string) => unknown };
+      }
+    ).MonacoEnvironment;
     expect(env.getWorker('mod', 'json')).toBe(customWorker);
     expect(getWorker).toHaveBeenCalledWith('mod', 'json');
 
@@ -146,7 +153,7 @@ describe('MonacoLoaderService', () => {
     TestBed.configureTestingModule({
       providers: [
         MonacoLoaderService,
-        provideMonaco({ getWorker: () => ({} as Worker) }),
+        provideMonaco({ getWorker: () => ({}) as Worker }),
         provideMonacoLanguages(eagerContrib),
         provideMonacoLanguages(lazyContrib, builtInOverrideContrib),
       ],
@@ -180,7 +187,7 @@ describe('MonacoLoaderService', () => {
 
     // Built-in override skips languages.register('typescript')
     expect(mockLanguagesRegister).not.toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'typescript' })
+      expect.objectContaining({ id: 'typescript' }),
     );
     expect(mockSetMonarchTokensProvider).toHaveBeenCalledWith('typescript', overrideGrammar);
 

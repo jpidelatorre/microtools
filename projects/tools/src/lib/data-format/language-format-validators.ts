@@ -1,9 +1,5 @@
 import { LanguageFormatValidator } from '@microtools/core';
-import {
-  tomlFormatExtension,
-  xmlFormatExtension,
-  yamlFormatExtension,
-} from './format-registry';
+import { tomlFormatExtension, xmlFormatExtension, yamlFormatExtension } from './format-registry';
 
 /**
  * Stage-1 structured-data format validators registered for LanguageDetectionService.

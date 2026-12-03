@@ -46,14 +46,14 @@ classDiagram
 
 ### Grid Areas
 
-| Area Name | Component | Sizing & Resizing Rules |
-| :--- | :--- | :--- |
-| `menu` | Menu Bar | Fixed height `35px`, spans `100vw` |
-| `activitybar` | Activity Bar | Fixed width `48px` on desktop; collapses to bottom rail on mobile |
-| `sidebar` | Primary Side Bar | Default width `260px`, min `180px`, max `45%`. Snap threshold `< 140px` |
-| `workspace` | Tabbed Workspace | Fluid `1fr` height and width |
-| `auxiliary` | Auxiliary Panel | Default height `160px`, min `100px`, max `50%`. Snap threshold `< 80px` |
-| `statusbar` | Status Bar | Fixed height `24px`, spans `100vw` |
+| Area Name     | Component        | Sizing & Resizing Rules                                                 |
+| :------------ | :--------------- | :---------------------------------------------------------------------- |
+| `menu`        | Menu Bar         | Fixed height `35px`, spans `100vw`                                      |
+| `activitybar` | Activity Bar     | Fixed width `48px` on desktop; collapses to bottom rail on mobile       |
+| `sidebar`     | Primary Side Bar | Default width `260px`, min `180px`, max `45%`. Snap threshold `< 140px` |
+| `workspace`   | Tabbed Workspace | Fluid `1fr` height and width                                            |
+| `auxiliary`   | Auxiliary Panel  | Default height `160px`, min `100px`, max `50%`. Snap threshold `< 80px` |
+| `statusbar`   | Status Bar       | Fixed height `24px`, spans `100vw`                                      |
 
 ## Component Architecture
 
@@ -88,7 +88,7 @@ The central editor region managing multi-tool lifecycle, isolated state buffers,
   - `TabStateRegistryService` stores per-tab serializable input/output signals and configuration options.
   - A single active view host renders the active tool component.
   - Monaco editor text models and view states (cursor positions, scroll offsets, undo history) are retained in memory and attached/detached during tab activation for instantaneous switching.
-- **Pinned Tabs**: Locked to the leading (left) edge with compact icon/title styling; protected from bulk-close operations (*Close Others*, *Close All*).
+- **Pinned Tabs**: Locked to the leading (left) edge with compact icon/title styling; protected from bulk-close operations (_Close Others_, _Close All_).
 - **System View Tabs**: Built-in views (**Settings**, **About**, **Documentation**, **Keyboard Shortcuts**) open directly as first-class workspace tabs rather than modal popups.
 - **Overflow Navigation**: Horizontal scroll strip with left/right fade cues and a right-aligned chevron dropdown menu listing all open tabs with quick filtering.
 

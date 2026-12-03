@@ -34,7 +34,7 @@ export class MenuService {
         typeof group.items === 'function'
           ? group.items()
           : group.items.map((descriptor) => this.resolveDescriptor(descriptor)),
-    }))
+    })),
   );
 
   registerGroup(group: MenuGroupContribution): void {
@@ -80,7 +80,9 @@ export class MenuService {
         icon: descriptor.icon,
         hotkey,
         isEnabled: command?.isEnabled,
-        handler: command ? () => this.actionCatalog.executeCommand(commandId).then(() => undefined) : undefined,
+        handler: command
+          ? () => this.actionCatalog.executeCommand(commandId).then(() => undefined)
+          : undefined,
       };
     }
 

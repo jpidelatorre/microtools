@@ -40,13 +40,11 @@ export class WorkspaceTabService {
   });
 
   /** Pinned tabs locked to the left */
-  readonly pinnedTabs = computed<WorkspaceTab[]>(() =>
-    this._openTabs().filter((t) => t.isPinned)
-  );
+  readonly pinnedTabs = computed<WorkspaceTab[]>(() => this._openTabs().filter((t) => t.isPinned));
 
   /** Unpinned scrollable tabs */
   readonly unpinnedTabs = computed<WorkspaceTab[]>(() =>
-    this._openTabs().filter((t) => !t.isPinned)
+    this._openTabs().filter((t) => !t.isPinned),
   );
 
   /**
@@ -56,7 +54,7 @@ export class WorkspaceTabService {
   openTab(
     toolId: string,
     metadata?: { title?: string; icon?: string; state?: Record<string, unknown> },
-    options: OpenTabOptions = {}
+    options: OpenTabOptions = {},
   ): WorkspaceTab {
     const activate = options.activate ?? true;
     const forceNew = options.forceNew ?? false;

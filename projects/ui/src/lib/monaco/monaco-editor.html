@@ -15,6 +15,11 @@
       spellcheck="false"
     ></textarea>
   } @else {
-    <div #editorContainer class="monaco-container" role="region" [attr.aria-label]="ariaLabel()"></div>
+    <div
+      #editorContainer
+      class="monaco-container"
+      role="region"
+      [attr.aria-label]="ariaLabel()"
+    ></div>
   }
 </microtools-monaco-shell>

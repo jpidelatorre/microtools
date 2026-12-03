@@ -99,7 +99,7 @@ class TestHostComponent {
   onToggleSection(sectionId: string): void {
     this.toggledSections.push(sectionId);
     this.collapsedSections.update((curr) =>
-      curr.includes(sectionId) ? curr.filter((s) => s !== sectionId) : [...curr, sectionId]
+      curr.includes(sectionId) ? curr.filter((s) => s !== sectionId) : [...curr, sectionId],
     );
   }
 
@@ -130,13 +130,13 @@ describe('ToolExplorer Component', () => {
     expect(compiled.querySelectorAll('.category-header').length).toBe(2);
     expect(compiled.querySelector('[data-testid="recent-history-section"]')).toBeTruthy();
 
-    expect(compiled.querySelector('[data-testid="favorite-tool-item-json-formatter"]')).toBeTruthy();
+    expect(
+      compiled.querySelector('[data-testid="favorite-tool-item-json-formatter"]'),
+    ).toBeTruthy();
     const jsonTool = compiled.querySelector('[data-testid="tool-tree-item-json-formatter"]');
     expect(jsonTool).toBeTruthy();
     expect(jsonTool?.classList.contains('selected')).toBe(true);
-    expect(
-      jsonTool?.querySelector('.tool-item-select')?.getAttribute('aria-current')
-    ).toBe('page');
+    expect(jsonTool?.querySelector('.tool-item-select')?.getAttribute('aria-current')).toBe('page');
     expect(compiled.querySelector('[data-testid="history-item-0"]')).toBeTruthy();
   });
 
@@ -147,10 +147,10 @@ describe('ToolExplorer Component', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('#explorer-section-favorites')?.textContent).toContain(
-      'No favorites pinned yet.'
+      'No favorites pinned yet.',
     );
     expect(compiled.querySelector('#explorer-section-recent')?.textContent).toContain(
-      'No recent tool history yet.'
+      'No recent tool history yet.',
     );
   });
 
@@ -183,7 +183,7 @@ describe('ToolExplorer Component', () => {
   it('should select tool when clicking primary tool button', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const diffBtn = compiled.querySelector(
-      '[data-testid="tool-tree-item-diff-studio"] .tool-item-select'
+      '[data-testid="tool-tree-item-diff-studio"] .tool-item-select',
     ) as HTMLButtonElement;
     expect(diffBtn).toBeTruthy();
 
@@ -210,7 +210,7 @@ describe('ToolExplorer Component', () => {
   it('should emit togglePin event when clicking the favorite pin button', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const pinBtn = compiled.querySelector(
-      '[data-testid="tool-tree-item-diff-studio"] .tool-item-pin'
+      '[data-testid="tool-tree-item-diff-studio"] .tool-item-pin',
     ) as HTMLButtonElement;
     expect(pinBtn).toBeTruthy();
 
@@ -233,7 +233,9 @@ describe('ToolExplorer Component', () => {
     fixture.detectChanges();
     expect(compiled.querySelector('[data-testid="history-item-0"]')).toBeNull();
 
-    const clearBtn = compiled.querySelector('[data-testid="clear-history-btn"]') as HTMLButtonElement;
+    const clearBtn = compiled.querySelector(
+      '[data-testid="clear-history-btn"]',
+    ) as HTMLButtonElement;
     expect(clearBtn).toBeTruthy();
     clearBtn.click();
     fixture.detectChanges();

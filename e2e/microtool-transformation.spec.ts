@@ -6,7 +6,9 @@ test.describe('Microtool Transformation Seam', () => {
     await page.goto('/');
   });
 
-  test('verifies full-bleed zero-radius layout and absence of in-editor tool headers', async ({ page }) => {
+  test('verifies full-bleed zero-radius layout and absence of in-editor tool headers', async ({
+    page,
+  }) => {
     const errors = attachErrorTrackers(page);
     await page.locator('[data-testid="tool-tree-item-text-data-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
@@ -27,7 +29,9 @@ test.describe('Microtool Transformation Seam', () => {
     errors.assertNoErrors();
   });
 
-  test('converts JSON to YAML client-side in Data Format Studio and displays auto-detect badge', async ({ page }) => {
+  test('converts JSON to YAML client-side in Data Format Studio and displays auto-detect badge', async ({
+    page,
+  }) => {
     const errors = attachErrorTrackers(page);
     await page.locator('[data-testid="tool-tree-item-text-data-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');

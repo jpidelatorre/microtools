@@ -60,7 +60,9 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
     await expect(banner).toBeHidden();
     // Focus should be restored inside the diff editor
     await expect
-      .poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('microtools-monaco-diff'))))
+      .poll(() =>
+        page.evaluate(() => Boolean(document.activeElement?.closest('microtools-monaco-diff'))),
+      )
       .toBe(true);
 
     // Copy Patch & Download .patch
@@ -97,13 +99,17 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
 
     // Real Monaco Monarch token spans (.mtk*) on initial JSON
     const inputMonaco = page.locator('[slot="input"] .monaco-editor');
-    await expect(inputMonaco.locator('.mtk1, .mtk5, .mtk6, .mtk7, .mtk8, .mtk9').first()).toBeVisible({
+    await expect(
+      inputMonaco.locator('.mtk1, .mtk5, .mtk6, .mtk7, .mtk8, .mtk9').first(),
+    ).toBeVisible({
       timeout: 15000,
     });
 
     // Convert JSON -> TOML via Status Bar Output Format picker, then switch to native fallback
     await page.locator('[data-testid="status-output-language-btn"]').click();
-    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'TOML' }).click();
+    await page
+      .locator('microtools-language-selector-dialog .lang-item', { hasText: 'TOML' })
+      .click();
     const outputMonaco = page.locator('[slot="output"] .monaco-editor');
     await expect(outputMonaco.locator('[class*="mtk"]').first()).toBeVisible({ timeout: 10000 });
 
@@ -114,9 +120,13 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
 
     const tomlSample = `# config\n[server]\nhost = "localhost"\nports = [ 8080, 8443 ]\nmeta = { env = "prod", debug = false }`;
     await page.locator('[data-testid="status-input-language-btn"]').click();
-    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'TOML' }).click();
+    await page
+      .locator('microtools-language-selector-dialog .lang-item', { hasText: 'TOML' })
+      .click();
     await page.locator('[data-testid="status-output-language-btn"]').click();
-    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'Same as Input' }).click();
+    await page
+      .locator('microtools-language-selector-dialog .lang-item', { hasText: 'Same as Input' })
+      .click();
     await inputArea.fill(tomlSample);
 
     // Format (Beautify) expands inline table
@@ -131,12 +141,16 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
 
     // Convert TOML -> XML
     await page.locator('[data-testid="status-output-language-btn"]').click();
-    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'XML' }).click();
+    await page
+      .locator('microtools-language-selector-dialog .lang-item', { hasText: 'XML' })
+      .click();
     await expect(outputArea).toHaveValue(/<server>/);
 
     // TreeView rendering + WAI-ARIA keyboard nav
     await page.locator('[data-testid="status-output-language-btn"]').click();
-    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'Tree View' }).click();
+    await page
+      .locator('microtools-language-selector-dialog .lang-item', { hasText: 'Tree View' })
+      .click();
     const treeRoot = page.locator('microtools-tree-view .tree-view-root');
     await expect(treeRoot).toBeVisible();
     const firstTreeItem = treeRoot.locator('[role="treeitem"]').first();
@@ -154,7 +168,9 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
 
     // Validation errors populate Auxiliary Panel Problems
     await page.locator('[data-testid="status-input-language-btn"]').click();
-    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'JSON' }).click();
+    await page
+      .locator('microtools-language-selector-dialog .lang-item', { hasText: 'JSON' })
+      .click();
     await inputArea.fill('{ "broken": ');
     const problemsBtn = page.locator('button[title*="Toggle Problems"]');
     await expect(problemsBtn).toContainText(/[1-9]\d*\s+Problems/);

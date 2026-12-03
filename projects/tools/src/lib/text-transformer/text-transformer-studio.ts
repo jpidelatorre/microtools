@@ -44,7 +44,7 @@ export function normalizeTransformCategory(raw?: string): NormalizedTransformCat
 function buildTextTransformerDiagnostic(
   severity: 'error' | 'warning',
   message: string,
-  id: string
+  id: string,
 ): DiagnosticProblem {
   return {
     id,
@@ -57,7 +57,7 @@ function buildTextTransformerDiagnostic(
 function executeCaseTransform(
   raw: string,
   requestedId: string | undefined,
-  languages: { input: string; output: string }
+  languages: { input: string; output: string },
 ): MicrotoolExecutionResult<TransformerResultData> {
   const caseExtensions = defaultStringTransformerRegistry.getByGroup('case');
 
@@ -92,7 +92,7 @@ function executeCaseTransform(
 function executeLineTransform(
   raw: string,
   requestedId: string | undefined,
-  languages: { input: string; output: string }
+  languages: { input: string; output: string },
 ): MicrotoolExecutionResult<TransformerResultData> {
   const lineExtensions = defaultStringTransformerRegistry.getByGroup('line');
   const fallbackId = lineExtensions[0]?.id ?? 'sort-asc';
@@ -112,7 +112,7 @@ function executeCodecTransform(
   raw: string,
   requestedId: string | undefined,
   direction: CodecDirection,
-  languages: { input: string; output: string }
+  languages: { input: string; output: string },
 ): MicrotoolExecutionResult<TransformerResultData> {
   const codecExtensions = defaultStringTransformerRegistry.getByGroup('codec');
   const fallbackId = codecExtensions[0]?.id ?? 'base64';
@@ -131,7 +131,7 @@ function executeCodecTransform(
 function executeTokenDecode(
   raw: string,
   requestedFormat: string | undefined,
-  languages: { input: string; output: string }
+  languages: { input: string; output: string },
 ): MicrotoolExecutionResult<TransformerResultData> {
   const decoders = defaultTokenDecoderRegistry.getAll();
   const fallbackId = decoders[0]?.id ?? 'jwt';
@@ -159,7 +159,7 @@ function executeTokenDecode(
   const diagnostics: DiagnosticProblem[] | undefined =
     warnings.length > 0
       ? warnings.map((msg, idx) =>
-          buildTextTransformerDiagnostic('warning', msg, `text-transformer-token-warning-${idx}`)
+          buildTextTransformerDiagnostic('warning', msg, `text-transformer-token-warning-${idx}`),
         )
       : undefined;
 
@@ -322,9 +322,7 @@ export const textTransformerStudio: MicrotoolDefinition<
       type: 'text',
     },
   ],
-  execute: (
-    inputs: TransformerInput
-  ): MicrotoolExecutionResult<TransformerResultData> => {
+  execute: (inputs: TransformerInput): MicrotoolExecutionResult<TransformerResultData> => {
     const raw = inputs.inputText ?? '';
     const category = normalizeTransformCategory(inputs.transformCategory);
     const languages = {
@@ -348,7 +346,7 @@ export const textTransformerStudio: MicrotoolDefinition<
           raw,
           inputs.codecType,
           inputs.codecDirection ?? 'encode',
-          languages
+          languages,
         );
       }
       return executeTokenDecode(raw, inputs.tokenFormat, languages);
@@ -358,9 +356,7 @@ export const textTransformerStudio: MicrotoolDefinition<
         output: '',
         isValid: false,
         error: message,
-        diagnostics: [
-          buildTextTransformerDiagnostic('error', message, 'text-transformer-error'),
-        ],
+        diagnostics: [buildTextTransformerDiagnostic('error', message, 'text-transformer-error')],
         data: undefined,
         languages,
       };

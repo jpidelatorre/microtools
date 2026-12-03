@@ -44,7 +44,8 @@ export class MicroUrlService {
   /** Generate a full share URL containing the compressed hash */
   createShareUrl(payload: ToolStatePayload, baseUrl?: string): string {
     const origin =
-      baseUrl ?? (typeof window !== 'undefined' ? window.location.origin : 'https://microtools.dev');
+      baseUrl ??
+      (typeof window !== 'undefined' ? window.location.origin : 'https://microtools.dev');
     const compressed = this.compressState(payload);
     return `${origin}/#/tool/${encodeURIComponent(payload.toolId)}?s=${compressed}`;
   }
@@ -79,7 +80,7 @@ export class MicroUrlService {
    */
   normalizeInputsForTool(
     tool: MicrotoolDefinition,
-    payload: ToolStatePayload
+    payload: ToolStatePayload,
   ): Record<string, unknown> {
     const merged: Record<string, unknown> = {
       ...(payload.options ?? {}),
@@ -87,7 +88,7 @@ export class MicroUrlService {
     };
 
     const primaryParam = tool.inputs.find(
-      (param) => resolveInputRole(param, tool.inputs, tool.workspaceType) === 'primary'
+      (param) => resolveInputRole(param, tool.inputs, tool.workspaceType) === 'primary',
     );
 
     if (

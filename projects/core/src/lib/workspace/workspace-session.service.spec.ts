@@ -49,8 +49,20 @@ describe('WorkspaceSessionService', () => {
     tags: [],
     workspaceType: 'diff-editor',
     inputs: [
-      { id: 'originalText', label: 'Original', type: 'code', role: 'primary', defaultValue: 'orig' },
-      { id: 'modifiedText', label: 'Modified', type: 'code', role: 'secondary', defaultValue: 'mod' },
+      {
+        id: 'originalText',
+        label: 'Original',
+        type: 'code',
+        role: 'primary',
+        defaultValue: 'orig',
+      },
+      {
+        id: 'modifiedText',
+        label: 'Modified',
+        type: 'code',
+        role: 'secondary',
+        defaultValue: 'mod',
+      },
     ],
     outputs: [{ id: 'summary', label: 'Summary', type: 'text' }],
     execute: (inputs: Record<string, unknown>) => ({
@@ -219,9 +231,17 @@ describe('WorkspaceSessionService', () => {
     localStorage.setItem(
       'microtools:session',
       JSON.stringify({
-        tabs: [{ id: 'saved-1', toolId: 'text-data-studio', title: 'Data Format Studio', icon: '📄', isPinned: false }],
+        tabs: [
+          {
+            id: 'saved-1',
+            toolId: 'text-data-studio',
+            title: 'Data Format Studio',
+            icon: '📄',
+            isPinned: false,
+          },
+        ],
         activeTabId: 'saved-1',
-      })
+      }),
     );
     tabs.closeAllTabs();
 
@@ -275,7 +295,11 @@ describe('WorkspaceSessionService', () => {
     const firstTabId = service.activeTabId()!;
     execution.setValue('sourceText', '{"unsaved":true}');
 
-    service.selectTool('text-data-studio', { sourceText: '{"from":"history"}' }, { forceNew: true });
+    service.selectTool(
+      'text-data-studio',
+      { sourceText: '{"from":"history"}' },
+      { forceNew: true },
+    );
     const secondTabId = service.activeTabId()!;
 
     expect(secondTabId).not.toBe(firstTabId);
@@ -327,7 +351,7 @@ describe('WorkspaceSessionService', () => {
           },
         ],
         activeTabId: 'reloaded-1',
-      })
+      }),
     );
 
     const loadSpy = vi.spyOn(execution, 'loadTool');

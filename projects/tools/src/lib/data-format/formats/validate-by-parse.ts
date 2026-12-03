@@ -13,10 +13,7 @@ function offsetToLineColumn(text: string, offset: number): { line: number; colum
   return { line, column: clamped - lastNewline };
 }
 
-function extractLocation(
-  err: unknown,
-  text: string
-): { line?: number; column?: number } {
+function extractLocation(err: unknown, text: string): { line?: number; column?: number } {
   if (!err || typeof err !== 'object') {
     return {};
   }
@@ -67,7 +64,7 @@ function extractLocation(
  * with best-effort 1-based `line` and `column` extraction.
  */
 export function validateByParse(
-  parse: (text: string) => unknown
+  parse: (text: string) => unknown,
 ): (text: string) => FormatValidationResult {
   return (text: string): FormatValidationResult => {
     try {

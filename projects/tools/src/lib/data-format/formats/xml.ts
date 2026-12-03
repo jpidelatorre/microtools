@@ -7,7 +7,10 @@ const xmlParser = new XMLParser({
 });
 
 function wrapXmlRoot(data: unknown): unknown {
-  return typeof data === 'object' && data !== null && !Array.isArray(data) && Object.keys(data).length === 1
+  return typeof data === 'object' &&
+    data !== null &&
+    !Array.isArray(data) &&
+    Object.keys(data).length === 1
     ? data
     : { root: data };
 }
@@ -20,9 +23,7 @@ export const xmlFormatExtension: DataFormatExtension = {
   parse(text: string): unknown {
     const validation = XMLValidator.validate(text);
     if (validation !== true) {
-      throw new Error(
-        typeof validation === 'object' ? validation.err.msg : 'Invalid XML syntax'
-      );
+      throw new Error(typeof validation === 'object' ? validation.err.msg : 'Invalid XML syntax');
     }
     return xmlParser.parse(text);
   },

@@ -21,12 +21,12 @@ export interface ToolUiContribution {
   optionsExtraAfterParamId?: string;
   resolveOutputComponent?: (
     values: Record<string, unknown>,
-    result: MicrotoolExecutionResult
+    result: MicrotoolExecutionResult,
   ) => ResolvedOutputComponent | null;
 }
 
 export const TOOL_UI_CONTRIBUTIONS = new InjectionToken<ToolUiContribution[]>(
-  'TOOL_UI_CONTRIBUTIONS'
+  'TOOL_UI_CONTRIBUTIONS',
 );
 
 @Injectable({
@@ -56,8 +56,7 @@ export function provideToolUi(...contributions: ToolUiContribution[]): Environme
     provideAppInitializer(() => {
       const registry = inject(ToolUiRegistryService);
       const provided = inject(TOOL_UI_CONTRIBUTIONS, { optional: true }) as
-        | readonly (ToolUiContribution | readonly ToolUiContribution[])[]
-        | null;
+        readonly (ToolUiContribution | readonly ToolUiContribution[])[] | null;
       if (!provided) return;
 
       for (const entry of provided) {

@@ -15,7 +15,14 @@ describe('ToolExecutionService', () => {
     tags: [],
     workspaceType: 'dual-editor',
     inputs: [
-      { id: 'source', label: 'Source', type: 'code', role: 'primary', defaultValue: 'hello', language: 'json' },
+      {
+        id: 'source',
+        label: 'Source',
+        type: 'code',
+        role: 'primary',
+        defaultValue: 'hello',
+        language: 'json',
+      },
       { id: 'upper', label: 'Uppercase', type: 'boolean', role: 'option', defaultValue: false },
     ],
     outputs: [{ id: 'out', label: 'Output', type: 'code', language: 'yaml' }],
@@ -42,7 +49,13 @@ describe('ToolExecutionService', () => {
     inputs: [
       { id: 'left', label: 'Left', type: 'code', role: 'primary', defaultValue: 'A' },
       { id: 'right', label: 'Right', type: 'code', role: 'secondary', defaultValue: 'B' },
-      { id: 'ignoreCase', label: 'Ignore Case', type: 'boolean', role: 'option', defaultValue: true },
+      {
+        id: 'ignoreCase',
+        label: 'Ignore Case',
+        type: 'boolean',
+        role: 'option',
+        defaultValue: true,
+      },
     ],
     outputs: [{ id: 'summary', label: 'Summary', type: 'text' }],
     execute: (inputs: Record<string, unknown>) => ({
@@ -194,7 +207,9 @@ describe('ToolExecutionService', () => {
       description: 'Async test tool',
       icon: 'clock',
       tags: [],
-      inputs: [{ id: 'query', label: 'Query', type: 'text', role: 'primary', defaultValue: 'first' }],
+      inputs: [
+        { id: 'query', label: 'Query', type: 'text', role: 'primary', defaultValue: 'first' },
+      ],
       outputs: [{ id: 'out', label: 'Out', type: 'text' }],
       execute: (_inputs, context) => {
         const idx = abortedFlags.length;
@@ -270,7 +285,9 @@ describe('ToolExecutionService', () => {
       icon: 'clock',
       tags: [],
       debounceMs: 150,
-      inputs: [{ id: 'query', label: 'Query', type: 'text', role: 'primary', defaultValue: 'init' }],
+      inputs: [
+        { id: 'query', label: 'Query', type: 'text', role: 'primary', defaultValue: 'init' },
+      ],
       outputs: [{ id: 'out', label: 'Out', type: 'text' }],
       execute: executeSpy,
     };
@@ -309,7 +326,9 @@ describe('ToolExecutionService', () => {
       icon: 'clock',
       tags: [],
       debounceMs: 150,
-      inputs: [{ id: 'query', label: 'Query', type: 'text', role: 'primary', defaultValue: 'first' }],
+      inputs: [
+        { id: 'query', label: 'Query', type: 'text', role: 'primary', defaultValue: 'first' },
+      ],
       outputs: [{ id: 'out', label: 'Out', type: 'text' }],
       execute: () =>
         new Promise((resolve) => {
@@ -400,7 +419,9 @@ describe('ToolExecutionService', () => {
       description: 'Test',
       icon: 'code',
       tags: [],
-      inputs: [{ id: 'inputText', label: 'Input', type: 'code', role: 'primary', defaultValue: '' }],
+      inputs: [
+        { id: 'inputText', label: 'Input', type: 'code', role: 'primary', defaultValue: '' },
+      ],
       outputs: [{ id: 'out', label: 'Out', type: 'text' }],
       execute: () => ({ output: '', isValid: true }),
     };
@@ -432,7 +453,13 @@ describe('ToolExecutionService', () => {
       ...diffTool,
       inputs: [
         { id: 'left', label: 'Left', type: 'code', role: 'primary', defaultValue: '' },
-        { id: 'right', label: 'Right', type: 'code', role: 'secondary', defaultValue: '{"ok": true}' },
+        {
+          id: 'right',
+          label: 'Right',
+          type: 'code',
+          role: 'secondary',
+          defaultValue: '{"ok": true}',
+        },
       ],
     };
 
@@ -482,7 +509,11 @@ describe('ToolExecutionService', () => {
         },
       ],
       outputs: [{ id: 'out', label: 'Out', type: 'code' }],
-      execute: () => ({ output: '{}', isValid: true, languages: { input: 'json', output: 'json' } }),
+      execute: () => ({
+        output: '{}',
+        isValid: true,
+        languages: { input: 'json', output: 'json' },
+      }),
     };
 
     service.loadTool(dualTool);

@@ -107,7 +107,7 @@ describe('LayoutService', () => {
       JSON.stringify({
         activeSidebarView: null,
         collapsedSections: ['section:favorites', 42, '', null, 'section:favorites'],
-      })
+      }),
     );
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [LayoutService] });
@@ -120,7 +120,7 @@ describe('LayoutService', () => {
       JSON.stringify({
         activeSidebarView: 'tools',
         collapsedSections: 'not-an-array',
-      })
+      }),
     );
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [LayoutService] });
@@ -133,7 +133,7 @@ describe('LayoutService', () => {
       JSON.stringify({
         sidebarVisible: false,
         activeSidebarView: 'tools',
-      })
+      }),
     );
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [LayoutService] });

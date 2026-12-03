@@ -9,7 +9,7 @@ export class ActionCatalogService {
 
   /** All currently registered commands as a computed array */
   readonly allCommands = computed<CommandDefinition[]>(() =>
-    Array.from(this.commandsMap().values())
+    Array.from(this.commandsMap().values()),
   );
 
   /** Register a single command definition */

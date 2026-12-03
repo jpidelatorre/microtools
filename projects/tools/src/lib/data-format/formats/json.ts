@@ -24,7 +24,10 @@ function locateJsonError(text: string): { line: number; column: number } {
   let i = 0;
 
   const skipWs = () => {
-    while (i < text.length && (text[i] === ' ' || text[i] === '\t' || text[i] === '\r' || text[i] === '\n')) {
+    while (
+      i < text.length &&
+      (text[i] === ' ' || text[i] === '\t' || text[i] === '\r' || text[i] === '\n')
+    ) {
       i++;
     }
   };

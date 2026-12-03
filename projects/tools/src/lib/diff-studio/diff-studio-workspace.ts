@@ -1,29 +1,12 @@
-import {
-  Component,
-  DestroyRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import {
   LayoutService,
   TabStateRegistryService,
   ToolExecutionService,
   WorkspaceSessionService,
 } from '@microtools/core';
-import {
-  MonacoDiff,
-  MonacoDiffViewState,
-  DiffMetrics,
-  ToolUiContribution,
-} from '@microtools/ui';
-import {
-  copyPatchToClipboard,
-  downloadPatchFile,
-  generateUnifiedPatch,
-} from './diff-engine';
+import { MonacoDiff, MonacoDiffViewState, DiffMetrics, ToolUiContribution } from '@microtools/ui';
+import { copyPatchToClipboard, downloadPatchFile, generateUnifiedPatch } from './diff-engine';
 import { defaultDiffPreprocessingRegistry } from './diff-preprocessing-registry';
 import { DiffStudioData, DiffStudioStats, diffStudio } from './diff-studio';
 
@@ -53,20 +36,19 @@ export class DiffStudioWorkspace {
 
   readonly values = this.execution.values;
   readonly resultData = computed<DiffStudioData | null>(
-    () => (this.execution.result().data as DiffStudioData | undefined) ?? null
+    () => (this.execution.result().data as DiffStudioData | undefined) ?? null,
   );
 
   readonly inlineView = computed<boolean>(() => Boolean(this.values()['inlineView']));
   readonly renderSideBySide = computed<boolean>(() => !this.inlineView() && !this.isMobile());
 
   readonly ignoreTrimWhitespace = computed<boolean>(() =>
-    Boolean(this.values()['ignoreTrimWhitespace'])
+    Boolean(this.values()['ignoreTrimWhitespace']),
   );
 
   readonly activeFilterIds = computed<string[]>(() => this.resultData()?.activeFilters ?? []);
   readonly activeFilterLabels = computed<string[]>(() =>
-    this.activeFilterIds()
-      .map((id) => defaultDiffPreprocessingRegistry.get(id)?.label ?? id)
+    this.activeFilterIds().map((id) => defaultDiffPreprocessingRegistry.get(id)?.label ?? id),
   );
   readonly isFilteredView = computed<boolean>(() => this.activeFilterIds().length > 0);
 
@@ -94,29 +76,23 @@ export class DiffStudioWorkspace {
   private readonly hasMonacoMetrics = signal<boolean>(false);
 
   private readonly useMonacoMetrics = computed<boolean>(
-    () => this.hasMonacoMetrics() && !(this.monacoDiff()?.useNativeFallback() ?? false)
+    () => this.hasMonacoMetrics() && !(this.monacoDiff()?.useNativeFallback() ?? false),
   );
 
-  readonly engineStats = computed<DiffStudioStats | null>(
-    () => this.resultData()?.stats ?? null
-  );
+  readonly engineStats = computed<DiffStudioStats | null>(() => this.resultData()?.stats ?? null);
 
   readonly addedCount = computed<number>(() =>
-    this.useMonacoMetrics() ? this.monacoMetrics().added : (this.engineStats()?.added ?? 0)
+    this.useMonacoMetrics() ? this.monacoMetrics().added : (this.engineStats()?.added ?? 0),
   );
 
   readonly removedCount = computed<number>(() =>
-    this.useMonacoMetrics() ? this.monacoMetrics().removed : (this.engineStats()?.removed ?? 0)
+    this.useMonacoMetrics() ? this.monacoMetrics().removed : (this.engineStats()?.removed ?? 0),
   );
 
-  readonly similarityPercent = computed<number>(
-    () => this.engineStats()?.similarity ?? 100
-  );
+  readonly similarityPercent = computed<number>(() => this.engineStats()?.similarity ?? 100);
 
   readonly totalHunks = computed<number>(() =>
-    this.useMonacoMetrics()
-      ? this.monacoMetrics().changesCount
-      : (this.engineStats()?.hunks ?? 0)
+    this.useMonacoMetrics() ? this.monacoMetrics().changesCount : (this.engineStats()?.hunks ?? 0),
   );
 
   private readonly _activeChangeIndex = signal<number>(1);
@@ -129,7 +105,7 @@ export class DiffStudioWorkspace {
   readonly filtersExpanded = signal<boolean>(false);
   readonly announcement = signal<string>('');
   readonly activeFilterCount = computed<number>(
-    () => this.activeFilterIds().length + (this.ignoreTrimWhitespace() ? 1 : 0)
+    () => this.activeFilterIds().length + (this.ignoreTrimWhitespace() ? 1 : 0),
   );
 
   private restoredTabId: string | null = null;
@@ -147,8 +123,7 @@ export class DiffStudioWorkspace {
         return;
       }
       const saved = this.tabStateRegistry.getTabState(tabId)?.diffEditorViewState as
-        | MonacoDiffViewState
-        | undefined;
+        MonacoDiffViewState | undefined;
       if (saved) {
         diffComp.restoreViewState(saved);
       }
@@ -246,9 +221,7 @@ export class DiffStudioWorkspace {
   onIgnoreTrimWhitespaceChange(event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     this.execution.setValue('ignoreTrimWhitespace', checked);
-    this.announce(
-      checked ? 'Ignore trim whitespace enabled' : 'Ignore trim whitespace disabled'
-    );
+    this.announce(checked ? 'Ignore trim whitespace enabled' : 'Ignore trim whitespace disabled');
   }
 
   onFilterToggle(filterId: string, label: string, event: Event): void {
@@ -279,7 +252,7 @@ export class DiffStudioWorkspace {
     });
     const ok = await copyPatchToClipboard(patch);
     this.announce(
-      ok ? 'Unified patch copied to clipboard' : 'Failed to copy unified patch to clipboard'
+      ok ? 'Unified patch copied to clipboard' : 'Failed to copy unified patch to clipboard',
     );
   }
 

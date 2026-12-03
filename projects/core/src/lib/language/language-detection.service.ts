@@ -12,9 +12,9 @@ export interface LanguageFormatValidator {
   validate(text: string): boolean;
 }
 
-export const LANGUAGE_FORMAT_VALIDATORS = new InjectionToken<
-  readonly LanguageFormatValidator[]
->('LANGUAGE_FORMAT_VALIDATORS');
+export const LANGUAGE_FORMAT_VALIDATORS = new InjectionToken<readonly LanguageFormatValidator[]>(
+  'LANGUAGE_FORMAT_VALIDATORS',
+);
 
 /**
  * Registers one or more Stage-1 structured-data format validators for LanguageDetectionService.
@@ -34,9 +34,15 @@ const HTML_PREFIX_REGEX =
   /^<!doctype\s+html\b|^<(?:html|head|body|div|span|p|a|script|style|section|header|footer|main|nav|ul|ol|li|table|form|input|button|h[1-6]|meta|link|title)\b[^>]*>/i;
 
 const SHEBANG_MAP: ReadonlyArray<{ pattern: RegExp; language: string }> = [
-  { pattern: /^#!\s*\/(?:usr\/bin\/env\s+(?:-S\s+)?|bin\/)(?:ba|z|da|a|k)?sh\b/, language: 'shell' },
+  {
+    pattern: /^#!\s*\/(?:usr\/bin\/env\s+(?:-S\s+)?|bin\/)(?:ba|z|da|a|k)?sh\b/,
+    language: 'shell',
+  },
   { pattern: /^#!\s*\/(?:usr\/bin\/env\s+|usr\/bin\/|bin\/)python[23]?\b/, language: 'python' },
-  { pattern: /^#!\s*\/(?:usr\/bin\/env\s+|usr\/bin\/|bin\/)(?:node|deno|bun)\b/, language: 'javascript' },
+  {
+    pattern: /^#!\s*\/(?:usr\/bin\/env\s+|usr\/bin\/|bin\/)(?:node|deno|bun)\b/,
+    language: 'javascript',
+  },
   { pattern: /^#!\s*\/(?:usr\/bin\/env\s+|usr\/bin\/)ts-node\b/, language: 'typescript' },
   { pattern: /^#!\s*\/(?:usr\/bin\/env\s+|usr\/bin\/)ruby\b/, language: 'ruby' },
   { pattern: /^#!\s*\/(?:usr\/bin\/env\s+|usr\/bin\/)perl\b/, language: 'perl' },
@@ -56,7 +62,11 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
       { regex: /\binterface\s+[A-Z]\w*(?:\s*<[^>]+>)?\s*(?:extends\s+[\w.,\s<>]+)?\{/, weight: 5 },
       { regex: /\btype\s+[A-Z]\w*(?:\s*<[^>]+>)?\s*=/, weight: 5 },
       { regex: /\benum\s+[A-Z]\w*\s*\{/, weight: 4 },
-      { regex: /:\s*(?:string|number|boolean|unknown|never|void|any|readonly\s+\w+|Record<|Array<|Promise<)/, weight: 4 },
+      {
+        regex:
+          /:\s*(?:string|number|boolean|unknown|never|void|any|readonly\s+\w+|Record<|Array<|Promise<)/,
+        weight: 4,
+      },
       { regex: /\b(?:readonly|implements|abstract|declare|namespace|keyof|infer)\b/, weight: 3 },
       { regex: /\bas\s+(?:const|string|number|boolean|unknown|[A-Z]\w*)\b/, weight: 3 },
       { regex: /\b(?:export|import)\s+(?:type\s+)?\{[^}]+\}\s+from\s+['"]/, weight: 3 },
@@ -66,13 +76,19 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
   {
     id: 'javascript',
     patterns: [
-      { regex: /\b(?:const|let|var)\s+\w+\s*=\s*(?:async\s+)?(?:\([^)]*\)|[a-zA-Z_$]\w*)\s*=>/, weight: 4 },
+      {
+        regex: /\b(?:const|let|var)\s+\w+\s*=\s*(?:async\s+)?(?:\([^)]*\)|[a-zA-Z_$]\w*)\s*=>/,
+        weight: 4,
+      },
       { regex: /\b(?:module\.exports|require\s*\(\s*['"][^'"]+['"]\s*\))/, weight: 5 },
       { regex: /\bexport\s+(?:default\s+)?(?:function|class|const|let)\b/, weight: 3 },
       { regex: /\bimport\s+(?:[\w*{}\s,]+\s+from\s+)?['"][^'"]+['"]/, weight: 3 },
       { regex: /\bfunction\s+\w+\s*\([^)]*\)\s*\{/, weight: 3 },
       { regex: /\bconsole\.(?:log|warn|error|info)\s*\(/, weight: 3 },
-      { regex: /\b(?:document|window)\.(?:querySelector|getElementById|addEventListener)\b/, weight: 4 },
+      {
+        regex: /\b(?:document|window)\.(?:querySelector|getElementById|addEventListener)\b/,
+        weight: 4,
+      },
       { regex: /===|!==|\?\?|\?\./, weight: 2 },
     ],
   },
@@ -81,9 +97,15 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
     patterns: [
       { regex: /^\s*def\s+\w+\s*\([^)]*\)\s*(?:->\s*[\w\[\], |]+)?:/m, weight: 5 },
       { regex: /^\s*class\s+\w+(?:\([^)]*\))?:/m, weight: 4 },
-      { regex: /^\s*(?:from\s+[\w.]+\s+import\s+|import\s+[\w.]+(?:\s+as\s+\w+)?)\s*$/m, weight: 4 },
+      {
+        regex: /^\s*(?:from\s+[\w.]+\s+import\s+|import\s+[\w.]+(?:\s+as\s+\w+)?)\s*$/m,
+        weight: 4,
+      },
       { regex: /\bif\s+__name__\s*==\s*['"]__main__['"]\s*:/, weight: 6 },
-      { regex: /^\s*(?:elif\s+.+:|except(?:\s+\w+)?(?:\s+as\s+\w+)?:|with\s+.+\s+as\s+\w+:)/m, weight: 4 },
+      {
+        regex: /^\s*(?:elif\s+.+:|except(?:\s+\w+)?(?:\s+as\s+\w+)?:|with\s+.+\s+as\s+\w+:)/m,
+        weight: 4,
+      },
       { regex: /\b(?:None|True|False|self\.\w+|print\s*\()/, weight: 2 },
     ],
   },
@@ -123,7 +145,11 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
       { regex: /^\s*using\s+System(?:\.[\w.]+)?;/m, weight: 6 },
       { regex: /\bnamespace\s+[\w.]+\s*(?:\{|;)/, weight: 5 },
       { regex: /\bConsole\.Write(?:Line)?\s*\(/, weight: 5 },
-      { regex: /\b(?:public|private|internal|protected)\s+(?:static\s+|async\s+)?(?:class|record|struct|Task<|void)\b/, weight: 4 },
+      {
+        regex:
+          /\b(?:public|private|internal|protected)\s+(?:static\s+|async\s+)?(?:class|record|struct|Task<|void)\b/,
+        weight: 4,
+      },
       { regex: /\{\s*get;\s*(?:set;|init;)?\s*\}/, weight: 5 },
     ],
   },
@@ -156,7 +182,11 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
     patterns: [
       { regex: /(?:^|\n)\s*(?:[.#]?[a-zA-Z][\w-]*|:[a-z-]+|\*)\s*\{[^}]*:\s*[^;]+;/, weight: 4 },
       { regex: /@(?:media|keyframes|import|supports|layer)\b/, weight: 4 },
-      { regex: /\b(?:display|flex-direction|justify-content|align-items|background-color|font-size|margin|padding|border-radius)\s*:/, weight: 3 },
+      {
+        regex:
+          /\b(?:display|flex-direction|justify-content|align-items|background-color|font-size|margin|padding|border-radius)\s*:/,
+        weight: 3,
+      },
       { regex: /\bvar\(--[\w-]+\)/, weight: 3 },
     ],
   },
@@ -164,7 +194,11 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
     id: 'sql',
     patterns: [
       { regex: /\bSELECT\b[\s\S]+\bFROM\b/i, weight: 5 },
-      { regex: /\b(?:INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+(?:TABLE|INDEX|VIEW)|ALTER\s+TABLE|DROP\s+TABLE)\b/i, weight: 6 },
+      {
+        regex:
+          /\b(?:INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+(?:TABLE|INDEX|VIEW)|ALTER\s+TABLE|DROP\s+TABLE)\b/i,
+        weight: 6,
+      },
       { regex: /\b(?:INNER|LEFT|RIGHT|FULL)\s+JOIN\b/i, weight: 4 },
       { regex: /\b(?:GROUP\s+BY|ORDER\s+BY|HAVING|PRIMARY\s+KEY|FOREIGN\s+KEY)\b/i, weight: 3 },
     ],
@@ -208,7 +242,10 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
     id: 'graphql',
     patterns: [
       { regex: /\b(?:query|mutation|subscription|fragment)\s+\w*(?:\([^)]*\))?\s*\{/, weight: 5 },
-      { regex: /\btype\s+(?:Query|Mutation|Subscription|\w+)\s*(?:implements\s+\w+\s*)?\{/, weight: 5 },
+      {
+        regex: /\btype\s+(?:Query|Mutation|Subscription|\w+)\s*(?:implements\s+\w+\s*)?\{/,
+        weight: 5,
+      },
       { regex: /\b(?:input|scalar|directive|schema)\s+\w+/, weight: 4 },
     ],
   },
@@ -243,8 +280,7 @@ const HEURISTIC_RULES: readonly LanguageRule[] = [
 })
 export class LanguageDetectionService {
   private readonly rawValidators = inject(LANGUAGE_FORMAT_VALIDATORS, { optional: true }) as
-    | readonly (LanguageFormatValidator | readonly LanguageFormatValidator[])[]
-    | null;
+    readonly (LanguageFormatValidator | readonly LanguageFormatValidator[])[] | null;
 
   private readonly validators: readonly LanguageFormatValidator[] = this.resolveValidators();
 

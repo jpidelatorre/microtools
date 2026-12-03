@@ -93,19 +93,19 @@
   font-weight: 600;
 }
 
-.node-value[data-type="string"] {
+.node-value[data-type='string'] {
   color: #34d399;
 }
 
-.node-value[data-type="number"] {
+.node-value[data-type='number'] {
   color: #fbbf24;
 }
 
-.node-value[data-type="boolean"] {
+.node-value[data-type='boolean'] {
   color: #f472b6;
 }
 
-.node-value[data-type="null"] {
+.node-value[data-type='null'] {
   color: #64748b;
   font-style: italic;
 }

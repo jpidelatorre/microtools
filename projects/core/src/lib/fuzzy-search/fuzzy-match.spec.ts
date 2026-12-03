@@ -41,7 +41,10 @@ describe('fuzzyMatch Subsequence Search Algorithm', () => {
   });
 
   it('should execute scoring in < 5ms for thousands of items', () => {
-    const dataset = Array.from({ length: 5000 }, (_, i) => `Tool Item Number ${i} - Studio Transformer`);
+    const dataset = Array.from(
+      { length: 5000 },
+      (_, i) => `Tool Item Number ${i} - Studio Transformer`,
+    );
     const start = performance.now();
 
     for (let i = 0; i < dataset.length; i++) {

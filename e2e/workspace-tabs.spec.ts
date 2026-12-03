@@ -5,7 +5,9 @@ test.describe('Workspace Tab Strip & Multi-Session Seam', () => {
     await page.goto('/');
   });
 
-  test('manages multiple tool tabs with preserved state and pinning protection', async ({ page }) => {
+  test('manages multiple tool tabs with preserved state and pinning protection', async ({
+    page,
+  }) => {
     // 1. Initial default tab: Data Format Studio
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
 

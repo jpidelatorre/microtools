@@ -103,18 +103,18 @@ graph TD
 
 ## Theme Token Standardization
 
-| Element / Surface | CSS Token | `vs-dark` | `vs-light` | `hc-black` |
-| :--- | :--- | :--- | :--- | :--- |
-| Workspace Background | `var(--ide-bg-workspace)` | `#181818` | `#ffffff` | `#000000` |
-| Pane Headers / Options Bar | `var(--ide-bg-sidebar)` | `#1f1f1f` | `#f3f3f3` | `#000000` |
-| Form Input Background | `var(--ide-bg-app)` | `#181818` | `#ffffff` | `#000000` |
-| Border Dividers | `var(--ide-border)` | `#2d2d2d` | `#e4e4e4` | `#6fc3df` |
-| Active Accent / Highlight | `var(--ide-accent)` | `#007acc` | `#007acc` | `#f38518` |
-| Primary Text | `var(--ide-fg-primary)` | `#cccccc` | `#333333` | `#ffffff` |
-| Secondary Labels | `var(--ide-fg-secondary)` | `#999999` | `#616161` | `#ffffff` |
-| Error Banner Background | `--ide-error-bg` | `rgba(239, 68, 68, 0.15)` | `#fef2f2` | `#000000` |
-| Error Banner Border | `--ide-error-border` | `rgba(239, 68, 68, 0.4)` | `#f87171` | `#ff5555` |
-| Error Banner Foreground | `--ide-error-fg` | `#fca5a5` | `#991b1b` | `#ff5555` |
+| Element / Surface          | CSS Token                 | `vs-dark`                 | `vs-light` | `hc-black` |
+| :------------------------- | :------------------------ | :------------------------ | :--------- | :--------- |
+| Workspace Background       | `var(--ide-bg-workspace)` | `#181818`                 | `#ffffff`  | `#000000`  |
+| Pane Headers / Options Bar | `var(--ide-bg-sidebar)`   | `#1f1f1f`                 | `#f3f3f3`  | `#000000`  |
+| Form Input Background      | `var(--ide-bg-app)`       | `#181818`                 | `#ffffff`  | `#000000`  |
+| Border Dividers            | `var(--ide-border)`       | `#2d2d2d`                 | `#e4e4e4`  | `#6fc3df`  |
+| Active Accent / Highlight  | `var(--ide-accent)`       | `#007acc`                 | `#007acc`  | `#f38518`  |
+| Primary Text               | `var(--ide-fg-primary)`   | `#cccccc`                 | `#333333`  | `#ffffff`  |
+| Secondary Labels           | `var(--ide-fg-secondary)` | `#999999`                 | `#616161`  | `#ffffff`  |
+| Error Banner Background    | `--ide-error-bg`          | `rgba(239, 68, 68, 0.15)` | `#fef2f2`  | `#000000`  |
+| Error Banner Border        | `--ide-error-border`      | `rgba(239, 68, 68, 0.4)`  | `#f87171`  | `#ff5555`  |
+| Error Banner Foreground    | `--ide-error-fg`          | `#fca5a5`                 | `#991b1b`  | `#ff5555`  |
 
 ---
 

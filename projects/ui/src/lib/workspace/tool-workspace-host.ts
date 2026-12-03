@@ -1,5 +1,14 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import {
   LayoutService,
   TabStateRegistryService,
@@ -57,8 +66,7 @@ export class ToolWorkspaceHost {
         return;
       }
       const saved = this.tabStateRegistry.getTabState(tabId)?.editorViewState as
-        | Parameters<MonacoEditor['restoreViewState']>[0]
-        | undefined;
+        Parameters<MonacoEditor['restoreViewState']>[0] | undefined;
       if (saved) {
         editor.restoreViewState(saved);
       }
@@ -129,7 +137,7 @@ export class ToolWorkspaceHost {
     return t.inputs.filter(
       (p) =>
         resolveInputRole(p, t.inputs, t.workspaceType) === 'option' &&
-        (p.visibleWhen ? p.visibleWhen(vals) : true)
+        (p.visibleWhen ? p.visibleWhen(vals) : true),
     );
   });
 

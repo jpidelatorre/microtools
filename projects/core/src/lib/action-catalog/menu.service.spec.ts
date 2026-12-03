@@ -86,7 +86,10 @@ describe('MenuService', () => {
     expect(service.menus()[0].items.map((i) => i.label)).toEqual(['Tool 1']);
     expect(service.menus()[1].items[0].hotkey).toBe('Mod+1');
 
-    dynamicItems.set([{ id: 't1', label: 'Tool 1' }, { id: 't2', label: 'Tool 2' }]);
+    dynamicItems.set([
+      { id: 't1', label: 'Tool 1' },
+      { id: 't2', label: 'Tool 2' },
+    ]);
     hotkeys.setCustomKeybinding('cmd.dynamic', 'Mod+2');
 
     expect(service.menus()[0].items.map((i) => i.label)).toEqual(['Tool 1', 'Tool 2']);

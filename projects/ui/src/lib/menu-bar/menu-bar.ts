@@ -176,19 +176,14 @@ export class MenuBar {
         event.preventDefault();
         const nonDividers = items.filter((it) => !it.isDivider);
         if (nonDividers.length === 0) break;
-        const next =
-          currentItem === null
-            ? 0
-            : (currentItem + 1) % items.length;
+        const next = currentItem === null ? 0 : (currentItem + 1) % items.length;
         this.activeItemIndex.set(next);
         break;
       }
       case 'ArrowUp': {
         event.preventDefault();
         const prev =
-          currentItem === null
-            ? items.length - 1
-            : (currentItem - 1 + items.length) % items.length;
+          currentItem === null ? items.length - 1 : (currentItem - 1 + items.length) % items.length;
         this.activeItemIndex.set(prev);
         break;
       }

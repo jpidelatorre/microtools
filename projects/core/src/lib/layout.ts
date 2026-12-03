@@ -23,7 +23,7 @@ export const TABLET_BREAKPOINT = 1024;
 })
 export class LayoutService {
   private readonly _viewportWidth = signal<number>(
-    typeof window !== 'undefined' ? window.innerWidth : 1200
+    typeof window !== 'undefined' ? window.innerWidth : 1200,
   );
   private readonly _mobileMode = signal<MobileLayoutMode>('single');
   private readonly _activeTab = signal<ActiveTab>('input');
@@ -135,7 +135,7 @@ export class LayoutService {
     this._collapsedSections.update((current) =>
       current.includes(normalized)
         ? current.filter((id) => id !== normalized)
-        : [...current, normalized]
+        : [...current, normalized],
     );
     this.saveLayoutState();
   }
@@ -223,7 +223,7 @@ export class LayoutService {
       () => {
         this._viewportWidth.set(window.innerWidth);
       },
-      { passive: true }
+      { passive: true },
     );
   }
 

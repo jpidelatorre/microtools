@@ -150,7 +150,13 @@ describe('MicroUrlService', () => {
       tags: [],
       inputs: [
         { id: 'originalText', label: 'Original', type: 'code', role: 'primary', defaultValue: '' },
-        { id: 'modifiedText', label: 'Modified', type: 'code', role: 'secondary', defaultValue: '' },
+        {
+          id: 'modifiedText',
+          label: 'Modified',
+          type: 'code',
+          role: 'secondary',
+          defaultValue: '',
+        },
       ],
       outputs: [{ id: 'summary', label: 'Summary', type: 'text' }],
       execute: () => ({ output: '', isValid: true }),
@@ -165,7 +171,7 @@ describe('MicroUrlService', () => {
     expect(normalized).toEqual({ originalText: 'a', modifiedText: 'b' });
     expect('language' in normalized).toBe(false);
     expect(service.extractLanguageForTool(diffToolWithoutLanguageParam, legacyPayload)).toBe(
-      'python'
+      'python',
     );
   });
 });
