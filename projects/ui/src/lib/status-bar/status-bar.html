@@ -4,12 +4,12 @@
       type="button"
       class="status-btn"
       (click)="problemsClick.emit()"
-      [attr.aria-label]="problemCount() + ' problems reported'"
+      [attr.aria-label]="problemCount() + ' Problems reported'"
       title="Toggle Problems (Mod+J)"
     >
       <span class="status-icon" aria-hidden="true">{{ problemCount() > 0 ? '🔴' : '✅' }}</span>
       <span class="status-problems-count">{{ problemCount() }}</span>
-      <span class="status-problems-label">Problems</span>
+      <span class="status-problems-label">{{ ' ' }}Problems</span>
     </button>
 
     <button
@@ -18,8 +18,8 @@
       (click)="metricsClick.emit()"
       [attr.aria-label]="
         metrics()
-          ? 'Execution Metrics: ' + metrics()!.durationMs.toFixed(1) + 'ms, ' + metrics()!.inputChars + ' characters'
-          : 'Toggle Execution Metrics'
+          ? metrics()!.durationMs.toFixed(1) + 'ms • ' + metrics()!.inputChars + 'ch — Execution Metrics'
+          : 'Metrics — Toggle Execution Metrics'
       "
       title="Toggle Execution Metrics"
     >
@@ -45,7 +45,7 @@
           class="status-btn status-lang-btn"
           data-testid="status-language-btn"
           (click)="languageClick.emit()"
-          aria-label="Select Language Mode"
+          [attr.aria-label]="singleLanguageLabel() + ' — Select Language Mode'"
           title="Select Language Mode (Mod+Shift+L)"
         >
           {{ singleLanguageLabel() }}
@@ -57,7 +57,7 @@
             class="status-btn status-lang-btn"
             data-testid="status-input-language-btn"
             (click)="languageClick.emit()"
-            aria-label="Select Input Format"
+            [attr.aria-label]="dualInputLabel() + ' — Select Input Format'"
             title="Select Input Format (Mod+Shift+L)"
           >
             {{ dualInputLabel() }}
@@ -68,7 +68,7 @@
             class="status-btn status-lang-btn"
             data-testid="status-output-language-btn"
             (click)="outputLanguageClick.emit()"
-            aria-label="Select Output Format"
+            [attr.aria-label]="dualOutputLabel() + ' — Select Output Format'"
             title="Select Output Format"
           >
             {{ dualOutputLabel() }}
@@ -82,7 +82,9 @@
         data-testid="status-editor-mode-btn"
         (click)="editorModeToggle.emit()"
         [attr.aria-label]="
-          editorMode() === 'plain' ? 'Switch to Monaco Editor' : 'Switch to Plain Text Editor'
+          editorMode() === 'plain'
+            ? 'Plain Text — Switch to Monaco Editor'
+            : 'Monaco — Switch to Plain Text Editor'
         "
         [title]="
           editorMode() === 'plain' ? 'Switch to Monaco Editor' : 'Switch to Plain Text Editor'
