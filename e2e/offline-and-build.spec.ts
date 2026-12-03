@@ -85,6 +85,10 @@ test.describe('Offline Smoke & Production Build Artifact Gates', () => {
       true,
     );
 
+    // Monaco editor.main.css must be emitted as a static asset and prefetched
+    expect(fs.existsSync(path.join(distBrowser, 'assets/monaco/editor.main.css'))).toBe(true);
+    expect(prefetchedUrls).toContain('/assets/monaco/editor.main.css');
+
     // Exclude papaparse and ts.worker from the entire dist/microtools-app/browser directory
     const jsFiles = browserFiles.filter((f) => f.endsWith('.js'));
     for (const jsFile of jsFiles) {
