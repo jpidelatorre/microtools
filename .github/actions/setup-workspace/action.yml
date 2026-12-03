@@ -1,0 +1,13 @@
+name: Setup Workspace
+description: Install Node.js 26 and project dependencies with npm cache
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 26
+        cache: npm
+
+    - run: npm ci
+      shell: bash
