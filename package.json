@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "format": "prettier --ignore-unknown --write .",
     "format:check": "prettier --ignore-unknown --check .",
+    "git:cleanup": "node scripts/git-cleanup.mjs",
     "changelog": "commit-and-tag-version --skip.bump --skip.tag --skip.commit --release-count 0",
     "release": "commit-and-tag-version",
     "release:first": "commit-and-tag-version --first-release",
