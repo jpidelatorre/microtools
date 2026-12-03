@@ -1,0 +1,65 @@
+<div class="rebind-backdrop" (click)="closeDialog.emit()">
+  <div
+    class="rebind-dialog"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-labelledby="rebind-title"
+  >
+    <header class="rebind-header">
+      <h3 id="rebind-title" class="rebind-title">Rebind: {{ command().title }}</h3>
+      <button
+        type="button"
+        class="close-rebind-btn"
+        (click)="closeDialog.emit()"
+        aria-label="Close dialog"
+      >
+        ✕
+      </button>
+    </header>
+
+    <div class="rebind-body">
+      <p class="rebind-instruction">
+        Press the desired key combination on your keyboard, then press <strong>Enter</strong> to
+        save.
+      </p>
+
+      <div
+        class="rebind-recorder"
+        tabindex="0"
+        (keydown)="onRecordKeydown($event)"
+        aria-label="Keybinding recorder input"
+        #recorder
+      >
+        @if (recordedChord()) {
+          <kbd class="record-kbd">{{ recordedChord() }}</kbd>
+        } @else {
+          <span class="record-placeholder">Press keys (e.g. Mod+Shift+P)...</span>
+        }
+      </div>
+
+      <!-- CONFLICT WARNING -->
+      @if (conflictCommand(); as conflict) {
+        <div class="conflict-alert" role="alert">
+          <span class="conflict-icon">⚠️</span>
+          <div class="conflict-msg">
+            <strong>Conflict Detected:</strong> Currently assigned to <em>{{ conflict.title }}</em>.
+            Saving will replace the existing binding.
+          </div>
+        </div>
+      }
+    </div>
+
+    <footer class="rebind-footer">
+      @if (isCustomized()) {
+        <button type="button" class="secondary-btn" (click)="onResetToDefault()">
+          Reset to Default
+        </button>
+      }
+      <div class="footer-spacer"></div>
+      <button type="button" class="cancel-btn" (click)="closeDialog.emit()">Cancel</button>
+      <button type="button" class="save-btn" [disabled]="!recordedChord()" (click)="saveRebind()">
+        {{ conflictCommand() ? 'Replace' : 'Save Shortcut' }}
+      </button>
+    </footer>
+  </div>
+</div>

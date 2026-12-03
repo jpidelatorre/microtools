@@ -59,12 +59,7 @@ describe('SystemView Component', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [TestHostComponent],
-      providers: [
-        ThemeService,
-        StorageService,
-        ActionCatalogService,
-        HotkeyRegistryService,
-      ],
+      providers: [ThemeService, StorageService, ActionCatalogService, HotkeyRegistryService],
     }).compileComponents();
 
     const catalog = TestBed.inject(ActionCatalogService);
@@ -97,8 +92,12 @@ describe('SystemView Component', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const uiSpacingInput = compiled.querySelector('[data-testid="ui-letter-spacing-input"]') as HTMLInputElement;
-    const editorSpacingInput = compiled.querySelector('[data-testid="editor-letter-spacing-input"]') as HTMLInputElement;
+    const uiSpacingInput = compiled.querySelector(
+      '[data-testid="ui-letter-spacing-input"]',
+    ) as HTMLInputElement;
+    const editorSpacingInput = compiled.querySelector(
+      '[data-testid="editor-letter-spacing-input"]',
+    ) as HTMLInputElement;
     expect(uiSpacingInput).toBeTruthy();
     expect(editorSpacingInput).toBeTruthy();
     expect(uiSpacingInput.min).toBe('-1');
@@ -123,8 +122,12 @@ describe('SystemView Component', () => {
     const editorPreview = previewBox.querySelector('.preview-editor-sample') as HTMLElement;
     expect(uiPreview).toBeTruthy();
     expect(editorPreview).toBeTruthy();
-    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-ui')).toBe('1.5px');
-    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-editor')).toBe('0.5px');
+    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-ui')).toBe(
+      '1.5px',
+    );
+    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-editor')).toBe(
+      '0.5px',
+    );
   });
 
   it('should describe redesigned studios accurately in Documentation view without CSV', () => {
@@ -212,8 +215,10 @@ describe('SystemView Component', () => {
     expect(compiled.textContent).toContain('Rebind: Quick Open Tools');
 
     // Simulate keydown with conflict (Mod+, which belongs to Open Settings)
-    const systemView = fixture.debugElement.children[0].componentInstance as SystemView;
-    systemView.recordedChord.set('Mod+,');
+    const recorder = compiled.querySelector('.rebind-recorder') as HTMLElement;
+    recorder.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true }),
+    );
     fixture.detectChanges();
 
     // Should detect conflict
@@ -236,8 +241,8 @@ describe('SystemView Component', () => {
     host.view.set('shortcuts');
     fixture.detectChanges();
 
-    const systemView = fixture.debugElement.children[0].componentInstance as SystemView;
-    systemView.hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+K');
+    const hotkeyRegistry = TestBed.inject(HotkeyRegistryService);
+    hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+K');
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -253,7 +258,7 @@ describe('SystemView Component', () => {
     expect(compiled.textContent).toContain('Mod+P');
 
     // Set custom again and reset all
-    systemView.hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+Shift+K');
+    hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+Shift+K');
     fixture.detectChanges();
     expect(compiled.textContent).toContain('Modified');
 

@@ -24,7 +24,7 @@ import {
   textTransformerStudio,
   textTransformerStudioUi,
 } from '@microtools/tools';
-import { provideToolUi } from '@microtools/ui';
+import { provideMonaco, provideToolUi } from '@microtools/ui';
 import { App } from './app';
 
 describe('App Component (IDE Shell Integration)', () => {
@@ -48,6 +48,9 @@ describe('App Component (IDE Shell Integration)', () => {
         provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
         provideWorkbench({ defaultToolId: dataFormatStudio.id }),
         provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
+        provideMonaco({
+          getWorker: () => ({ postMessage() {}, terminate() {} }) as unknown as Worker,
+        }),
       ],
     }).compileComponents();
 
@@ -122,7 +125,7 @@ describe('App Component (IDE Shell Integration)', () => {
 
     // Toggle sidebar via MenuBar Explorer toggle button
     const explorerToggle = compiled.querySelector(
-      '[data-testid="menubar-explorer-toggle"]'
+      '[data-testid="menubar-explorer-toggle"]',
     ) as HTMLButtonElement;
     expect(explorerToggle).toBeTruthy();
     expect(layoutService.sidebarVisible()).toBe(true);
@@ -144,7 +147,7 @@ describe('App Component (IDE Shell Integration)', () => {
 
     // Select a tool from Tool Explorer
     const diffExplorerBtn = compiled.querySelector(
-      '[data-testid="tool-tree-item-diff-studio"] .tool-item-select'
+      '[data-testid="tool-tree-item-diff-studio"] .tool-item-select',
     ) as HTMLButtonElement;
     expect(diffExplorerBtn).toBeTruthy();
     diffExplorerBtn.click();
@@ -248,7 +251,7 @@ describe('App Component (IDE Shell Integration)', () => {
     session.selectTool('text-data-studio');
     toolExecution.setValue(
       'sourceText',
-      '<catalog><book id="1"><title>Angular 22</title></book></catalog>'
+      '<catalog><book id="1"><title>Angular 22</title></book></catalog>',
     );
     fixture.detectChanges();
 
@@ -268,7 +271,7 @@ describe('App Component (IDE Shell Integration)', () => {
     // Auto-detect XML in Status Bar and JSON -> YAML conversion
     expect(toolExecution.inputLanguage()).toBe('xml');
     expect(
-      compiled.querySelector('[data-testid="status-input-language-btn"]')?.textContent?.trim()
+      compiled.querySelector('[data-testid="status-input-language-btn"]')?.textContent?.trim(),
     ).toBe('⚡ XML');
 
     toolExecution.patchValues({

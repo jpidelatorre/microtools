@@ -1,0 +1,108 @@
+<div class="system-view-content">
+  <header class="view-header">
+    <div class="view-header-row">
+      <div>
+        <div class="view-badge">System View</div>
+        <h2 class="view-title">⌨️ Keyboard Shortcuts Reference</h2>
+        <p class="view-subtitle">Customize and manage global and workspace hotkey bindings.</p>
+      </div>
+      <button
+        type="button"
+        class="reset-all-btn"
+        (click)="resetAllRebinds()"
+        title="Reset all keybindings to defaults"
+      >
+        ↺ Reset All to Defaults
+      </button>
+    </div>
+  </header>
+
+  <div class="shortcuts-search-wrapper">
+    <span class="search-icon">🔍</span>
+    <input
+      type="search"
+      class="shortcuts-search-input"
+      [value]="shortcutQuery()"
+      (input)="shortcutQuery.set($any($event.target).value)"
+      placeholder="Filter shortcuts by command or hotkey..."
+      aria-label="Filter keyboard shortcuts"
+    />
+  </div>
+
+  <div class="shortcuts-table-container">
+    <table class="shortcuts-table" aria-label="Keyboard Shortcuts Table">
+      <thead>
+        <tr>
+          <th scope="col">Command</th>
+          <th scope="col">Category</th>
+          <th scope="col">Hotkey</th>
+          <th scope="col">Scope</th>
+          <th scope="col" class="actions-header">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (cmd of filteredCommands(); track cmd.id) {
+          <tr>
+            <td class="cmd-title">
+              <div class="cmd-name">{{ cmd.title }}</div>
+              <div class="cmd-id">{{ cmd.id }}</div>
+            </td>
+            <td>
+              <span class="category-badge">{{ cmd.category }}</span>
+            </td>
+            <td>
+              @if (getActiveHotkey(cmd); as key) {
+                <div class="hotkey-cell">
+                  <kbd class="hotkey-kbd" [class.custom-kbd]="isCustomized(cmd.id)">{{ key }}</kbd>
+                  @if (isCustomized(cmd.id)) {
+                    <span class="custom-badge" title="User modified keybinding">Modified</span>
+                  }
+                </div>
+              } @else {
+                <span class="no-hotkey">-</span>
+              }
+            </td>
+            <td class="cmd-scope">{{ cmd.scope }}</td>
+            <td class="cmd-actions">
+              <button
+                type="button"
+                class="shortcut-action-btn edit-btn"
+                (click)="openRebind(cmd)"
+                [attr.aria-label]="'Edit keybinding for ' + cmd.title"
+                title="Change keybinding"
+              >
+                ✏️ Edit
+              </button>
+              @if (isCustomized(cmd.id)) {
+                <button
+                  type="button"
+                  class="shortcut-action-btn reset-btn"
+                  (click)="resetRebind(cmd.id)"
+                  [attr.aria-label]="'Reset keybinding for ' + cmd.title"
+                  title="Reset to default"
+                >
+                  ↺
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty-row">No matching commands found.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (editingCommand(); as editCmd) {
+    <microtools-shortcut-rebind-dialog
+      [command]="editCmd"
+      [initialChord]="initialRebindChord()"
+      [isCustomized]="isCustomized(editCmd.id)"
+      (save)="saveRebind($event)"
+      (resetDefault)="resetRebind(editCmd.id)"
+      (closeDialog)="closeRebind()"
+    />
+  }
+</div>
