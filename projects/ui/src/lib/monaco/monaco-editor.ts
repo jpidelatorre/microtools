@@ -129,7 +129,7 @@ export class MonacoEditor {
         this.appliedLetterSpacing = font.letterSpacing;
         if (fontMetricsChanged) {
           this.monacoApi.editor.remeasureFonts();
-          this.monacoLoader.remeasureWhenFontLoaded(this.monacoApi, font.size, font.family);
+          this.monacoLoader.remeasureWhenFontLoaded?.(this.monacoApi, font.size, font.family);
         }
       }
     });
@@ -174,7 +174,7 @@ export class MonacoEditor {
           automaticLayout: false,
         });
         this.editorInstance.set(editor);
-        this.monacoLoader.remeasureWhenFontLoaded(this.monacoApi, font.size, font.family);
+        this.monacoLoader.remeasureWhenFontLoaded?.(this.monacoApi, font.size, font.family);
         if (this.pendingViewState) {
           editor.restoreViewState(this.pendingViewState);
           this.pendingViewState = null;
@@ -186,7 +186,7 @@ export class MonacoEditor {
             if (currentVal !== this.value()) {
               this.value.set(currentVal);
             }
-          })
+          }),
         );
 
         const stopResize = observeMonacoResize(container, (size) => {
