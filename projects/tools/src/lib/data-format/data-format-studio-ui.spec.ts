@@ -19,16 +19,12 @@ describe('dataFormatStudioUi contribution', () => {
       data: parsed,
     };
 
-    expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'tree' }, result)
-    ).toEqual({
+    expect(dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'tree' }, result)).toEqual({
       component: TreeView,
       inputs: { data: parsed },
     });
 
-    expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ operation: 'tree' }, result)
-    ).toEqual({
+    expect(dataFormatStudioUi.resolveOutputComponent?.({ operation: 'tree' }, result)).toEqual({
       component: TreeView,
       inputs: { data: parsed },
     });
@@ -42,13 +38,22 @@ describe('dataFormatStudioUi contribution', () => {
     };
 
     expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'same', operation: 'format' }, result)
+      dataFormatStudioUi.resolveOutputComponent?.(
+        { targetFormat: 'same', operation: 'format' },
+        result,
+      ),
     ).toBeNull();
     expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'json', operation: 'minify' }, result)
+      dataFormatStudioUi.resolveOutputComponent?.(
+        { targetFormat: 'json', operation: 'minify' },
+        result,
+      ),
     ).toBeNull();
     expect(
-      dataFormatStudioUi.resolveOutputComponent?.({ targetFormat: 'yaml', operation: 'convert' }, result)
+      dataFormatStudioUi.resolveOutputComponent?.(
+        { targetFormat: 'yaml', operation: 'convert' },
+        result,
+      ),
     ).toBeNull();
     expect(dataFormatStudioUi.resolveOutputComponent?.({}, result)).toBeNull();
   });

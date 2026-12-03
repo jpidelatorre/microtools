@@ -54,7 +54,7 @@ export function preprocessText(text: string, options: DiffFilterOptions = {}): s
 export function computeDiff(
   original: string,
   modified: string,
-  options: DiffFilterOptions = {}
+  options: DiffFilterOptions = {},
 ): DiffResult {
   const filteredOriginal = preprocessText(original ?? '', options);
   const filteredModified = preprocessText(modified ?? '', options);
@@ -95,9 +95,7 @@ export function computeDiff(
 
   const totalLines = unchangedCount * 2 + addedCount + removedCount;
   const similarityPercent =
-    totalLines === 0
-      ? 100
-      : Math.round(((unchangedCount * 2) / totalLines) * 100);
+    totalLines === 0 ? 100 : Math.round(((unchangedCount * 2) / totalLines) * 100);
 
   return {
     filteredOriginal,
@@ -116,7 +114,7 @@ export function computeDiff(
 export function generateUnifiedPatch(
   original: string,
   modified: string,
-  options: UnifiedPatchOptions = {}
+  options: UnifiedPatchOptions = {},
 ): string {
   const filteredOriginal = preprocessText(original ?? '', options);
   const filteredModified = preprocessText(modified ?? '', options);
@@ -134,17 +132,14 @@ export function generateUnifiedPatch(
     filteredModified,
     oldHeader,
     newHeader,
-    { context }
+    { context },
   );
 }
 
 /**
  * Triggers a client-side download of the patch file.
  */
-export function downloadPatchFile(
-  patchText: string,
-  fileName = 'changes.patch'
-): boolean {
+export function downloadPatchFile(patchText: string, fileName = 'changes.patch'): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return false;
   }

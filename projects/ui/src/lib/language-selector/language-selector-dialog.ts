@@ -52,11 +52,11 @@ export class LanguageSelectorDialog {
   });
 
   readonly isDualOutput = computed<boolean>(
-    () => this.languageState().mode === 'dual' && this.target() === 'output'
+    () => this.languageState().mode === 'dual' && this.target() === 'output',
   );
 
   readonly placeholder = computed<string>(() =>
-    this.isDualOutput() ? 'Select output format...' : 'Select language mode...'
+    this.isDualOutput() ? 'Select output format...' : 'Select language mode...',
   );
 
   readonly allOptions = computed<LanguageSelectorItem[]>(() => {
@@ -177,7 +177,11 @@ export class LanguageSelectorDialog {
 
       if (open && inputEl) {
         untracked(() => {
-          if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement && document.activeElement !== inputEl) {
+          if (
+            typeof document !== 'undefined' &&
+            document.activeElement instanceof HTMLElement &&
+            document.activeElement !== inputEl
+          ) {
             this.previousFocus = document.activeElement;
           }
           inputEl.focus();

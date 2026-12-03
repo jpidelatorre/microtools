@@ -50,7 +50,9 @@
   border-radius: 4px;
   font-size: 0.8rem;
   outline: none;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .header-btn:hover,
@@ -284,7 +286,9 @@
   border-radius: 4px;
   opacity: 0;
   flex-shrink: 0;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease;
 }
 
 .tool-tree-item:hover .tool-item-pin,

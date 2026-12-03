@@ -91,7 +91,9 @@
   font-family: var(--ide-font-ui, system-ui, sans-serif);
   font-size: 12px;
   position: relative;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .tab-item:hover {
@@ -129,7 +131,9 @@
   align-items: center;
   justify-content: center;
   opacity: 0.4;
-  transition: opacity 0.1s ease, background-color 0.1s ease;
+  transition:
+    opacity 0.1s ease,
+    background-color 0.1s ease;
 }
 
 .tab-item:hover .tab-close-btn,
@@ -162,7 +166,9 @@
   padding: 6px 8px;
   border-radius: 4px;
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .tab-action-btn:hover,
@@ -285,8 +291,14 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-2px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 767px) {

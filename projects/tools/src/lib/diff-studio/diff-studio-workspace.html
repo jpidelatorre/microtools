@@ -27,7 +27,9 @@
         >
           ▲
         </button>
-        <span class="hunk-counter" aria-label="Current change">{{ activeChangeIndex() }} / {{ totalHunks() }}</span>
+        <span class="hunk-counter" aria-label="Current change"
+          >{{ activeChangeIndex() }} / {{ totalHunks() }}</span
+        >
         <button
           type="button"
           class="toolbar-btn icon-btn"
@@ -62,12 +64,7 @@
       </button>
 
       <div class="patch-actions-group" role="group" aria-label="Patch export">
-        <button
-          type="button"
-          class="toolbar-btn"
-          data-testid="copy-patch"
-          (click)="copyPatch()"
-        >
+        <button type="button" class="toolbar-btn" data-testid="copy-patch" (click)="copyPatch()">
           Copy Patch
         </button>
         <button
@@ -101,7 +98,11 @@
       }
 
       @if (!isMobile() || filtersExpanded()) {
-        <div class="diff-filters-group" role="group" aria-label="Diff options and preprocessing filters">
+        <div
+          class="diff-filters-group"
+          role="group"
+          aria-label="Diff options and preprocessing filters"
+        >
           <label class="filter-checkbox-label">
             <input
               type="checkbox"
@@ -132,7 +133,8 @@
     <div class="filtered-view-banner" role="status">
       <span class="filtered-banner-text">
         <strong>Filtered View (Read-Only):</strong>
-        Showing preprocessed comparison ({{ activeFilterLabels().join(', ') }}). Raw inputs are preserved.
+        Showing preprocessed comparison ({{ activeFilterLabels().join(', ') }}). Raw inputs are
+        preserved.
       </span>
       <button
         type="button"

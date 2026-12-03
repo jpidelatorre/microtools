@@ -5,7 +5,9 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await page.goto('/');
   });
 
-  test('renders simplified IDE panels with semantic structure and no Activity Bar', async ({ page }) => {
+  test('renders simplified IDE panels with semantic structure and no Activity Bar', async ({
+    page,
+  }) => {
     await expect(page.locator('microtools-menu-bar')).toBeVisible();
     await expect(page.locator('microtools-activity-bar')).toHaveCount(0);
     await expect(page.locator('[data-testid="menubar-explorer-toggle"]')).toBeVisible();
@@ -43,7 +45,9 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await expect(html).toHaveAttribute('data-theme', 'vs-dark');
   });
 
-  test('toggles Side Bar on Menu Bar Explorer button clicks and splitter double-click', async ({ page }) => {
+  test('toggles Side Bar on Menu Bar Explorer button clicks and splitter double-click', async ({
+    page,
+  }) => {
     const sidebar = page.locator('.ide-sidebar');
     const explorerBtn = page.locator('[data-testid="menubar-explorer-toggle"]');
 
@@ -89,7 +93,9 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await expect(auxPanel).toBeHidden();
   });
 
-  test('renders unified Explorer sections and persists collapsed state across reload', async ({ page }) => {
+  test('renders unified Explorer sections and persists collapsed state across reload', async ({
+    page,
+  }) => {
     const favHeader = page.locator('#explorer-heading-favorites');
     const recentHeader = page.locator('#explorer-heading-recent');
 
@@ -100,7 +106,10 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await expect(favHeader).toHaveAttribute('aria-expanded', 'false');
 
     await page.reload();
-    await expect(page.locator('#explorer-heading-favorites')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#explorer-heading-favorites')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     await expect(page.locator('#explorer-heading-recent')).toHaveAttribute('aria-expanded', 'true');
   });
 });

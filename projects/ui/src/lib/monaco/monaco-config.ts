@@ -24,9 +24,7 @@ export interface MonacoEditorOptions {
   contextmenu: boolean;
 }
 
-export function getAdaptiveMonacoOptions(
-  params: MonacoAdaptiveConfigParams
-): MonacoEditorOptions {
+export function getAdaptiveMonacoOptions(params: MonacoAdaptiveConfigParams): MonacoEditorOptions {
   const isMobile = params.isMobile;
   return {
     language: params.language ?? 'plaintext',

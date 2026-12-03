@@ -5,7 +5,7 @@
  */
 export function observeMonacoResize(
   container: HTMLElement,
-  onLayout: (size: { width: number; height: number }) => void
+  onLayout: (size: { width: number; height: number }) => void,
 ): () => void {
   if (typeof ResizeObserver === 'undefined') {
     return () => {};

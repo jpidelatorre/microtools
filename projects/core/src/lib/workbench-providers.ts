@@ -28,7 +28,7 @@ export interface WorkbenchOptions {
 
 function registerProvidedMicrotools(
   registry: ToolRegistryService,
-  provided: readonly (MicrotoolDefinition | MicrotoolDefinition[])[] | null
+  provided: readonly (MicrotoolDefinition | MicrotoolDefinition[])[] | null,
 ): void {
   if (!provided) return;
   for (const entry of provided) {

@@ -6,7 +6,10 @@ import {
   getToolIcon,
 } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
-import { getCompactLanguageLabel, getLanguageDisplayLabel } from '../language-selector/language-labels';
+import {
+  getCompactLanguageLabel,
+  getLanguageDisplayLabel,
+} from '../language-selector/language-labels';
 
 @Component({
   selector: 'microtools-status-bar',

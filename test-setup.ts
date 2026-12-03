@@ -18,7 +18,10 @@ const createStorageMock = () => {
   };
 };
 
-if (typeof globalThis.localStorage === 'undefined' || typeof globalThis.localStorage.clear !== 'function') {
+if (
+  typeof globalThis.localStorage === 'undefined' ||
+  typeof globalThis.localStorage.clear !== 'function'
+) {
   Object.defineProperty(globalThis, 'localStorage', {
     value: createStorageMock(),
     writable: true,

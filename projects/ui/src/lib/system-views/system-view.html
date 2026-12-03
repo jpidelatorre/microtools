@@ -5,7 +5,9 @@
       <header class="view-header">
         <div class="view-badge">System View</div>
         <h2 class="view-title">⚙️ Workspace Settings</h2>
-        <p class="view-subtitle">Customize themes, typography, accessibility, and local storage preferences.</p>
+        <p class="view-subtitle">
+          Customize themes, typography, accessibility, and local storage preferences.
+        </p>
       </header>
 
       <!-- Theme Selection Section -->
@@ -160,7 +162,8 @@
             </div>
             <div class="preview-sample-block">
               <span class="preview-label">Editor Typography</span>
-              <pre class="preview-editor-sample" tabindex="0">const microtools = &#123; offline: true, privacy: '100%' &#125;;</pre>
+              <pre class="preview-editor-sample" tabindex="0">
+const microtools = &#123; offline: true, privacy: '100%' &#125;;</pre>
             </div>
           </div>
         </div>
@@ -189,7 +192,10 @@
         <div class="storage-card">
           <div class="storage-info">
             <span class="storage-title">Local IndexedDB History</span>
-            <span class="storage-desc">All tool states, history, and pinned settings are stored strictly in your browser.</span>
+            <span class="storage-desc"
+              >All tool states, history, and pinned settings are stored strictly in your
+              browser.</span
+            >
           </div>
           <button
             type="button"
@@ -211,7 +217,8 @@
         <div class="view-badge">System View</div>
         <h2 class="view-title">⚡ About Microtools IDE</h2>
         <p class="view-subtitle">
-          Microtools is a high-performance developer workspace designed for instantaneous, 100% offline utilities.
+          Microtools is a high-performance developer workspace designed for instantaneous, 100%
+          offline utilities.
         </p>
       </header>
 
@@ -220,7 +227,8 @@
           <div class="feature-icon">🔒</div>
           <div class="feature-title">100% Client-Side Privacy</div>
           <div class="feature-desc">
-            Zero telemetry, zero server APIs, zero cookies. All data parsing, transformations, and diffs occur entirely within your browser engine.
+            Zero telemetry, zero server APIs, zero cookies. All data parsing, transformations, and
+            diffs occur entirely within your browser engine.
           </div>
         </div>
 
@@ -228,7 +236,8 @@
           <div class="feature-icon">⚡</div>
           <div class="feature-title">Sub-Millisecond Execution</div>
           <div class="feature-desc">
-            Optimized algorithms compiled in pure TypeScript powered by Angular 22 Signals and Monaco Editor models.
+            Optimized algorithms compiled in pure TypeScript powered by Angular 22 Signals and
+            Monaco Editor models.
           </div>
         </div>
 
@@ -236,7 +245,8 @@
           <div class="feature-icon">📦</div>
           <div class="feature-title">Offline &amp; PWA Ready</div>
           <div class="feature-desc">
-            Fully installable desktop and mobile Progressive Web App with IndexedDB persistence and Service Worker caching.
+            Fully installable desktop and mobile Progressive Web App with IndexedDB persistence and
+            Service Worker caching.
           </div>
         </div>
 
@@ -244,7 +254,8 @@
           <div class="feature-icon">🔗</div>
           <div class="feature-title">Zero-Server State Sharing</div>
           <div class="feature-desc">
-            Share tool states, payloads, and configs securely via client-side compressed URL hash fragments without saving data on any backend.
+            Share tool states, payloads, and configs securely via client-side compressed URL hash
+            fragments without saving data on any backend.
           </div>
         </div>
       </section>
@@ -283,7 +294,9 @@
       <header class="view-header">
         <div class="view-badge">System View</div>
         <h2 class="view-title">📖 Documentation &amp; Feature Guides</h2>
-        <p class="view-subtitle">Comprehensive guide to available microtools, transformations, and workflows.</p>
+        <p class="view-subtitle">
+          Comprehensive guide to available microtools, transformations, and workflows.
+        </p>
       </header>
 
       <div class="docs-section-list">
@@ -296,10 +309,17 @@
             </div>
           </div>
           <p class="doc-body">
-            Converts, validates, beautifies, and minifies between <strong>JSON</strong>, <strong>YAML</strong>, <strong>TOML</strong> (v1.0/1.1), and <strong>XML</strong> with instant format auto-detection, structured diagnostics, and an interactive <strong>Tree View</strong> inspector.
+            Converts, validates, beautifies, and minifies between <strong>JSON</strong>,
+            <strong>YAML</strong>, <strong>TOML</strong> (v1.0/1.1), and <strong>XML</strong> with
+            instant format auto-detection, structured diagnostics, and an interactive
+            <strong>Tree View</strong> inspector.
           </p>
           <div class="doc-actions">
-            <button type="button" class="doc-launch-btn" (click)="openTool.emit('text-data-studio')">
+            <button
+              type="button"
+              class="doc-launch-btn"
+              (click)="openTool.emit('text-data-studio')"
+            >
               Launch Data Format Studio →
             </button>
           </div>
@@ -314,10 +334,19 @@
             </div>
           </div>
           <p class="doc-body">
-            Transform text line-by-line across Case &amp; <strong>Slugifier</strong> styles (with an <strong>All Case Styles</strong> preview), tidy lists with <strong>Line Utilities</strong>, encode/decode <strong>Base64URL</strong>, <strong>Base64</strong>, <strong>Hex</strong>, <strong>Binary</strong>, <strong>URL</strong>, and <strong>HTML Entities</strong>, and audit <strong>JWT</strong> payloads in the visual Token Inspector.
+            Transform text line-by-line across Case &amp; <strong>Slugifier</strong> styles (with an
+            <strong>All Case Styles</strong> preview), tidy lists with
+            <strong>Line Utilities</strong>, encode/decode <strong>Base64URL</strong>,
+            <strong>Base64</strong>, <strong>Hex</strong>, <strong>Binary</strong>,
+            <strong>URL</strong>, and <strong>HTML Entities</strong>, and audit
+            <strong>JWT</strong> payloads in the visual Token Inspector.
           </p>
           <div class="doc-actions">
-            <button type="button" class="doc-launch-btn" (click)="openTool.emit('text-transformer-studio')">
+            <button
+              type="button"
+              class="doc-launch-btn"
+              (click)="openTool.emit('text-transformer-studio')"
+            >
               Launch Text Transformer →
             </button>
           </div>
@@ -332,7 +361,10 @@
             </div>
           </div>
           <p class="doc-body">
-            Compare and edit two documents in a full-height bidirectional Monaco Diff workspace with <strong>Side-by-Side / Inline</strong> toggle, hunk navigation (<code>F7</code>/<code>Shift+F7</code>), non-destructive preprocessing filters, live diff stats, and unified <code>.patch</code> export.
+            Compare and edit two documents in a full-height bidirectional Monaco Diff workspace with
+            <strong>Side-by-Side / Inline</strong> toggle, hunk navigation
+            (<code>F7</code>/<code>Shift+F7</code>), non-destructive preprocessing filters, live
+            diff stats, and unified <code>.patch</code> export.
           </p>
           <div class="doc-actions">
             <button type="button" class="doc-launch-btn" (click)="openTool.emit('diff-studio')">
@@ -395,11 +427,15 @@
                   <div class="cmd-name">{{ cmd.title }}</div>
                   <div class="cmd-id">{{ cmd.id }}</div>
                 </td>
-                <td><span class="category-badge">{{ cmd.category }}</span></td>
+                <td>
+                  <span class="category-badge">{{ cmd.category }}</span>
+                </td>
                 <td>
                   @if (getActiveHotkey(cmd); as key) {
                     <div class="hotkey-cell">
-                      <kbd class="hotkey-kbd" [class.custom-kbd]="isCustomized(cmd.id)">{{ key }}</kbd>
+                      <kbd class="hotkey-kbd" [class.custom-kbd]="isCustomized(cmd.id)">{{
+                        key
+                      }}</kbd>
                       @if (isCustomized(cmd.id)) {
                         <span class="custom-badge" title="User modified keybinding">Modified</span>
                       }
@@ -444,15 +480,28 @@
       <!-- KEYBINDING REBIND MODAL -->
       @if (editingCommand(); as editCmd) {
         <div class="rebind-backdrop" (click)="closeRebind()">
-          <div class="rebind-dialog" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="rebind-title">
+          <div
+            class="rebind-dialog"
+            (click)="$event.stopPropagation()"
+            role="dialog"
+            aria-labelledby="rebind-title"
+          >
             <header class="rebind-header">
               <h3 id="rebind-title" class="rebind-title">Rebind: {{ editCmd.title }}</h3>
-              <button type="button" class="close-rebind-btn" (click)="closeRebind()" aria-label="Close dialog">✕</button>
+              <button
+                type="button"
+                class="close-rebind-btn"
+                (click)="closeRebind()"
+                aria-label="Close dialog"
+              >
+                ✕
+              </button>
             </header>
 
             <div class="rebind-body">
               <p class="rebind-instruction">
-                Press the desired key combination on your keyboard, then press <strong>Enter</strong> to save.
+                Press the desired key combination on your keyboard, then press
+                <strong>Enter</strong> to save.
               </p>
 
               <div
@@ -474,8 +523,8 @@
                 <div class="conflict-alert" role="alert">
                   <span class="conflict-icon">⚠️</span>
                   <div class="conflict-msg">
-                    <strong>Conflict Detected:</strong> Currently assigned to <em>{{ conflict.title }}</em>.
-                    Saving will replace the existing binding.
+                    <strong>Conflict Detected:</strong> Currently assigned to
+                    <em>{{ conflict.title }}</em>. Saving will replace the existing binding.
                   </div>
                 </div>
               }

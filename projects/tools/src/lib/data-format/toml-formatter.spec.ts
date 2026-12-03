@@ -18,7 +18,7 @@ describe('TOML 1.1 Formatter and Minifier', () => {
           'title = "Microtools" # inline comment',
           'ports = [8001, 8001, 8002]',
           'url = "https://example.com#anchor"',
-        ].join('\n')
+        ].join('\n'),
       );
     });
 
@@ -47,7 +47,7 @@ describe('TOML 1.1 Formatter and Minifier', () => {
           '',
           '[[clients]]',
           'name = "alpha"',
-        ].join('\n')
+        ].join('\n'),
       );
     });
 
@@ -65,7 +65,7 @@ describe('TOML 1.1 Formatter and Minifier', () => {
           '    b = true,',
           '  },',
           '}',
-        ].join('\n')
+        ].join('\n'),
       );
 
       const formatted4 = formatTomlSource(input, 4);
@@ -79,7 +79,7 @@ describe('TOML 1.1 Formatter and Minifier', () => {
           '        b = true,',
           '    },',
           '}',
-        ].join('\n')
+        ].join('\n'),
       );
     });
 
@@ -89,7 +89,7 @@ describe('TOML 1.1 Formatter and Minifier', () => {
         '  # not a comment',
         '  { not = "an inline table" }',
         '"""',
-        'lit=\'\'\'raw # keep spaces\'\'\'',
+        "lit='''raw # keep spaces'''",
       ].join('\n');
 
       const formatted = formatTomlSource(input, 2);
@@ -100,7 +100,7 @@ describe('TOML 1.1 Formatter and Minifier', () => {
           '  { not = "an inline table" }',
           '"""',
           "lit = '''raw # keep spaces'''",
-        ].join('\n')
+        ].join('\n'),
       );
     });
   });
@@ -127,7 +127,7 @@ describe('TOML 1.1 Formatter and Minifier', () => {
           'url="https://example.com#a  b"',
           '[server]',
           'host="localhost"',
-        ].join('\n')
+        ].join('\n'),
       );
     });
 

@@ -9,11 +9,7 @@ import {
   ToolRegistryService,
   WorkspaceSessionService,
 } from '@microtools/core';
-import {
-  MonacoDiff,
-  MonacoLoaderService,
-  provideMonacoLanguages,
-} from '@microtools/ui';
+import { MonacoDiff, MonacoLoaderService, provideMonacoLanguages } from '@microtools/ui';
 import { diffStudio } from './diff-studio';
 import { DiffStudioWorkspace, diffStudioUi } from './diff-studio-workspace';
 
@@ -33,9 +29,7 @@ describe('DiffStudioWorkspace', () => {
           provide: MonacoLoaderService,
           useValue: {
             loadMonaco: vi.fn(() => new Promise(() => {})),
-            getLanguageContributions: vi.fn(() => [
-              { id: 'toml', aliases: ['TOML'] },
-            ]),
+            getLanguageContributions: vi.fn(() => [{ id: 'toml', aliases: ['TOML'] }]),
           },
         },
         provideMonacoLanguages({
@@ -108,7 +102,7 @@ describe('DiffStudioWorkspace', () => {
       .componentInstance as MonacoDiff;
 
     const viewToggle = el.querySelector(
-      'button[data-testid="toggle-inline-view"]'
+      'button[data-testid="toggle-inline-view"]',
     ) as HTMLButtonElement | null;
     expect(viewToggle).toBeTruthy();
     expect(diffComp.renderSideBySide()).toBe(true);
@@ -190,10 +184,10 @@ describe('DiffStudioWorkspace', () => {
 
     // Activate Ignore Casing & Collapse Whitespace
     const collapseCheckbox = el.querySelector(
-      'input[type="checkbox"][data-filter-id="collapseWhitespace"]'
+      'input[type="checkbox"][data-filter-id="collapseWhitespace"]',
     ) as HTMLInputElement;
     const caseCheckbox = el.querySelector(
-      'input[type="checkbox"][data-filter-id="ignoreCase"]'
+      'input[type="checkbox"][data-filter-id="ignoreCase"]',
     ) as HTMLInputElement;
 
     collapseCheckbox.checked = true;
@@ -218,7 +212,7 @@ describe('DiffStudioWorkspace', () => {
     expect(banner?.textContent).toContain('Ignore Casing');
 
     const clearFiltersBtn = el.querySelector(
-      'button[data-testid="clear-filters-btn"]'
+      'button[data-testid="clear-filters-btn"]',
     ) as HTMLButtonElement;
     expect(clearFiltersBtn).toBeTruthy();
 
@@ -259,7 +253,7 @@ describe('DiffStudioWorkspace', () => {
 
     // Enable Ignore Casing -> filtered comparison has no diff hunks
     const caseCheckbox = el.querySelector(
-      'input[type="checkbox"][data-filter-id="ignoreCase"]'
+      'input[type="checkbox"][data-filter-id="ignoreCase"]',
     ) as HTMLInputElement;
     caseCheckbox.checked = true;
     caseCheckbox.dispatchEvent(new Event('change'));
@@ -282,7 +276,7 @@ describe('DiffStudioWorkspace', () => {
 
     // Non-destructive ignoreTrimWhitespace keeps editor editable
     const trimWsCheckbox = el.querySelector(
-      'input[type="checkbox"][data-testid="ignore-trim-whitespace"]'
+      'input[type="checkbox"][data-testid="ignore-trim-whitespace"]',
     ) as HTMLInputElement;
     trimWsCheckbox.checked = true;
     trimWsCheckbox.dispatchEvent(new Event('change'));
@@ -311,7 +305,7 @@ describe('DiffStudioWorkspace', () => {
     layout.setViewportWidth(375);
     fixture.detectChanges();
     const disclosure = el.querySelector(
-      'button[data-testid="mobile-filters-toggle"]'
+      'button[data-testid="mobile-filters-toggle"]',
     ) as HTMLButtonElement | null;
     expect(disclosure).toBeTruthy();
     expect(disclosure?.getAttribute('aria-expanded')).toBe('false');

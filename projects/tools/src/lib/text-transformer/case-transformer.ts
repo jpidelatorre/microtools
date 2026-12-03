@@ -1,13 +1,5 @@
 export type CaseType =
-  | 'camel'
-  | 'pascal'
-  | 'snake'
-  | 'constant'
-  | 'kebab'
-  | 'title'
-  | 'sentence'
-  | 'dot'
-  | 'slug';
+  'camel' | 'pascal' | 'snake' | 'constant' | 'kebab' | 'title' | 'sentence' | 'dot' | 'slug';
 
 export function splitWords(text: string): string[] {
   if (!text) return [];
@@ -25,9 +17,7 @@ export function toCamelCase(text: string): string {
   if (words.length === 0) return '';
   return words
     .map((w, i) =>
-      i === 0
-        ? w.toLowerCase()
-        : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+      i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(),
     )
     .join('');
 }
@@ -35,9 +25,7 @@ export function toCamelCase(text: string): string {
 export function toPascalCase(text: string): string {
   const words = splitWords(text);
   if (words.length === 0) return '';
-  return words
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join('');
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('');
 }
 
 export function toSnakeCase(text: string): string {
@@ -57,9 +45,7 @@ export function toKebabCase(text: string): string {
 
 export function toTitleCase(text: string): string {
   const words = splitWords(text);
-  return words
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
 }
 
 export function toSentenceCase(text: string): string {

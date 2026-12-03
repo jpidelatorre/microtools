@@ -58,7 +58,10 @@ describe('ToolUiRegistryService', () => {
     };
     const updatedA: ToolUiContribution = {
       toolId: 'tool-a',
-      resolveOutputComponent: (_values: Record<string, unknown>, result: MicrotoolExecutionResult) =>
+      resolveOutputComponent: (
+        _values: Record<string, unknown>,
+        result: MicrotoolExecutionResult,
+      ) =>
         result.isValid ? { component: DummyOutputComponent, inputs: { data: result.data } } : null,
     };
 

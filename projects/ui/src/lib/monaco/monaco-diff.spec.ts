@@ -82,7 +82,9 @@ describe('MonacoDiff', () => {
       component.useNativeFallback.set(false);
       fixture.detectChanges();
 
-      const container = fixture.nativeElement.querySelector('.monaco-diff-container') as HTMLElement;
+      const container = fixture.nativeElement.querySelector(
+        '.monaco-diff-container',
+      ) as HTMLElement;
       expect(container.getAttribute('aria-label')).toBe('Custom Diff Region');
     });
 
@@ -317,7 +319,7 @@ describe('MonacoDiff', () => {
           ignoreTrimWhitespace: false,
           readOnly: true,
           originalEditable: false,
-        })
+        }),
       );
     });
 
@@ -339,15 +341,23 @@ describe('MonacoDiff', () => {
           fontFamily: current.family,
           fontSize: 17,
           letterSpacing: current.letterSpacing,
-        })
+        }),
       );
       expect(mockMonacoApi.editor.remeasureFonts).not.toHaveBeenCalled();
 
-      themeService.setEditorFont({ family: 'JetBrains Mono, monospace', size: 17, letterSpacing: current.letterSpacing });
+      themeService.setEditorFont({
+        family: 'JetBrains Mono, monospace',
+        size: 17,
+        letterSpacing: current.letterSpacing,
+      });
       fixture.detectChanges();
       expect(mockMonacoApi.editor.remeasureFonts).toHaveBeenCalledTimes(1);
 
-      themeService.setEditorFont({ family: 'JetBrains Mono, monospace', size: 17, letterSpacing: 1 });
+      themeService.setEditorFont({
+        family: 'JetBrains Mono, monospace',
+        size: 17,
+        letterSpacing: 1,
+      });
       fixture.detectChanges();
       expect(mockMonacoApi.editor.remeasureFonts).toHaveBeenCalledTimes(2);
     });

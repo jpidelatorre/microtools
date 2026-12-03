@@ -118,7 +118,7 @@ export class WorkspaceSessionService {
   selectTool(
     toolId: string,
     initialValues?: Record<string, unknown>,
-    options?: { forceNew?: boolean; selectedLanguage?: string }
+    options?: { forceNew?: boolean; selectedLanguage?: string },
   ): void {
     const tool = this.toolRegistry.getTool(toolId);
     if (!tool) return;
@@ -129,7 +129,7 @@ export class WorkspaceSessionService {
     const tab = this.workspaceTabs.openTab(
       toolId,
       { title: tool.name, icon: tool.icon },
-      { forceNew: options?.forceNew }
+      { forceNew: options?.forceNew },
     );
     if (initialValues !== undefined || options?.selectedLanguage !== undefined) {
       this.tabStateRegistry.saveTabSnapshot(tab.id, {
@@ -188,9 +188,7 @@ export class WorkspaceSessionService {
   }
 
   closeOtherTabs(tabId: string): void {
-    const toRemove = this.workspaceTabs
-      .openTabs()
-      .filter((t) => !t.isPinned && t.id !== tabId);
+    const toRemove = this.workspaceTabs.openTabs().filter((t) => !t.isPinned && t.id !== tabId);
     this.closeTabsAndReload(toRemove, () => this.workspaceTabs.closeOtherTabs(tabId));
   }
 
@@ -203,7 +201,7 @@ export class WorkspaceSessionService {
 
   closeAllTabs(): void {
     this.closeTabsAndReload(this.workspaceTabs.unpinnedTabs(), () =>
-      this.workspaceTabs.closeAllTabs()
+      this.workspaceTabs.closeAllTabs(),
     );
   }
 
@@ -282,9 +280,7 @@ export class WorkspaceSessionService {
           const session = JSON.parse(rawSession);
           if (session && Array.isArray(session.tabs) && session.tabs.length > 0) {
             const persistedStates = await this.storage.getAllTabStates();
-            const openTabIds = new Set(
-              (session.tabs as WorkspaceTab[]).map((t) => t.id)
-            );
+            const openTabIds = new Set((session.tabs as WorkspaceTab[]).map((t) => t.id));
             for (const state of persistedStates) {
               if (openTabIds.has(state.tabId) && !this.tabStateRegistry.getTabState(state.tabId)) {
                 this.tabStateRegistry.saveTabSnapshot(state.tabId, {
@@ -459,7 +455,7 @@ export class WorkspaceSessionService {
     tabId: string,
     toolId: string,
     values: Record<string, unknown>,
-    selectedLanguage?: string
+    selectedLanguage?: string,
   ): Promise<void> {
     const result = await this.storage.saveTabState({
       tabId,

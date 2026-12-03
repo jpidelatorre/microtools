@@ -230,7 +230,7 @@ describe('dataFormatStudio Microtool', () => {
     expect(result.languages).toEqual({ input: 'toml', output: 'toml' });
     expect(result.metadata).toEqual({ detectedFormat: 'toml' });
     expect(result.output).toBe(
-      ['# Keep comment', 'second = 2', 'first = {', '  a = 1,', '  b = 2,', '}'].join('\n')
+      ['# Keep comment', 'second = 2', 'first = {', '  a = 1,', '  b = 2,', '}'].join('\n'),
     );
   });
 

@@ -18,14 +18,19 @@
       (click)="metricsClick.emit()"
       [attr.aria-label]="
         metrics()
-          ? metrics()!.durationMs.toFixed(1) + 'ms • ' + metrics()!.inputChars + 'ch — Execution Metrics'
+          ? metrics()!.durationMs.toFixed(1) +
+            'ms • ' +
+            metrics()!.inputChars +
+            'ch — Execution Metrics'
           : 'Metrics — Toggle Execution Metrics'
       "
       title="Toggle Execution Metrics"
     >
       <span class="status-icon" aria-hidden="true">📊</span>
       @if (metrics(); as m) {
-        <span class="status-metrics-text">{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span>
+        <span class="status-metrics-text"
+          >{{ m.durationMs.toFixed(1) }}ms • {{ m.inputChars }}ch</span
+        >
       } @else {
         <span class="status-metrics-text">Metrics</span>
       }

@@ -99,16 +99,16 @@ export function getMonacoConfig(isMobile: boolean, language: string) {
     fontSize: isMobile ? 13 : 14,
     lineNumbers: isMobile ? 'on' : 'on',
     minimap: { enabled: !isMobile }, // Disable minimap on mobile to save screen real estate
-    folding: !isMobile,              // Disable code folding handles on small touch screens
-    glyphMargin: !isMobile,          // Hide left margin on mobile
+    folding: !isMobile, // Disable code folding handles on small touch screens
+    glyphMargin: !isMobile, // Hide left margin on mobile
     scrollBeyondLastLine: false,
     wordWrap: 'on',
     scrollbar: {
       verticalScrollbarSize: isMobile ? 6 : 10,
       horizontalScrollbarSize: isMobile ? 6 : 10,
     },
-    quickSuggestions: !isMobile,     // Disable popover suggestions on mobile soft keyboards
-    contextmenu: !isMobile,          // Use custom native long-press context menu on mobile
+    quickSuggestions: !isMobile, // Disable popover suggestions on mobile soft keyboards
+    contextmenu: !isMobile, // Use custom native long-press context menu on mobile
   };
 }
 ```
@@ -151,14 +151,12 @@ flowchart TD
       <microtools-monaco-editor
         [value]="inputCode()"
         (valueChange)="inputCode.set($event)"
-        language="json" />
+        language="json"
+      />
 
-      <microtools-monaco-editor
-        [value]="outputResult().data"
-        [readOnly]="true"
-        language="json" />
+      <microtools-monaco-editor [value]="outputResult().data" [readOnly]="true" language="json" />
     </div>
-  `
+  `,
 })
 export class JsonFormatterComponent {
   // Input Signal
@@ -223,15 +221,15 @@ export interface UserSettings {
 
   // UI Typography (Google Fonts)
   uiFont: {
-    family: string;        // e.g. 'Inter', 'Roboto', 'Outfit'
-    size: number;          // Font size in px (12px - 20px)
+    family: string; // e.g. 'Inter', 'Roboto', 'Outfit'
+    size: number; // Font size in px (12px - 20px)
     letterSpacing: string; // Letter spacing e.g. '0px', '0.5px', '1px'
   };
 
   // Monaco Editor Typography (Google Fonts Monospaced by default)
   editorFont: {
-    family: string;        // Monospaced font e.g. 'Fira Code', 'JetBrains Mono'
-    size: number;          // Font size in px (10px - 24px)
+    family: string; // Monospaced font e.g. 'Fira Code', 'JetBrains Mono'
+    size: number; // Font size in px (10px - 24px)
     letterSpacing: string; // Letter spacing e.g. '0px', '0.5px'
   };
 }
@@ -292,21 +290,22 @@ Microtools implements a centralized background task management and accessible no
 Background jobs are assigned a unique task tracking token (`OperationProgress`) managed reactively via Angular 22 Signals:
 
 ```typescript
-export type OperationStatus = 'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
+export type OperationStatus =
+  'queued' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
 
 export interface OperationProgress {
-  id: string;                      // Unique operation GUID
-  toolId: string;                  // Associated tool ID (e.g. 'media-image-studio')
-  toolTitle: string;               // Tool human-readable name
-  toolRoute: string;               // Navigation route with query params
-  taskName: string;                // Active task description (e.g. 'Transcoding AVIF to WebP')
-  status: OperationStatus;         // Current execution state
-  progressPercent: number;        // Completion percentage (0 to 100)
-  startTime: number;               // Timestamp when job started (ms)
-  elapsedTimeMs: number;          // Total elapsed time (ms)
-  estimatedRemainingMs: number;    // Estimated time remaining (ETA in ms)
-  resultData?: any;               // Task output data payload
-  error?: string;                 // Error message if status === 'failed'
+  id: string; // Unique operation GUID
+  toolId: string; // Associated tool ID (e.g. 'media-image-studio')
+  toolTitle: string; // Tool human-readable name
+  toolRoute: string; // Navigation route with query params
+  taskName: string; // Active task description (e.g. 'Transcoding AVIF to WebP')
+  status: OperationStatus; // Current execution state
+  progressPercent: number; // Completion percentage (0 to 100)
+  startTime: number; // Timestamp when job started (ms)
+  elapsedTimeMs: number; // Total elapsed time (ms)
+  estimatedRemainingMs: number; // Estimated time remaining (ETA in ms)
+  resultData?: any; // Task output data payload
+  error?: string; // Error message if status === 'failed'
 }
 ```
 
@@ -350,7 +349,7 @@ export class MicrotoolsDatabase extends Dexie {
     this.version(1).stores({
       toolFavorites: '&toolId, favoritedAt',
       toolPins: '&toolId, order, pinnedAt',
-      toolSettings: '&toolId, updatedAt'
+      toolSettings: '&toolId, updatedAt',
     });
   }
 }

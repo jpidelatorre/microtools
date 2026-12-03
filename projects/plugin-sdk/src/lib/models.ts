@@ -85,7 +85,7 @@ export interface MicrotoolDefinition<TInput = any, TOutput = MicrotoolExecutionR
 export function resolveInputRole(
   param: MicrotoolInputParam,
   inputs: readonly MicrotoolInputParam[],
-  workspaceType?: WorkspaceType
+  workspaceType?: WorkspaceType,
 ): MicrotoolInputRole {
   if (param.role) {
     return param.role;

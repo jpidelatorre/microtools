@@ -134,7 +134,7 @@ describe('Shell Component', () => {
         clientY: 300,
         pointerId: 1,
         bubbles: true,
-      })
+      }),
     );
     fixture.detectChanges();
 
@@ -145,7 +145,7 @@ describe('Shell Component', () => {
         clientY: 300,
         pointerId: 1,
         bubbles: true,
-      })
+      }),
     );
     fixture.detectChanges();
 
@@ -158,7 +158,7 @@ describe('Shell Component', () => {
         clientY: 300,
         pointerId: 1,
         bubbles: true,
-      })
+      }),
     );
     fixture.detectChanges();
 
@@ -248,7 +248,7 @@ describe('Shell Component', () => {
         clientY: 300,
         pointerId: 1,
         bubbles: true,
-      })
+      }),
     );
     fixture.detectChanges();
 
@@ -258,7 +258,7 @@ describe('Shell Component', () => {
         clientY: 180,
         pointerId: 1,
         bubbles: true,
-      })
+      }),
     );
     fixture.detectChanges();
 

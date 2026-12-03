@@ -20,8 +20,7 @@ export interface MonacoLanguageContribution {
   aliases?: string[];
   mimetypes?: string[];
   monarchLanguage:
-    | MonacoType.languages.IMonarchLanguage
-    | (() => Promise<MonacoType.languages.IMonarchLanguage>);
+    MonacoType.languages.IMonarchLanguage | (() => Promise<MonacoType.languages.IMonarchLanguage>);
   configuration?: MonacoType.languages.LanguageConfiguration;
 }
 
@@ -109,11 +108,7 @@ export class MonacoLoaderService {
   /**
    * Ensures Monaco remeasures font metrics once the requested font family finishes loading.
    */
-  remeasureWhenFontLoaded(
-    monaco: typeof MonacoType,
-    fontSize: number,
-    fontFamily: string
-  ): void {
+  remeasureWhenFontLoaded(monaco: typeof MonacoType, fontSize: number, fontFamily: string): void {
     if (typeof document === 'undefined' || !document.fonts?.load) {
       return;
     }
@@ -158,7 +153,7 @@ export class MonacoLoaderService {
 
     if (!win.MonacoEnvironment) {
       console.warn(
-        'MonacoLoaderService: provideMonaco({ getWorker }) was not configured; falling back to a no-op worker.'
+        'MonacoLoaderService: provideMonaco({ getWorker }) was not configured; falling back to a no-op worker.',
       );
       win.MonacoEnvironment = {
         getWorker: () => createNoopWorker(),

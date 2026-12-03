@@ -27,7 +27,9 @@ test.describe('System View Tabs & Shortcuts Rebinding Seam', () => {
     await expect(page.locator('.theme-card')).toHaveCount(4);
   });
 
-  test('opens Keyboard Shortcuts view and customizes hotkey with rebind modal', async ({ page }) => {
+  test('opens Keyboard Shortcuts view and customizes hotkey with rebind modal', async ({
+    page,
+  }) => {
     // Open Keyboard Shortcuts via Help -> Keyboard Shortcuts Reference
     await page.locator('.top-menu-btn', { hasText: 'Help' }).click();
     await page.locator('.menu-item-btn', { hasText: 'Keyboard Shortcuts Reference' }).click();

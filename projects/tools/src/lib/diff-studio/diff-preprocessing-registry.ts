@@ -60,9 +60,7 @@ export class DiffPreprocessingRegistry {
   }
 
   getAll(): DiffPreprocessorExtension[] {
-    return Array.from(this.extensions.values()).sort(
-      (a, b) => (a.order ?? 100) - (b.order ?? 100)
-    );
+    return Array.from(this.extensions.values()).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
   }
 
   apply(text: string, activeFilterIds: readonly string[]): string {

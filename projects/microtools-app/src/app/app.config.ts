@@ -1,11 +1,11 @@
-import {
-  ApplicationConfig,
-  isDevMode,
-  provideBrowserGlobalErrorListeners,
-} from '@angular/core';
+import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideLanguageFormatValidators, provideMicrotools, provideWorkbench } from '@microtools/core';
+import {
+  provideLanguageFormatValidators,
+  provideMicrotools,
+  provideWorkbench,
+} from '@microtools/core';
 import {
   builtInLanguageFormatValidators,
   dataFormatStudio,

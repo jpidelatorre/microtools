@@ -112,7 +112,9 @@ describe('WorkspaceTabStrip Component', () => {
 
   it('should emit tabActivate when a tab is clicked', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const secondUnpinned = compiled.querySelectorAll('.tab-section.unpinned .tab-item')[1] as HTMLElement;
+    const secondUnpinned = compiled.querySelectorAll(
+      '.tab-section.unpinned .tab-item',
+    )[1] as HTMLElement;
 
     secondUnpinned.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
@@ -145,8 +147,8 @@ describe('WorkspaceTabStrip Component', () => {
     const contextMenu = document.querySelector('.tab-context-menu');
     expect(contextMenu).toBeTruthy();
 
-    const duplicateBtn = Array.from(contextMenu?.querySelectorAll('.context-menu-item') || []).find((b) =>
-      b.textContent?.includes('Duplicate Tab')
+    const duplicateBtn = Array.from(contextMenu?.querySelectorAll('.context-menu-item') || []).find(
+      (b) => b.textContent?.includes('Duplicate Tab'),
     ) as HTMLElement;
     expect(duplicateBtn).toBeTruthy();
 
