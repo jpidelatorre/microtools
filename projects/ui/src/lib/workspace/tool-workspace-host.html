@@ -26,6 +26,7 @@
                 [value]="stringValue(primary.id)"
                 (valueChange)="onValueChange(primary.id, $event)"
                 [language]="execution.inputLanguage()"
+                [useNativeFallback]="session.activeEditorMode() === 'plain'"
                 [placeholder]="primary.placeholder ?? 'Paste or type data here...'"
               />
             }
@@ -103,6 +104,7 @@
                 ariaLabel="Output editor"
                 [value]="result().output"
                 [language]="execution.outputLanguage()"
+                [useNativeFallback]="session.activeEditorMode() === 'plain'"
                 [readOnly]="true"
               />
             }

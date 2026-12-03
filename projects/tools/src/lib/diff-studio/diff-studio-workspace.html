@@ -3,22 +3,6 @@
 
   <header class="diff-toolbar" role="toolbar" aria-label="Diff Studio toolbar">
     <div class="toolbar-row toolbar-row-primary">
-      <label class="toolbar-select-label">
-        <span class="toolbar-label-text">Language</span>
-        <select
-          class="toolbar-select"
-          aria-label="Diff language"
-          [value]="language()"
-          (change)="onLanguageChange($event)"
-        >
-          @for (opt of languageOptions(); track opt.id) {
-            <option [value]="opt.id" [selected]="language() === opt.id">
-              {{ opt.label }}
-            </option>
-          }
-        </select>
-      </label>
-
       @if (!isMobile()) {
         <button
           type="button"
@@ -167,7 +151,8 @@
       (originalChange)="onOriginalChange($event)"
       [modified]="displayedModified()"
       (modifiedChange)="onModifiedChange($event)"
-      [language]="language()"
+      [language]="execution.inputLanguage()"
+      [useNativeFallback]="session.activeEditorMode() === 'plain'"
       [renderSideBySide]="renderSideBySide()"
       [ignoreTrimWhitespace]="ignoreTrimWhitespace()"
       [readOnly]="isFilteredView()"

@@ -1,0 +1,78 @@
+@if (isOpen()) {
+  <div class="lang-backdrop" (click)="onBackdropClick($event)">
+    <div
+      class="lang-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="isDualOutput() ? 'Select Output Format' : 'Select Language Mode'"
+    >
+      <div class="lang-input-wrapper">
+        <span class="lang-search-icon" aria-hidden="true">🔍</span>
+        <input
+          #searchInput
+          type="text"
+          class="lang-input"
+          [value]="query()"
+          [placeholder]="placeholder()"
+          (input)="onInput($event)"
+          (keydown)="onKeydown($event)"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls="lang-selector-list"
+          [attr.aria-activedescendant]="'lang-item-' + selectedIndex()"
+          [attr.aria-label]="placeholder()"
+        />
+        @if (query()) {
+          <button
+            type="button"
+            class="lang-clear-btn"
+            (click)="query.set(''); selectedIndex.set(0)"
+            aria-label="Clear query"
+          >
+            ✕
+          </button>
+        }
+      </div>
+
+      <div class="lang-body">
+        @if (filteredItems().length > 0) {
+          <ul id="lang-selector-list" class="lang-list" role="listbox" tabindex="-1">
+            @for (item of filteredItems(); track item.id; let i = $index) {
+              <li
+                [id]="'lang-item-' + i"
+                class="lang-item"
+                [class.selected]="i === selectedIndex()"
+                [class.active]="item.isActive"
+                role="option"
+                [attr.aria-selected]="i === selectedIndex()"
+                (click)="choose(item)"
+                (mouseenter)="selectedIndex.set(i)"
+              >
+                <div class="lang-item-main">
+                  <span class="lang-item-title">{{ item.label }}</span>
+                  @if (item.rawId) {
+                    <span class="lang-item-id">{{ item.rawId }}</span>
+                  }
+                </div>
+                @if (item.isActive) {
+                  <span class="lang-item-check" aria-label="Active">✓</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="lang-empty" role="status">
+            <p>No matching languages found.</p>
+          </div>
+        }
+      </div>
+
+      <footer class="lang-footer">
+        <span class="tip"><kbd>↑</kbd><kbd>↓</kbd> to navigate</span>
+        <span class="tip"><kbd>↵</kbd> to select</span>
+        <span class="tip"><kbd>esc</kbd> to dismiss</span>
+      </footer>
+    </div>
+  </div>
+}

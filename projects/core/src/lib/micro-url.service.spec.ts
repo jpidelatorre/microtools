@@ -116,4 +116,56 @@ describe('MicroUrlService', () => {
 
     expect(restored).toEqual(diffPayload);
   });
+
+  it('omits language from compressed payload when language is auto, and preserves manual overrides', () => {
+    const autoCompressed = service.compressState({
+      toolId: 'diff-studio',
+      inputs: { originalText: 'a', modifiedText: 'b' },
+      language: 'auto',
+    });
+    expect(service.decompressState(autoCompressed)).toEqual({
+      toolId: 'diff-studio',
+      inputs: { originalText: 'a', modifiedText: 'b' },
+    });
+
+    const manualCompressed = service.compressState({
+      toolId: 'diff-studio',
+      inputs: { originalText: 'a', modifiedText: 'b' },
+      language: 'rust',
+    });
+    expect(service.decompressState(manualCompressed)).toEqual({
+      toolId: 'diff-studio',
+      inputs: { originalText: 'a', modifiedText: 'b' },
+      language: 'rust',
+    });
+  });
+
+  it('migrates legacy Diff Studio inputs.language into selectedLanguage and strips language from values', () => {
+    const diffToolWithoutLanguageParam: MicrotoolDefinition = {
+      id: 'diff-studio',
+      name: 'Diff Studio',
+      category: 'text',
+      description: 'Diff',
+      icon: 'git-compare',
+      tags: [],
+      inputs: [
+        { id: 'originalText', label: 'Original', type: 'code', role: 'primary', defaultValue: '' },
+        { id: 'modifiedText', label: 'Modified', type: 'code', role: 'secondary', defaultValue: '' },
+      ],
+      outputs: [{ id: 'summary', label: 'Summary', type: 'text' }],
+      execute: () => ({ output: '', isValid: true }),
+    };
+
+    const legacyPayload: ToolStatePayload = {
+      toolId: 'diff-studio',
+      inputs: { originalText: 'a', modifiedText: 'b', language: 'python' },
+    };
+
+    const normalized = service.normalizeInputsForTool(diffToolWithoutLanguageParam, legacyPayload);
+    expect(normalized).toEqual({ originalText: 'a', modifiedText: 'b' });
+    expect('language' in normalized).toBe(false);
+    expect(service.extractLanguageForTool(diffToolWithoutLanguageParam, legacyPayload)).toBe(
+      'python'
+    );
+  });
 });

@@ -22,7 +22,7 @@ export class ToolWorkspaceHost {
   protected readonly execution = inject(ToolExecutionService);
   private readonly uiRegistry = inject(ToolUiRegistryService);
   private readonly layoutService = inject(LayoutService);
-  private readonly session = inject(WorkspaceSessionService);
+  protected readonly session = inject(WorkspaceSessionService);
   private readonly tabStateRegistry = inject(TabStateRegistryService);
   private readonly destroyRef = inject(DestroyRef);
 

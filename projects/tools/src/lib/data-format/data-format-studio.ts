@@ -60,6 +60,11 @@ export const dataFormatStudio: MicrotoolDefinition<
     'autodetect',
   ],
   workspaceType: 'dual-editor',
+  languageConfig: {
+    mode: 'dual',
+    inputParamId: 'sourceFormat',
+    outputParamId: 'targetFormat',
+  },
   inputs: [
     {
       id: 'sourceText',
@@ -74,7 +79,7 @@ export const dataFormatStudio: MicrotoolDefinition<
       id: 'sourceFormat',
       label: 'Input Format',
       type: 'select',
-      role: 'option',
+      role: 'status-bar',
       defaultValue: 'auto',
       options: [{ label: '⚡ Auto-Detect', value: 'auto' }, ...formatOptions],
     },
@@ -82,7 +87,7 @@ export const dataFormatStudio: MicrotoolDefinition<
       id: 'targetFormat',
       label: 'Output Format',
       type: 'select',
-      role: 'option',
+      role: 'status-bar',
       defaultValue: 'same',
       options: [
         { label: 'Same as Input', value: 'same' },

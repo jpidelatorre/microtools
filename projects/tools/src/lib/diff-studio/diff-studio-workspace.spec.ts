@@ -22,6 +22,7 @@ describe('DiffStudioWorkspace', () => {
   let component: DiffStudioWorkspace;
   let execution: ToolExecutionService;
   let layout: LayoutService;
+  let session: WorkspaceSessionService;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -47,6 +48,7 @@ describe('DiffStudioWorkspace', () => {
 
     execution = TestBed.inject(ToolExecutionService);
     layout = TestBed.inject(LayoutService);
+    session = TestBed.inject(WorkspaceSessionService);
     layout.setViewportWidth(1280);
     execution.loadTool(diffStudio, {
       originalText: 'const a = 1;\nconst b = 2;',
@@ -73,7 +75,7 @@ describe('DiffStudioWorkspace', () => {
 
     const diffComp = diffDes[0].componentInstance as MonacoDiff;
     expect(diffComp.readOnly()).toBe(false);
-    expect(diffComp.language()).toBe('typescript');
+    expect(diffComp.language()).toBe(execution.inputLanguage());
     expect(diffComp.ignoreTrimWhitespace()).toBe(false);
 
     diffComp.original.set('edited original');
@@ -84,27 +86,20 @@ describe('DiffStudioWorkspace', () => {
     expect(execution.values()['modifiedText']).toBe('edited modified');
   });
 
-  it('should populate Language selector with curated + custom registered languages and update both panes', () => {
+  it('should not render toolbar Diff language select and should bind MonacoDiff language and useNativeFallback to Status Bar state', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const langSelect = el.querySelector(
-      'select[aria-label="Diff language"]'
-    ) as HTMLSelectElement | null;
-    expect(langSelect).toBeTruthy();
-    expect(langSelect?.value).toBe('typescript');
+    expect(el.querySelector('select[aria-label="Diff language"]')).toBeNull();
 
-    const optionValues = Array.from(langSelect?.options ?? []).map((o) => o.value);
-    expect(optionValues).toContain('typescript');
-    expect(optionValues).toContain('json');
-    expect(optionValues).toContain('toml');
-
-    langSelect!.value = 'toml';
-    langSelect!.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    expect(execution.values()['language']).toBe('toml');
     const diffComp = fixture.debugElement.query(By.directive(MonacoDiff))
       .componentInstance as MonacoDiff;
+
+    execution.setSelectedLanguage('toml');
+    fixture.detectChanges();
     expect(diffComp.language()).toBe('toml');
+
+    session.setActiveEditorMode('plain');
+    fixture.detectChanges();
+    expect(diffComp.useNativeFallback()).toBe(true);
   });
 
   it('should toggle Side-by-Side / Inline on desktop and hide/force Inline on mobile (< 768px)', () => {

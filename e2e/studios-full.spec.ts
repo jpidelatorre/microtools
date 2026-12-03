@@ -90,10 +90,10 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
     await page.locator('[data-testid="tool-tree-item-text-data-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
 
-    // Inline DataFormatBadge next to Input Format
-    const badge = page.locator('.shell-options-bar .detected-badge');
-    await expect(badge).toBeVisible();
-    await expect(badge).toContainText('Detected: JSON');
+    // Status Bar auto-detected JSON indicator
+    const inputLangBtn = page.locator('[data-testid="status-input-language-btn"]');
+    await expect(inputLangBtn).toBeVisible();
+    await expect(inputLangBtn).toContainText('⚡ JSON');
 
     // Real Monaco Monarch token spans (.mtk*) on initial JSON
     const inputMonaco = page.locator('[slot="input"] .monaco-editor');
@@ -101,20 +101,22 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
       timeout: 15000,
     });
 
-    // Convert JSON -> TOML, then switch to TOML input & verify Monarch .mtk* tokens + Minify
-    await page.locator('select[aria-label="Output Format"]').selectOption('toml');
+    // Convert JSON -> TOML via Status Bar Output Format picker, then switch to native fallback
+    await page.locator('[data-testid="status-output-language-btn"]').click();
+    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'TOML' }).click();
     const outputMonaco = page.locator('[slot="output"] .monaco-editor');
     await expect(outputMonaco.locator('[class*="mtk"]').first()).toBeVisible({ timeout: 10000 });
 
-    // Switch to native fallback to test exact TOML 1.1 format/minify and XML/YAML conversions
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
-    await page.locator('[slot="output"] .fallback-toggle-btn').click();
+    // Switch tab to native fallback to test exact TOML 1.1 format/minify and XML/YAML conversions
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     const inputArea = page.locator('[slot="input"] .native-textarea');
     const outputArea = page.locator('[slot="output"] .native-textarea');
 
     const tomlSample = `# config\n[server]\nhost = "localhost"\nports = [ 8080, 8443 ]\nmeta = { env = "prod", debug = false }`;
-    await page.locator('select[aria-label="Input Format"]').selectOption('toml');
-    await page.locator('select[aria-label="Output Format"]').selectOption('same');
+    await page.locator('[data-testid="status-input-language-btn"]').click();
+    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'TOML' }).click();
+    await page.locator('[data-testid="status-output-language-btn"]').click();
+    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'Same as Input' }).click();
     await inputArea.fill(tomlSample);
 
     // Format (Beautify) expands inline table
@@ -128,11 +130,13 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
     await expect(outputArea).toHaveValue(/\{env="prod",debug=false\}/);
 
     // Convert TOML -> XML
-    await page.locator('select[aria-label="Output Format"]').selectOption('xml');
+    await page.locator('[data-testid="status-output-language-btn"]').click();
+    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'XML' }).click();
     await expect(outputArea).toHaveValue(/<server>/);
 
     // TreeView rendering + WAI-ARIA keyboard nav
-    await page.locator('select[aria-label="Output Format"]').selectOption('tree');
+    await page.locator('[data-testid="status-output-language-btn"]').click();
+    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'Tree View' }).click();
     const treeRoot = page.locator('microtools-tree-view .tree-view-root');
     await expect(treeRoot).toBeVisible();
     const firstTreeItem = treeRoot.locator('[role="treeitem"]').first();
@@ -149,7 +153,8 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
     await expect(firstTreeItem).toBeFocused();
 
     // Validation errors populate Auxiliary Panel Problems
-    await page.locator('select[aria-label="Input Format"]').selectOption('json');
+    await page.locator('[data-testid="status-input-language-btn"]').click();
+    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'JSON' }).click();
     await inputArea.fill('{ "broken": ');
     const problemsBtn = page.locator('button[title*="Toggle Problems"]');
     await expect(problemsBtn).toContainText(/[1-9]\d*\s+Problems/);
@@ -169,8 +174,8 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
     await page.locator('[data-testid="tool-tree-item-text-transformer-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Text Transformer & Decoder');
 
-    // Switch input to native textarea for deterministic input
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
+    // Switch tab to native textarea for deterministic input & output
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     const inputArea = page.locator('[slot="input"] .native-textarea');
 
     // 1. All Case Styles preview cards
@@ -185,7 +190,6 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
     // 2. Line Utilities
     await page.locator('select[aria-label="Transform Category"]').selectOption('line');
     await page.locator('select[aria-label="Line Utility"]').selectOption('sort-asc');
-    await page.locator('[slot="output"] .fallback-toggle-btn').click();
     const outputArea = page.locator('[slot="output"] .native-textarea');
     await inputArea.fill('cherry\napple\nbanana');
     await expect(outputArea).toHaveValue('apple\nbanana\ncherry');
@@ -212,7 +216,6 @@ test.describe('Studios Full Feature Seam (Real Monaco & Registries)', () => {
     // Toggle to Raw JSON
     await page.locator('select[aria-label="View Mode"]').selectOption('raw');
     await expect(tokenView).toBeHidden();
-    await page.locator('[slot="output"] .fallback-toggle-btn').click();
     await expect(outputArea).toHaveValue(/"sub": "123"/);
 
     errors.assertNoErrors();

@@ -6,7 +6,6 @@ import { defaultDiffPreprocessingRegistry } from './diff-preprocessing-registry'
 export interface DiffStudioInput {
   originalText: string;
   modifiedText: string;
-  language?: string;
   inlineView?: boolean;
   ignoreTrimWhitespace?: boolean;
   collapseWhitespace?: boolean;
@@ -93,13 +92,6 @@ export const diffStudio: MicrotoolDefinition<
       placeholder: 'Modified text/code...',
     },
     {
-      id: 'language',
-      label: 'Language',
-      type: 'select',
-      role: 'option',
-      defaultValue: 'typescript',
-    },
-    {
       id: 'inlineView',
       label: 'Inline View',
       type: 'boolean',
@@ -129,9 +121,6 @@ export const diffStudio: MicrotoolDefinition<
     },
   ],
   execute: (inputs: DiffStudioInput): MicrotoolExecutionResult<DiffStudioData> => {
-    const language = typeof inputs.language === 'string' && inputs.language ? inputs.language : 'typescript';
-    const languages = { input: language, output: language };
-
     try {
       const rawOriginal = inputs.originalText ?? '';
       const rawModified = inputs.modifiedText ?? '';
@@ -170,7 +159,6 @@ export const diffStudio: MicrotoolDefinition<
           activeFilters,
           stats,
         },
-        languages,
       };
     } catch (e) {
       return {
@@ -183,7 +171,6 @@ export const diffStudio: MicrotoolDefinition<
           activeFilters: [],
           stats: { added: 0, removed: 0, unchanged: 0, hunks: 0, similarity: 0 },
         },
-        languages,
       };
     }
   },

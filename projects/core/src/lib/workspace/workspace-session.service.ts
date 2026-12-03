@@ -1,4 +1,5 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { MicrotoolDefinition, resolveInputRole } from '@microtools/plugin-sdk';
 import { AuxiliaryPanelService } from '../auxiliary/auxiliary-panel.service';
 import { ToolExecutionRun, ToolExecutionService } from '../execution/tool-execution.service';
@@ -34,9 +35,14 @@ export class WorkspaceSessionService {
   private readonly storage = inject(StorageService);
   private readonly auxiliary = inject(AuxiliaryPanelService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly textEncoder = new TextEncoder();
+  private readonly defaultEditorMode: 'monaco' | 'plain' = isPlatformBrowser(this.platformId)
+    ? 'monaco'
+    : 'plain';
 
   private readonly _shareCopied = signal<boolean>(false);
+  private readonly _activeEditorMode = signal<'monaco' | 'plain'>(this.defaultEditorMode);
   private historyTimer: ReturnType<typeof setTimeout> | null = null;
   private tabStateTimer: ReturnType<typeof setTimeout> | null = null;
   private shareCopiedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -45,6 +51,7 @@ export class WorkspaceSessionService {
   readonly activeTabId = this.workspaceTabs.activeTabId;
   readonly activeTab = this.workspaceTabs.activeTab;
   readonly shareCopied = this._shareCopied.asReadonly();
+  readonly activeEditorMode = this._activeEditorMode.asReadonly();
 
   readonly activeTool = computed<MicrotoolDefinition | null>(() => {
     const tab = this.activeTab();
@@ -62,9 +69,22 @@ export class WorkspaceSessionService {
       this.scheduleHistorySave(run);
       this.scheduleTabStateSave(run);
     });
+    const unsubscribeLang = this.toolExecution.onLanguageChange((selectedLanguage) => {
+      const activeTab = this.workspaceTabs.activeTab();
+      if (!activeTab || isSystemTab(activeTab.toolId)) return;
+      this.tabStateRegistry.saveTabSnapshot(activeTab.id, {
+        toolId: activeTab.toolId,
+        selectedLanguage,
+      });
+      this.scheduleTabStateSave({
+        toolId: activeTab.toolId,
+        values: this.toolExecution.getSnapshot(),
+      });
+    });
 
     this.destroyRef.onDestroy(() => {
       unsubscribe();
+      unsubscribeLang();
       if (this.historyTimer !== null) {
         clearTimeout(this.historyTimer);
         this.historyTimer = null;
@@ -80,10 +100,25 @@ export class WorkspaceSessionService {
     });
   }
 
+  setActiveEditorMode(mode: 'monaco' | 'plain'): void {
+    this._activeEditorMode.set(mode);
+    const activeTab = this.workspaceTabs.activeTab();
+    if (activeTab && !isSystemTab(activeTab.toolId)) {
+      this.tabStateRegistry.saveTabSnapshot(activeTab.id, {
+        toolId: activeTab.toolId,
+        editorMode: mode,
+      });
+    }
+  }
+
+  toggleActiveEditorMode(): void {
+    this.setActiveEditorMode(this._activeEditorMode() === 'monaco' ? 'plain' : 'monaco');
+  }
+
   selectTool(
     toolId: string,
     initialValues?: Record<string, unknown>,
-    options?: { forceNew?: boolean }
+    options?: { forceNew?: boolean; selectedLanguage?: string }
   ): void {
     const tool = this.toolRegistry.getTool(toolId);
     if (!tool) return;
@@ -96,16 +131,20 @@ export class WorkspaceSessionService {
       { title: tool.name, icon: tool.icon },
       { forceNew: options?.forceNew }
     );
-    if (initialValues !== undefined) {
+    if (initialValues !== undefined || options?.selectedLanguage !== undefined) {
       this.tabStateRegistry.saveTabSnapshot(tab.id, {
         toolId,
-        values: initialValues,
+        ...(initialValues !== undefined ? { values: initialValues } : {}),
+        ...(options?.selectedLanguage !== undefined
+          ? { selectedLanguage: options.selectedLanguage }
+          : {}),
       });
     }
 
     if (
       prevActiveId !== tab.id ||
       initialValues !== undefined ||
+      options?.selectedLanguage !== undefined ||
       this.toolExecution.activeTool()?.id !== toolId
     ) {
       this.loadTabIntoExecution(tab.id);
@@ -218,7 +257,8 @@ export class WorkspaceSessionService {
         const tool = this.toolRegistry.getTool(restored.toolId);
         if (tool) {
           const normalized = this.microUrl.normalizeInputsForTool(tool, restored);
-          this.selectTool(tool.id, normalized);
+          const selectedLanguage = this.microUrl.extractLanguageForTool(tool, restored);
+          this.selectTool(tool.id, normalized, { selectedLanguage });
           return;
         }
       }
@@ -250,6 +290,7 @@ export class WorkspaceSessionService {
                 this.tabStateRegistry.saveTabSnapshot(state.tabId, {
                   toolId: state.toolId,
                   values: state.values,
+                  selectedLanguage: state.selectedLanguage,
                 });
               }
             }
@@ -278,6 +319,7 @@ export class WorkspaceSessionService {
     const shareUrl = this.microUrl.createShareUrl({
       toolId: tool.id,
       inputs: this.toolExecution.getSnapshot(),
+      language: this.toolExecution.selectedLanguage(),
     });
 
     const byteLength = this.textEncoder.encode(shareUrl).length;
@@ -334,30 +376,36 @@ export class WorkspaceSessionService {
     this.tabStateRegistry.saveTabSnapshot(currentTab.id, {
       toolId: currentTab.toolId,
       values: this.toolExecution.getSnapshot(),
+      selectedLanguage: this.toolExecution.selectedLanguage(),
+      editorMode: this._activeEditorMode(),
       ...(viewState ?? {}),
     });
   }
 
   private loadTabIntoExecution(tabId: string | null): void {
     if (!tabId) {
+      this._activeEditorMode.set(this.defaultEditorMode);
       this.toolExecution.loadTool(null);
       return;
     }
 
     const tab = this.workspaceTabs.openTabs().find((t) => t.id === tabId);
     if (!tab || isSystemTab(tab.toolId)) {
+      this._activeEditorMode.set(this.defaultEditorMode);
       this.toolExecution.loadTool(null);
       return;
     }
 
     const tool = this.toolRegistry.getTool(tab.toolId);
     if (!tool) {
+      this._activeEditorMode.set(this.defaultEditorMode);
       this.toolExecution.loadTool(null);
       return;
     }
 
     const savedState = this.tabStateRegistry.getTabState(tab.id);
-    this.toolExecution.loadTool(tool, savedState?.values);
+    this._activeEditorMode.set(savedState?.editorMode ?? this.defaultEditorMode);
+    this.toolExecution.loadTool(tool, savedState?.values, savedState?.selectedLanguage);
   }
 
   private scheduleHistorySave(run: ToolExecutionRun): void {
@@ -387,7 +435,7 @@ export class WorkspaceSessionService {
     }, HISTORY_DEBOUNCE_MS);
   }
 
-  private scheduleTabStateSave(run: ToolExecutionRun): void {
+  private scheduleTabStateSave(run: Pick<ToolExecutionRun, 'toolId' | 'values'>): void {
     const activeTab = this.workspaceTabs.activeTab();
     if (!activeTab || isSystemTab(activeTab.toolId) || activeTab.toolId !== run.toolId) {
       return;
@@ -396,22 +444,29 @@ export class WorkspaceSessionService {
     const tabId = activeTab.id;
     const toolId = activeTab.toolId;
     const values = { ...run.values };
+    const selectedLanguage = this.toolExecution.selectedLanguage();
 
     if (this.tabStateTimer !== null) {
       clearTimeout(this.tabStateTimer);
     }
     this.tabStateTimer = setTimeout(() => {
       this.tabStateTimer = null;
-      void this.persistTabState(tabId, toolId, values);
+      void this.persistTabState(tabId, toolId, values, selectedLanguage);
     }, TAB_STATE_DEBOUNCE_MS);
   }
 
   private async persistTabState(
     tabId: string,
     toolId: string,
-    values: Record<string, unknown>
+    values: Record<string, unknown>,
+    selectedLanguage?: string
   ): Promise<void> {
-    const result = await this.storage.saveTabState({ tabId, toolId, values });
+    const result = await this.storage.saveTabState({
+      tabId,
+      toolId,
+      values,
+      ...(selectedLanguage && selectedLanguage !== 'auto' ? { selectedLanguage } : {}),
+    });
     if (!result.saved && result.reason === 'exceeds-limit') {
       const sizeMb = ((result.byteSize ?? 0) / (1024 * 1024)).toFixed(2);
       this.auxiliary.logMessage({

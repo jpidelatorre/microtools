@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   DiagnosticProblem,
+  LanguagePickerOption,
   MicrotoolDefinition,
   MicrotoolExecutionResult,
   MicrotoolInputParam,
+  MicrotoolLanguageConfig,
   getDefaultToolValues,
   resolveInputRole,
 } from './models';
@@ -74,6 +76,43 @@ describe('resolveInputRole', () => {
       role: 'secondary',
     };
     expect(resolveInputRole(param, [param], 'dual-editor')).toBe('secondary');
+
+    const statusBarParam: MicrotoolInputParam = {
+      id: 'sourceFormat',
+      label: 'Input Format',
+      type: 'select',
+      role: 'status-bar',
+    };
+    expect(resolveInputRole(statusBarParam, [statusBarParam], 'dual-editor')).toBe('status-bar');
+  });
+
+  it('supports LanguagePickerOption and MicrotoolLanguageConfig variants on MicrotoolDefinition', () => {
+    const option: LanguagePickerOption = { id: 'json', label: 'JSON' };
+    const dualConfig: MicrotoolLanguageConfig = {
+      mode: 'dual',
+      inputParamId: 'sourceFormat',
+      outputParamId: 'targetFormat',
+    };
+    const singleConfig: MicrotoolLanguageConfig = { mode: 'single' };
+    const noneConfig: MicrotoolLanguageConfig = { mode: 'none' };
+
+    const tool: MicrotoolDefinition = {
+      id: 'lang-config-tool',
+      name: 'Lang Config Tool',
+      category: 'text',
+      description: 'Test languageConfig',
+      icon: 'code',
+      tags: [],
+      languageConfig: dualConfig,
+      inputs: [],
+      outputs: [],
+      execute: () => ({ output: '', isValid: true }),
+    };
+
+    expect(option).toEqual({ id: 'json', label: 'JSON' });
+    expect(tool.languageConfig).toEqual(dualConfig);
+    expect(singleConfig.mode).toBe('single');
+    expect(noneConfig.mode).toBe('none');
   });
 
   it('infers primary for the first code/text input and secondary for the second in diff-editor', () => {

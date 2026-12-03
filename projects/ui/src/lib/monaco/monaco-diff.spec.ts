@@ -86,15 +86,16 @@ describe('MonacoDiff', () => {
       expect(container.getAttribute('aria-label')).toBe('Custom Diff Region');
     });
 
-    it('should toggle fallback mode and preserve toggle button selector', () => {
+    it('should toggle fallback mode via useNativeFallback model and toggleFallback()', () => {
       component.useNativeFallback.set(true);
       fixture.detectChanges();
       expect(component.useNativeFallback()).toBe(true);
+      expect(fixture.nativeElement.querySelectorAll('textarea').length).toBe(2);
 
-      const toggleBtn = fixture.nativeElement.querySelector('.fallback-toggle-btn') as HTMLButtonElement;
-      expect(toggleBtn).toBeTruthy();
-      toggleBtn.click();
+      component.toggleFallback();
+      fixture.detectChanges();
       expect(component.useNativeFallback()).toBe(false);
+      expect(fixture.nativeElement.querySelector('.monaco-diff-container')).toBeTruthy();
 
       component.toggleFallback();
       expect(component.useNativeFallback()).toBe(true);

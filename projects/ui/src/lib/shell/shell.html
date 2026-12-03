@@ -122,11 +122,14 @@
       [attr.aria-labelledby]="computedLayout() === 'single' ? shellId + '-tab-input' : null"
       [attr.aria-label]="computedLayout() === 'single' ? null : 'Input Panel'"
     >
-      <div class="pane-header">Input</div>
       <div class="pane-body">
         <ng-content select="[slot=input]" />
       </div>
     </section>
+
+    @if (computedLayout() === 'stacked') {
+      <div class="stacked-divider" aria-hidden="true"></div>
+    }
 
     <!-- Splitter Handle (Desktop Side-by-Side or Horizontal) -->
     @if (computedLayout() === 'side-by-side' || computedLayout() === 'horizontal') {
@@ -163,7 +166,6 @@
       [attr.aria-labelledby]="computedLayout() === 'single' ? shellId + '-tab-output' : null"
       [attr.aria-label]="computedLayout() === 'single' ? null : 'Output Panel'"
     >
-      <div class="pane-header">Output</div>
       <div class="pane-body">
         <ng-content select="[slot=output]" />
       </div>

@@ -20,3 +20,5 @@ export * from './lib/workspace/tool-workspace-host';
 export * from './lib/menu-bar/menu-bar';
 export * from './lib/system-views/system-view';
 export * from './lib/auxiliary-panel/auxiliary-panel';
+export * from './lib/language-selector/language-labels';
+export * from './lib/language-selector/language-selector-dialog';

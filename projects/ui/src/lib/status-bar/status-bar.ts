@@ -1,6 +1,12 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { ExecutionMetric, NetworkStatusService, getToolIcon } from '@microtools/core';
+import {
+  ExecutionMetric,
+  NetworkStatusService,
+  StatusBarLanguageState,
+  getToolIcon,
+} from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { getCompactLanguageLabel, getLanguageDisplayLabel } from '../language-selector/language-labels';
 
 @Component({
   selector: 'microtools-status-bar',
@@ -14,28 +20,40 @@ export class StatusBar {
   readonly problemCount = input<number>(0);
   readonly metrics = input<ExecutionMetric | null>(null);
   readonly activeTool = input<MicrotoolDefinition | null>(null);
-  readonly statusLabel = input<string | null>(null);
-  readonly inputLanguage = input<string>('plaintext');
-  readonly outputLanguage = input<string>('plaintext');
+  readonly languageState = input<StatusBarLanguageState>({ mode: 'none' });
+  readonly editorMode = input<'monaco' | 'plain'>('monaco');
 
   readonly problemsClick = output<void>();
   readonly metricsClick = output<void>();
+  readonly languageClick = output<void>();
+  readonly outputLanguageClick = output<void>();
+  readonly editorModeToggle = output<void>();
 
   readonly toolIcon = computed<string>(() => {
     const tool = this.activeTool();
     return tool ? getToolIcon(tool.icon) : '';
   });
 
-  readonly modeMetadata = computed<string>(() => {
-    const custom = this.statusLabel()?.trim();
-    if (custom) return custom;
-    if (!this.activeTool()) return '';
-
-    const inLang = this.inputLanguage();
-    const outLang = this.outputLanguage();
-    if (inLang && outLang && inLang !== outLang) {
-      return `${inLang.toUpperCase()} → ${outLang.toUpperCase()}`;
-    }
-    return (inLang || outLang || '').toUpperCase();
+  readonly singleLanguageLabel = computed<string>(() => {
+    const state = this.languageState();
+    if (state.mode !== 'single') return '';
+    return this.formatLanguageLabel(state.resolved, state.isAutoDetected);
   });
+
+  readonly dualInputLabel = computed<string>(() => {
+    const state = this.languageState();
+    if (state.mode !== 'dual') return '';
+    return this.formatLanguageLabel(state.inputResolved, state.isInputAutoDetected);
+  });
+
+  readonly dualOutputLabel = computed<string>(() => {
+    const state = this.languageState();
+    if (state.mode !== 'dual') return '';
+    return getCompactLanguageLabel(state.outputSelected);
+  });
+
+  private formatLanguageLabel(id: string, isAutoDetected: boolean): string {
+    const label = getLanguageDisplayLabel(id);
+    return isAutoDetected ? `⚡ ${label}` : label;
+  }
 }

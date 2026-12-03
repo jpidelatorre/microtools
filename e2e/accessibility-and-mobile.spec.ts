@@ -125,14 +125,19 @@ test.describe('WCAG 2.1 AA Accessibility, Overflow & Mobile Touch Gates', () => 
     await assertMinTouchTargets(page, 'microtools-status-bar .status-btn');
     await assertWcagAndNoOverflow(page, 'Mobile Data Format Single Pane');
 
-    // Switch to <textarea> fallback on mobile
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
+    // Verify mobile Status Bar: icon-only Metrics, hidden Online pill
+    await expect(page.locator('microtools-status-bar .status-metrics-text')).toBeHidden();
+    await expect(page.locator('[data-testid="status-network-pill"]')).toBeHidden();
+
+    // Switch to <textarea> fallback on mobile via Status Bar toggle
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     await expect(page.locator('[slot="input"] .native-textarea')).toBeVisible();
     await assertWcagAndNoOverflow(page, 'Mobile Data Format Textarea Fallback');
 
-    // Switch to Stacked Mode
+    // Switch to Stacked Mode and verify divider bar
     await page.locator('.mobile-controls-bar .mode-switch-btn').click();
     await expect(page.locator('.layout-stacked')).toBeVisible();
+    await expect(page.locator('.stacked-divider')).toBeVisible();
     await assertWcagAndNoOverflow(page, 'Mobile Data Format Stacked');
 
     // 2. Diff Studio on Mobile (<textarea> fallback + mobile toolbar)
@@ -142,7 +147,7 @@ test.describe('WCAG 2.1 AA Accessibility, Overflow & Mobile Touch Gates', () => 
     await expect(page.locator('.tab-item.active')).toContainText('Diff Studio');
     await expect(page.locator('[data-testid="toggle-inline-view"]')).toBeHidden();
     await assertMinTouchTargets(page, '.diff-toolbar .toolbar-btn');
-    await page.locator('microtools-monaco-diff .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     await expect(page.locator('.native-diff-grid')).toBeVisible();
     await assertWcagAndNoOverflow(page, 'Mobile Diff Studio');
 

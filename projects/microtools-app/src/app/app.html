@@ -91,6 +91,15 @@
       (close)="commandPalette.close()"
     />
 
+    <!-- Language Selector Dialog Component -->
+    <microtools-language-selector-dialog
+      [isOpen]="languagePicker.isOpen()"
+      [target]="languagePicker.target()"
+      [languageState]="toolExecution.statusBarLanguageState()"
+      (selectLanguage)="onLanguageSelect($event)"
+      (close)="languagePicker.close()"
+    />
+
     <router-outlet />
   </main>
 
@@ -112,10 +121,12 @@
     [problemCount]="auxiliary.diagnosticProblems().length"
     [metrics]="auxiliary.executionMetrics()"
     [activeTool]="session.activeTool()"
-    [statusLabel]="toolExecution.result().statusLabel ?? null"
-    [inputLanguage]="toolExecution.inputLanguage()"
-    [outputLanguage]="toolExecution.outputLanguage()"
+    [languageState]="toolExecution.statusBarLanguageState()"
+    [editorMode]="session.activeEditorMode()"
     (problemsClick)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('problems')"
     (metricsClick)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('metrics')"
+    (languageClick)="languagePicker.open('input')"
+    (outputLanguageClick)="languagePicker.open('output')"
+    (editorModeToggle)="session.toggleActiveEditorMode()"
   />
 </microtools-ide-shell>

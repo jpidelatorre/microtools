@@ -7,12 +7,17 @@ describe('dataFormatStudio Microtool', () => {
     expect(dataFormatStudio.name).toBe('Data Format Studio');
     expect(dataFormatStudio.category).toBe('text');
     expect(dataFormatStudio.workspaceType).toBe('dual-editor');
+    expect(dataFormatStudio.languageConfig).toEqual({
+      mode: 'dual',
+      inputParamId: 'sourceFormat',
+      outputParamId: 'targetFormat',
+    });
     expect(dataFormatStudio.inputs.length).toBeGreaterThan(0);
     expect(dataFormatStudio.outputs.length).toBeGreaterThan(0);
 
     const byId = new Map(dataFormatStudio.inputs.map((i) => [i.id, i]));
     expect(byId.get('sourceText')?.role).toBe('primary');
-    expect(byId.get('sourceFormat')?.role).toBe('option');
+    expect(byId.get('sourceFormat')?.role).toBe('status-bar');
     expect(byId.get('sourceFormat')?.defaultValue).toBe('auto');
     expect(byId.get('sourceFormat')?.options?.map((o) => o.value)).toEqual([
       'auto',
@@ -22,7 +27,7 @@ describe('dataFormatStudio Microtool', () => {
       'xml',
     ]);
 
-    expect(byId.get('targetFormat')?.role).toBe('option');
+    expect(byId.get('targetFormat')?.role).toBe('status-bar');
     expect(byId.get('targetFormat')?.defaultValue).toBe('same');
     expect(byId.get('targetFormat')?.options?.map((o) => o.value)).toEqual([
       'same',

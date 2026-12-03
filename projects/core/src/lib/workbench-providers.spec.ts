@@ -9,6 +9,7 @@ import { MenuService } from './action-catalog/menu.service';
 import { AuxiliaryPanelService } from './auxiliary/auxiliary-panel.service';
 import { ToolExecutionService } from './execution/tool-execution.service';
 import { LayoutService } from './layout';
+import { LanguagePickerService } from './language/language-picker.service';
 import { PinnedToolsService } from './pinned-tools.service';
 import { StorageService } from './storage.service';
 import { ToolRegistryService } from './tool-registry.service';
@@ -79,6 +80,7 @@ describe('workbench-providers', () => {
     const palette = TestBed.inject(CommandPaletteService);
     const session = TestBed.inject(WorkspaceSessionService);
     const execution = TestBed.inject(ToolExecutionService);
+    const languagePicker = TestBed.inject(LanguagePickerService);
 
     const expectedIds = [
       'workbench.action.toggleSidebar',
@@ -92,24 +94,37 @@ describe('workbench-providers', () => {
       'workbench.action.closeAllTabs',
       'workbench.action.shareState',
       'workbench.action.clearInput',
+      'workbench.action.changeLanguageMode',
+      'workbench.action.toggleEditorMode',
       'workbench.action.resetLayout',
       'workbench.action.about',
     ];
 
-    expect(catalog.allCommands().length).toBe(13);
+    expect(catalog.allCommands().length).toBe(15);
     for (const id of expectedIds) {
       expect(catalog.getCommand(id)).toBeDefined();
     }
 
-    // No open tabs initially -> closeActiveTab, closeAllTabs, clearInput disabled
+    // No open tabs initially -> closeActiveTab, closeAllTabs, clearInput, changeLanguageMode, toggleEditorMode disabled
     expect(await catalog.executeCommand('workbench.action.closeActiveTab')).toBe(false);
     expect(await catalog.executeCommand('workbench.action.closeAllTabs')).toBe(false);
     expect(await catalog.executeCommand('workbench.action.clearInput')).toBe(false);
+    expect(await catalog.executeCommand('workbench.action.changeLanguageMode')).toBe(false);
+    expect(await catalog.executeCommand('workbench.action.toggleEditorMode')).toBe(false);
 
     session.selectTool('tool-a');
     expect(execution.values()['text']).toBe('abc');
     expect(await catalog.executeCommand('workbench.action.clearInput')).toBe(true);
     expect(execution.values()['text']).toBe('');
+
+    expect(catalog.getCommand('workbench.action.changeLanguageMode')?.defaultHotkey).toBe('Mod+Shift+L');
+    expect(await catalog.executeCommand('workbench.action.changeLanguageMode')).toBe(true);
+    expect(languagePicker.isOpen()).toBe(true);
+    languagePicker.close();
+
+    expect(session.activeEditorMode()).toBe('monaco');
+    expect(await catalog.executeCommand('workbench.action.toggleEditorMode')).toBe(true);
+    expect(session.activeEditorMode()).toBe('plain');
 
     const sidebarBefore = layout.sidebarVisible();
     await catalog.executeCommand('workbench.action.toggleSidebar');

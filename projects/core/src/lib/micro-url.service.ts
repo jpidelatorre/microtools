@@ -6,6 +6,7 @@ export interface ToolStatePayload {
   toolId: string;
   inputs: Record<string, unknown>;
   options?: Record<string, unknown>;
+  language?: string;
 }
 
 @Injectable({
@@ -14,7 +15,13 @@ export interface ToolStatePayload {
 export class MicroUrlService {
   /** Compress a tool state payload into an encoded URI component string */
   compressState(payload: ToolStatePayload): string {
-    const json = JSON.stringify(payload);
+    const normalized: ToolStatePayload = {
+      toolId: payload.toolId,
+      inputs: payload.inputs,
+      ...(payload.options !== undefined ? { options: payload.options } : {}),
+      ...(payload.language && payload.language !== 'auto' ? { language: payload.language } : {}),
+    };
+    const json = JSON.stringify(normalized);
     return LZString.compressToEncodedURIComponent(json);
   }
 
@@ -91,6 +98,32 @@ export class MicroUrlService {
       merged[primaryParam.id] = payload.inputs['input'];
     }
 
+    // Migrate legacy Diff Studio payloads that stored `language` in `inputs`
+    const hasLanguageInput = tool.inputs.some((p) => p.id === 'language');
+    if (!hasLanguageInput && 'language' in merged) {
+      delete merged['language'];
+    }
+
     return merged;
+  }
+
+  /**
+   * Extracts the selected language override from a Micro-URL payload,
+   * migrating legacy Diff Studio `inputs.language` if present.
+   */
+  extractLanguageForTool(tool: MicrotoolDefinition, payload: ToolStatePayload): string | undefined {
+    if (typeof payload.language === 'string' && payload.language.length > 0) {
+      return payload.language;
+    }
+
+    const hasLanguageInput = tool.inputs.some((p) => p.id === 'language');
+    if (!hasLanguageInput && typeof payload.inputs?.['language'] === 'string') {
+      const legacyLang = payload.inputs['language'];
+      if (legacyLang.length > 0) {
+        return legacyLang;
+      }
+    }
+
+    return undefined;
   }
 }

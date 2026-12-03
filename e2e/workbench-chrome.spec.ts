@@ -33,23 +33,27 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     const errors = attachErrorTrackers(page);
 
     // Edit Data Format Studio input
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     const inputArea = page.locator('[slot="input"] .native-textarea');
     await inputArea.fill('{"persisted": "yes", "count": 42}');
 
-    // Open a second tab (Text Transformer) and switch back
+    // Open a second tab (Text Transformer) and verify per-tab editorMode isolation
     await page.locator('[data-testid="tool-tree-item-text-transformer-studio"]').click();
     await expect(page.locator('.tab-item.active')).toContainText('Text Transformer & Decoder');
+    await expect(page.locator('[data-testid="status-editor-mode-btn"]')).toContainText('Monaco');
+
+    // Switch back to Data Format Studio -> still Plain Text
     await page.locator('.tab-item', { hasText: 'Data Format Studio' }).click();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
+    await expect(page.locator('[data-testid="status-editor-mode-btn"]')).toContainText('Plain Text');
 
     // Wait for debounced IndexedDB write
     await page.waitForTimeout(500);
 
-    // Reload page and verify persisted input is restored
+    // Reload page and verify persisted input is restored (editorMode resets to Monaco)
     await page.reload();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     await expect(page.locator('[slot="input"] .native-textarea')).toHaveValue(
       '{"persisted": "yes", "count": 42}'
     );
@@ -63,7 +67,7 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     const errors = attachErrorTrackers(page);
 
     // 1. Trigger a tool run so history has an entry
-    await page.locator('[slot="input"] .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     await page.locator('[slot="input"] .native-textarea').fill('{"history": true}');
     await page.waitForTimeout(400);
 
@@ -120,9 +124,18 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await page.locator('[data-testid="tool-tree-item-diff-studio"]').click();
     await expect(page.locator('[data-testid="status-active-tool"]')).toContainText('Diff Studio');
 
-    await page.locator('microtools-monaco-diff .fallback-toggle-btn').click();
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
     await page.locator('textarea[aria-label="Original text"]').fill('alpha\nbeta');
     await page.locator('textarea[aria-label="Modified text"]').fill('alpha\ngamma');
+
+    // Open Language Selector Dialog via Mod+Shift+L and select Rust
+    const modKey = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await page.keyboard.press(`${modKey}+Shift+L`);
+    const langDialog = page.locator('microtools-language-selector-dialog .lang-modal');
+    await expect(langDialog).toBeVisible();
+    await langDialog.locator('.lang-input').fill('rust');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-testid="status-language-btn"]')).toContainText('Rust');
 
     await page.locator('.header-action-btn.share-btn').click();
     const shareUrl = await page.evaluate(() => navigator.clipboard.readText());
@@ -133,7 +146,8 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     const freshErrors = attachErrorTrackers(freshPage);
     await freshPage.goto(shareUrl);
     await expect(freshPage.locator('.tab-item.active')).toContainText('Diff Studio');
-    await freshPage.locator('microtools-monaco-diff .fallback-toggle-btn').click();
+    await expect(freshPage.locator('[data-testid="status-language-btn"]')).toContainText('Rust');
+    await freshPage.locator('[data-testid="status-editor-mode-btn"]').click();
     await expect(freshPage.locator('textarea[aria-label="Original text"]')).toHaveValue('alpha\nbeta');
     await expect(freshPage.locator('textarea[aria-label="Modified text"]')).toHaveValue('alpha\ngamma');
     freshErrors.assertNoErrors();

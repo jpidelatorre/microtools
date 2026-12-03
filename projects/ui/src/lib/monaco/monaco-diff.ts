@@ -89,7 +89,9 @@ export class MonacoDiff {
   protected readonly isMobile = this.layoutService.isMobile;
 
   readonly diffContainer = viewChild<ElementRef<HTMLDivElement>>('diffContainer');
-  private readonly diffEditorInstance = signal<MonacoType.editor.IStandaloneDiffEditor | null>(null);
+  private readonly diffEditorInstance = signal<MonacoType.editor.IStandaloneDiffEditor | null>(
+    null,
+  );
   private pendingViewState: MonacoDiffViewState | null = null;
   private readonly originalModel = signal<MonacoType.editor.ITextModel | null>(null);
   private readonly modifiedModel = signal<MonacoType.editor.ITextModel | null>(null);
@@ -212,6 +214,7 @@ export class MonacoDiff {
         this.appliedLetterSpacing = font.letterSpacing;
         if (fontMetricsChanged) {
           this.monacoApi.editor.remeasureFonts();
+          this.monacoLoader.remeasureWhenFontLoaded?.(this.monacoApi, font.size, font.family);
         }
       }
     });
@@ -259,6 +262,7 @@ export class MonacoDiff {
           automaticLayout: false,
         });
         this.diffEditorInstance.set(editor);
+        this.monacoLoader.remeasureWhenFontLoaded?.(this.monacoApi, font.size, font.family);
         editor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
         editor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
 
@@ -289,11 +293,11 @@ export class MonacoDiff {
           }),
           editor.onDidUpdateDiff(() => {
             this.updateDiffMetrics();
-        if (this.pendingViewState) {
-          this.restoreViewState(this.pendingViewState);
-          this.pendingViewState = null;
-        }
-          })
+            if (this.pendingViewState) {
+              this.restoreViewState(this.pendingViewState);
+              this.pendingViewState = null;
+            }
+          }),
         );
 
         this.updateDiffMetrics();
@@ -365,7 +369,7 @@ export class MonacoDiff {
   focus(): void {
     if (this.useNativeFallback()) {
       const textarea = this.elementRef.nativeElement.querySelector(
-        'textarea.native-textarea'
+        'textarea.native-textarea',
       ) as HTMLTextAreaElement | null;
       textarea?.focus();
       return;

@@ -140,24 +140,6 @@
   overflow: hidden;
 }
 
-.pane-header {
-  height: 24px;
-  min-height: 24px;
-  max-height: 24px;
-  box-sizing: border-box;
-  padding: 0 8px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--ide-fg-secondary, #999999);
-  border-bottom: 1px solid var(--ide-border, #2d2d2d);
-  background: var(--ide-bg-sidebar, #1f1f1f);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .pane-body {
   flex: 1;
   padding: 0;
@@ -194,8 +176,15 @@
   display: flex;
   border-radius: 0;
   border: none;
-  border-bottom: 1px solid var(--ide-border, #2d2d2d);
   min-height: 180px;
+}
+
+.stacked-divider {
+  height: 5px;
+  min-height: 5px;
+  width: 100%;
+  background: var(--ide-border, #2d2d2d);
+  flex-shrink: 0;
 }
 
 /* Mode 3: Side-by-Side (Desktop) */

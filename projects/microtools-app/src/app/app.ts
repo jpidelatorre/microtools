@@ -4,6 +4,7 @@ import {
   ActionCatalogService,
   AuxiliaryPanelService,
   CommandPaletteService,
+  LanguagePickerService,
   LayoutService,
   MenuService,
   PinnedToolsService,
@@ -16,6 +17,7 @@ import {
   AuxiliaryPanel,
   CommandPalette,
   IdeShell,
+  LanguageSelectorDialog,
   MenuBar,
   StatusBar,
   SystemView,
@@ -33,6 +35,7 @@ import {
     MenuBar,
     ToolExplorer,
     CommandPalette,
+    LanguageSelectorDialog,
     WorkspaceTabStrip,
     WorkspaceWelcome,
     SystemView,
@@ -50,6 +53,7 @@ export class App {
   protected readonly auxiliary = inject(AuxiliaryPanelService);
   protected readonly pinnedTools = inject(PinnedToolsService);
   protected readonly commandPalette = inject(CommandPaletteService);
+  protected readonly languagePicker = inject(LanguagePickerService);
   protected readonly actionCatalog = inject(ActionCatalogService);
   protected readonly toolRegistry = inject(ToolRegistryService);
   protected readonly toolExecution = inject(ToolExecutionService);
@@ -61,6 +65,17 @@ export class App {
   onMobileDrawerOpenChange(open: boolean): void {
     if (open) {
       this.layout.setSidebarVisible(false);
+    }
+  }
+
+  onLanguageSelect(langId: string): void {
+    const state = this.toolExecution.statusBarLanguageState();
+    if (state.mode === 'dual') {
+      const paramId =
+        this.languagePicker.target() === 'output' ? state.outputParamId : state.inputParamId;
+      this.toolExecution.setValue(paramId, langId);
+    } else if (state.mode === 'single') {
+      this.toolExecution.setSelectedLanguage(langId);
     }
   }
 }

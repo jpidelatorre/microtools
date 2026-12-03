@@ -14,8 +14,12 @@ const mockOnLanguage = vi.fn();
 const mockGetLanguages = vi.fn(() => [{ id: 'typescript' }, { id: 'json' }]);
 const mockTsSetDiagnosticsOptions = vi.fn();
 const mockJsSetDiagnosticsOptions = vi.fn();
+const mockRemeasureFonts = vi.fn();
 
 vi.mock('monaco-editor', () => ({
+  editor: {
+    remeasureFonts: mockRemeasureFonts,
+  },
   languages: {
     register: mockLanguagesRegister,
     setMonarchTokensProvider: mockSetMonarchTokensProvider,
@@ -183,5 +187,46 @@ describe('MonacoLoaderService', () => {
     // Exposes registered language contributions for UI selectors
     const contributions = loader.getLanguageContributions();
     expect(contributions.map((c) => c.id)).toEqual(['toml', 'custom-lazy', 'typescript']);
+  });
+
+  it('should remeasure Monaco fonts when document.fonts becomes ready, on loadingdone, and via remeasureWhenFontLoaded', async () => {
+    const listeners = new Map<string, () => void>();
+    const loadSpy = vi.fn(() => Promise.resolve([]));
+    const originalFonts = (document as unknown as { fonts?: unknown }).fonts;
+
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: {
+        ready: Promise.resolve(),
+        load: loadSpy,
+        addEventListener: (event: string, cb: () => void) => listeners.set(event, cb),
+      },
+    });
+
+    try {
+      TestBed.configureTestingModule({
+        providers: [MonacoLoaderService, provideMonaco({ getWorker: () => ({}) as Worker })],
+      });
+
+      const loader = TestBed.inject(MonacoLoaderService);
+      const monaco = await loader.loadMonaco();
+      await Promise.resolve();
+
+      expect(mockRemeasureFonts).toHaveBeenCalledTimes(1);
+
+      listeners.get('loadingdone')?.();
+      expect(mockRemeasureFonts).toHaveBeenCalledTimes(2);
+
+      loader.remeasureWhenFontLoaded(monaco, 14, 'Roboto Mono, monospace');
+      expect(loadSpy).toHaveBeenCalledWith('14px Roboto Mono, monospace');
+      await Promise.resolve();
+      expect(mockRemeasureFonts).toHaveBeenCalledTimes(3);
+    } finally {
+      if (originalFonts !== undefined) {
+        Object.defineProperty(document, 'fonts', { configurable: true, value: originalFonts });
+      } else {
+        delete (document as unknown as { fonts?: unknown }).fonts;
+      }
+    }
   });
 });

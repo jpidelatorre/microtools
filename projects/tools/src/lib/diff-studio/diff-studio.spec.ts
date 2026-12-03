@@ -11,8 +11,7 @@ describe('diffStudio Microtool', () => {
     const byId = new Map(diffStudio.inputs.map((i) => [i.id, i]));
     expect(byId.get('originalText')?.role).toBe('primary');
     expect(byId.get('modifiedText')?.role).toBe('secondary');
-    expect(byId.get('language')?.role).toBe('option');
-    expect(byId.get('language')?.defaultValue).toBe('typescript');
+    expect(byId.has('language')).toBe(false);
     expect(byId.get('inlineView')?.role).toBe('option');
     expect(byId.get('inlineView')?.defaultValue).toBe(false);
     expect(byId.get('ignoreTrimWhitespace')?.role).toBe('option');
@@ -23,11 +22,10 @@ describe('diffStudio Microtool', () => {
     expect(byId.has('trimLines')).toBe(false);
   });
 
-  it('should compute diff with selected language and return raw + filtered data', async () => {
+  it('should compute diff and return raw + filtered data without languages metadata', async () => {
     const result = await diffStudio.execute({
       originalText: 'const x = 1;\nconst y = 2;',
       modifiedText: 'const x = 1;\nconst y = 20;\nconst z = 3;',
-      language: 'json',
       ignoreTrimWhitespace: false,
     });
 
@@ -40,7 +38,7 @@ describe('diffStudio Microtool', () => {
     expect(result.data?.stats.removed).toBe(1);
     expect(result.data?.stats.hunks).toBe(1);
     expect(result.data?.stats.similarity).toBeGreaterThan(0);
-    expect(result.languages).toEqual({ input: 'json', output: 'json' });
+    expect(result.languages).toBeUndefined();
   });
 
   it('should apply DiffPreprocessingRegistry filters non-destructively', async () => {

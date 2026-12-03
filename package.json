@@ -2,18 +2,23 @@
   "name": "microtools",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "packageManager": "npm@11.16.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve microtools-app",
     "build:libs": "ng build plugin-sdk && ng build core && ng build ui && ng build tools",
     "build": "npm run build:libs && ng build microtools-app",
+    "typecheck": "ngc -p projects/plugin-sdk/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/core/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/ui/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/tools/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/microtools-app/tsconfig.app.json --noEmit && ngc -p projects/microtools-app/tsconfig.spec.json --noEmit",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false --runner-config=vitest-base.config.ts",
     "test:e2e": "playwright test",
     "changelog": "commit-and-tag-version --skip.bump --skip.tag --skip.commit --release-count 0",
     "release": "commit-and-tag-version",
-    "release:first": "commit-and-tag-version --first-release"
+    "release:first": "commit-and-tag-version --first-release",
+    "prepare": "husky"
   },
   "dependencies": {
     "@angular/common": "22.3.2",
@@ -43,7 +48,9 @@
     "@types/lz-string": "1.3.34",
     "commit-and-tag-version": "13.5.0",
     "fake-indexeddb": "6.2.8",
+    "husky": "^9.1.7",
     "jsdom": "31.0.1",
+    "lint-staged": "^17.6.3",
     "ng-packagr": "22.3.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",

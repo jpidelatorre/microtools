@@ -178,15 +178,14 @@ describe('Shell Component', () => {
     expect(paneOptions?.classList.contains('desktop-hidden')).toBe(false);
   });
 
-  it('should render shell container with full-bleed zero border radius structure', () => {
+  it('should render headerless panes with accessible labels and stacked divider in stacked mode', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const shellContainer = compiled.querySelector('.shell-container');
     expect(shellContainer).toBeTruthy();
 
-    const paneHeaders = compiled.querySelectorAll('.pane-header');
-    expect(paneHeaders.length).toBe(2);
-    expect(paneHeaders[0].textContent?.trim()).toBe('Input');
-    expect(paneHeaders[1].textContent?.trim()).toBe('Output');
+    expect(compiled.querySelectorAll('.pane-header').length).toBe(0);
+    expect(compiled.querySelector('.pane-input')?.getAttribute('aria-label')).toBe('Input Panel');
+    expect(compiled.querySelector('.pane-output')?.getAttribute('aria-label')).toBe('Output Panel');
   });
 
   it('should toggle mobile layout mode between single and stacked via mode switcher button', () => {
@@ -204,6 +203,7 @@ describe('Shell Component', () => {
 
     expect(layoutService.mobileMode()).toBe('stacked');
     expect(compiled.querySelector('.layout-stacked')).toBeTruthy();
+    expect(compiled.querySelector('.stacked-divider')).toBeTruthy();
     expect(modeBtn.textContent).toContain('⧉ Single');
   });
 
