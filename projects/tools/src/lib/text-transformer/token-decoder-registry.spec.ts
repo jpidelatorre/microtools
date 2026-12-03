@@ -6,7 +6,11 @@ import {
   jwtTokenDecoder,
 } from './token-decoder-registry';
 
-function makeJwt(header: Record<string, unknown>, payload: Record<string, unknown>, sig = 'sig'): string {
+function makeJwt(
+  header: Record<string, unknown>,
+  payload: Record<string, unknown>,
+  sig = 'sig',
+): string {
   return `${encodeBase64Url(JSON.stringify(header))}.${encodeBase64Url(JSON.stringify(payload))}.${sig}`;
 }
 
@@ -22,7 +26,7 @@ describe('TokenDecoderRegistry', () => {
   it('decodes a valid JWT with deterministic ISO + relative timestamps and non-verification notice', () => {
     const token = makeJwt(
       { alg: 'HS256', typ: 'JWT', kid: 'key-1' },
-      { sub: 'user-42', iat: fixedNow - 3600, exp: fixedNow + 7200 }
+      { sub: 'user-42', iat: fixedNow - 3600, exp: fixedNow + 7200 },
     );
 
     const registry = createDefaultTokenDecoderRegistry();
@@ -36,7 +40,7 @@ describe('TokenDecoderRegistry', () => {
         expect.objectContaining({ label: 'alg', value: 'HS256' }),
         expect.objectContaining({ label: 'typ', value: 'JWT' }),
         expect.objectContaining({ label: 'kid', value: 'key-1' }),
-      ])
+      ]),
     );
     expect(result.sections.map((s) => s.id)).toEqual(['header', 'payload']);
     expect(result.sections[0].data['alg']).toBe('HS256');

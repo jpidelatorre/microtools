@@ -1,0 +1,70 @@
+:host {
+  display: contents;
+}
+
+/* Documentation Cards */
+.docs-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.doc-card {
+  padding: 20px;
+  background-color: var(--ide-bg-sidebar, #1f1f1f);
+  border: 1px solid var(--ide-border, #2d2d2d);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  & .doc-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  & .doc-icon {
+    font-size: 24px;
+  }
+
+  & .doc-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ide-fg-primary, #ffffff);
+    margin: 0;
+  }
+
+  & .doc-category {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--ide-accent, #007acc);
+  }
+
+  & .doc-body {
+    font-size: 13px;
+    color: var(--ide-fg-muted, #aaaaaa);
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.doc-launch-btn {
+  background: transparent;
+  border: none;
+  color: var(--ide-accent, #007acc);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

@@ -27,8 +27,7 @@ describe('appConfig', () => {
 
   it('registers tomlLanguageContribution via provideMonacoLanguages', () => {
     const raw = TestBed.inject(MONACO_LANGUAGE_CONTRIBUTIONS, null) as
-      | readonly (MonacoLanguageContribution | readonly MonacoLanguageContribution[])[]
-      | null;
+      readonly (MonacoLanguageContribution | readonly MonacoLanguageContribution[])[] | null;
     const flat = (raw ?? []).flat();
     expect(flat.some((c) => c.id === 'toml')).toBe(true);
   });

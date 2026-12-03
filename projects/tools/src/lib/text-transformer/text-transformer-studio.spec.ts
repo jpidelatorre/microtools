@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { encodeBase64Url } from './codecs';
-import {
-  CaseAllData,
-  textTransformerStudio,
-} from './text-transformer-studio';
+import { CaseAllData, textTransformerStudio } from './text-transformer-studio';
 import { TokenDecodeResult } from './token-decoder-registry';
 
-function makeJwt(header: Record<string, unknown>, payload: Record<string, unknown>, sig = 'sig'): string {
+function makeJwt(
+  header: Record<string, unknown>,
+  payload: Record<string, unknown>,
+  sig = 'sig',
+): string {
   return `${encodeBase64Url(JSON.stringify(header))}.${encodeBase64Url(JSON.stringify(payload))}.${sig}`;
 }
 

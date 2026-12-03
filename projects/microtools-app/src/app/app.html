@@ -71,10 +71,7 @@
       <microtools-tool-workspace />
     } @else {
       <!-- Empty workspace welcome screen -->
-      <microtools-workspace-welcome
-        [tools]="tools()"
-        (toolSelect)="session.selectTool($event)"
-      />
+      <microtools-workspace-welcome [tools]="tools()" (toolSelect)="session.selectTool($event)" />
     }
 
     <!-- Command Palette Modal Component -->

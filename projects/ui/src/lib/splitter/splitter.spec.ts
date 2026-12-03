@@ -78,7 +78,7 @@ describe('Splitter Component', () => {
         clientX: 300,
         clientY: 200,
         pointerId: 1,
-      })
+      }),
     );
     fixture.detectChanges();
 
@@ -87,7 +87,7 @@ describe('Splitter Component', () => {
         clientX: 350,
         clientY: 200,
         pointerId: 1,
-      })
+      }),
     );
     fixture.detectChanges();
 
@@ -99,7 +99,7 @@ describe('Splitter Component', () => {
         clientX: 350,
         clientY: 200,
         pointerId: 1,
-      })
+      }),
     );
     fixture.detectChanges();
   });
@@ -124,7 +124,7 @@ describe('Splitter Component', () => {
         clientX: 200,
         clientY: 500,
         pointerId: 1,
-      })
+      }),
     );
     fixture.detectChanges();
 
@@ -134,7 +134,7 @@ describe('Splitter Component', () => {
         clientX: 200,
         clientY: 450,
         pointerId: 1,
-      })
+      }),
     );
     fixture.detectChanges();
 

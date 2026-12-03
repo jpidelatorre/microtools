@@ -22,9 +22,7 @@ export class ThemeService {
     const t = this._theme();
     if (t === 'auto') {
       if (typeof window !== 'undefined' && window.matchMedia) {
-        return window.matchMedia('(prefers-color-scheme: light)').matches
-          ? 'vs-light'
-          : 'vs-dark';
+        return window.matchMedia('(prefers-color-scheme: light)').matches ? 'vs-light' : 'vs-dark';
       }
       return 'vs-dark';
     }

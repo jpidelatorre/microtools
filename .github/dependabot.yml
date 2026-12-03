@@ -1,0 +1,45 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '@angular/*'
+        update-types:
+          - version-update:semver-major
+    groups:
+      angular-and-build:
+        patterns:
+          - '@angular/*'
+          - typescript
+          - tslib
+          - rxjs
+        update-types:
+          - minor
+          - patch
+      test-and-dev-tooling:
+        patterns:
+          - '@playwright/test'
+          - '@axe-core/playwright'
+          - vitest
+          - jsdom
+          - fake-indexeddb
+          - prettier
+          - husky
+          - lint-staged
+          - commit-and-tag-version
+          - '@types/*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - '*'

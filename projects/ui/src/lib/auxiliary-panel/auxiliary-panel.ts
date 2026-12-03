@@ -1,10 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import {
-  AuxiliaryTab,
-  DiagnosticProblem,
-  ExecutionMetric,
-  OutputLogEntry,
-} from '@microtools/core';
+import { AuxiliaryTab, DiagnosticProblem, ExecutionMetric, OutputLogEntry } from '@microtools/core';
 
 @Component({
   selector: 'microtools-auxiliary-panel',
@@ -47,6 +42,11 @@ export class AuxiliaryPanel {
 
   formatTime(timestamp: number): string {
     const d = new Date(timestamp);
-    return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return d.toLocaleTimeString([], {
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
   }
 }

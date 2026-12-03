@@ -243,6 +243,15 @@ export class HotkeyRegistryService {
       return;
     }
 
+    // Allow keybinding recorder to capture any chord (including conflicting ones)
+    if (
+      typeof Element !== 'undefined' &&
+      event.target instanceof Element &&
+      event.target.closest('.rebind-recorder') !== null
+    ) {
+      return;
+    }
+
     // Allow text editing commands to pass through to Monaco / text inputs
     if (this.isEditorPassthrough(event, chord)) {
       return;

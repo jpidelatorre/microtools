@@ -1,14 +1,6 @@
 @if (isOpen()) {
-  <div
-    class="palette-backdrop"
-    (click)="onBackdropClick($event)"
-  >
-    <div
-      class="palette-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command Palette"
-    >
+  <div class="palette-backdrop" (click)="onBackdropClick($event)">
+    <div class="palette-modal" role="dialog" aria-modal="true" aria-label="Command Palette">
       <div class="palette-input-wrapper">
         <span class="palette-search-icon" aria-hidden="true">
           @if (mode() === 'commands') {
@@ -48,12 +40,7 @@
 
       <div class="palette-body">
         @if (filteredItems().length > 0) {
-          <ul
-            id="palette-list"
-            class="palette-list"
-            role="listbox"
-            tabindex="-1"
-          >
+          <ul id="palette-list" class="palette-list" role="listbox" tabindex="-1">
             @for (item of filteredItems(); track item.id; let i = $index) {
               @if (item.groupLabel) {
                 <li class="palette-group-header" role="presentation">
@@ -93,7 +80,13 @@
         } @else {
           <div class="palette-empty" role="status">
             <span class="empty-icon" aria-hidden="true">🔎</span>
-            <p>No matching {{ mode() === 'commands' ? 'commands' : mode() === 'shortcuts' ? 'shortcuts' : 'tools' }} found.</p>
+            <p>
+              No matching
+              {{
+                mode() === 'commands' ? 'commands' : mode() === 'shortcuts' ? 'shortcuts' : 'tools'
+              }}
+              found.
+            </p>
           </div>
         }
       </div>

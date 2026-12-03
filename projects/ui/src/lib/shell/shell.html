@@ -3,7 +3,12 @@
     <!-- Mobile Controls Bar: Tab Navigation & Mode Switcher -->
     <div class="mobile-controls-bar">
       @if (computedLayout() === 'single') {
-        <nav class="tab-bar" role="tablist" aria-label="Tool views" (keydown)="onTabKeydown($event)">
+        <nav
+          class="tab-bar"
+          role="tablist"
+          aria-label="Tool views"
+          (keydown)="onTabKeydown($event)"
+        >
           <button
             type="button"
             role="tab"
@@ -50,7 +55,9 @@
                 class="output-status-dot"
                 [class.status-updated]="visibleOutputStatus() === 'updated'"
                 [class.status-error]="visibleOutputStatus() === 'error'"
-                [attr.aria-label]="visibleOutputStatus() === 'error' ? 'Output error' : 'Output updated'"
+                [attr.aria-label]="
+                  visibleOutputStatus() === 'error' ? 'Output error' : 'Output updated'
+                "
               ></span>
             }
           </button>
@@ -65,7 +72,9 @@
           computedLayout() === 'single' ? 'Switch to Stacked View' : 'Switch to Single Pane View'
         "
       >
-        <span aria-hidden="true">{{ computedLayout() === 'single' ? '⬍ Stacked' : '⧉ Single' }}</span>
+        <span aria-hidden="true">{{
+          computedLayout() === 'single' ? '⬍ Stacked' : '⧉ Single'
+        }}</span>
       </button>
     </div>
   }
@@ -83,7 +92,12 @@
         @if (optionsSummary()) {
           <span class="stacked-options-summary">{{ optionsSummary() }}</span>
         }
-        <span class="stacked-options-chevron" [class.expanded]="stackedOptionsExpanded()" aria-hidden="true">▾</span>
+        <span
+          class="stacked-options-chevron"
+          [class.expanded]="stackedOptionsExpanded()"
+          aria-hidden="true"
+          >▾</span
+        >
       </button>
     </div>
   }

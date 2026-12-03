@@ -1,11 +1,13 @@
 @if (tool(); as currentTool) {
-  <section class="active-tool-workspace" role="region" [attr.aria-label]="currentTool.name + ' workspace'">
+  <section
+    class="active-tool-workspace"
+    role="region"
+    [attr.aria-label]="currentTool.name + ' workspace'"
+  >
     @if (!result().isValid && result().error) {
       <div class="error-banner" role="alert" aria-live="assertive">
         <span class="error-icon" aria-hidden="true">⚠️</span>
-        <div class="error-content">
-          <strong>Error:</strong> {{ result().error }}
-        </div>
+        <div class="error-content"><strong>Error:</strong> {{ result().error }}</div>
       </div>
     }
 
@@ -45,10 +47,7 @@
                         (change)="onSelectChange(param, $event)"
                       >
                         @for (opt of param.options ?? []; track $index) {
-                          <option
-                            [value]="opt.value"
-                            [selected]="values()[param.id] === opt.value"
-                          >
+                          <option [value]="opt.value" [selected]="values()[param.id] === opt.value">
                             {{ opt.label }}
                           </option>
                         }
@@ -85,8 +84,7 @@
                 }
 
                 @if (
-                  contribution()?.optionsExtraComponent &&
-                  !contribution()?.optionsExtraAfterParamId
+                  contribution()?.optionsExtraComponent && !contribution()?.optionsExtraAfterParamId
                 ) {
                   <ng-container *ngComponentOutlet="contribution()!.optionsExtraComponent!" />
                 }
@@ -98,7 +96,9 @@
 
           <div slot="output" class="pane-fill">
             @if (resolvedOutput(); as customOutput) {
-              <ng-container *ngComponentOutlet="customOutput.component; inputs: customOutput.inputs" />
+              <ng-container
+                *ngComponentOutlet="customOutput.component; inputs: customOutput.inputs"
+              />
             } @else {
               <microtools-monaco-editor
                 ariaLabel="Output editor"

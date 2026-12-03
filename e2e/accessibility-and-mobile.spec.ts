@@ -9,15 +9,15 @@ async function assertWcagAndNoOverflow(page: Page, contextLabel: string): Promis
     .analyze();
 
   const seriousOrCritical = results.violations.filter(
-    (v) => v.impact === 'critical' || v.impact === 'serious'
+    (v) => v.impact === 'critical' || v.impact === 'serious',
   );
   expect(
     seriousOrCritical,
     `[${contextLabel}] WCAG 2.1 AA critical/serious violations: ${JSON.stringify(
       seriousOrCritical.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length })),
       null,
-      2
-    )}`
+      2,
+    )}`,
   ).toEqual([]);
 
   const overflow = await page.evaluate(() => ({
@@ -26,7 +26,7 @@ async function assertWcagAndNoOverflow(page: Page, contextLabel: string): Promis
   }));
   expect(
     overflow.scrollWidth,
-    `[${contextLabel}] Horizontal overflow detected: scrollWidth=${overflow.scrollWidth} > clientWidth=${overflow.clientWidth}`
+    `[${contextLabel}] Horizontal overflow detected: scrollWidth=${overflow.scrollWidth} > clientWidth=${overflow.clientWidth}`,
   ).toBeLessThanOrEqual(overflow.clientWidth);
 }
 
@@ -44,25 +44,27 @@ async function assertMinTouchTargets(page: Page, selector: string, minPx = 40): 
           width: rect.width,
           height: rect.height,
         };
-      })
+      }),
   );
 
   expect(boxes.length).toBeGreaterThan(0);
   for (const box of boxes) {
     expect(
       box.height >= minPx || box.width >= minPx,
-      `Control "${box.text}" (${box.width.toFixed(1)}x${box.height.toFixed(1)}) is smaller than ${minPx}px`
+      `Control "${box.text}" (${box.width.toFixed(1)}x${box.height.toFixed(1)}) is smaller than ${minPx}px`,
     ).toBe(true);
     expect(
       box.height,
-      `Control "${box.text}" height ${box.height.toFixed(1)}px is below ${minPx}px`
+      `Control "${box.text}" height ${box.height.toFixed(1)}px is below ${minPx}px`,
     ).toBeGreaterThanOrEqual(minPx);
   }
 }
 
 async function closeMobileSidebarIfOpen(page: Page): Promise<void> {
   const sidebar = page.locator('.ide-sidebar');
-  const closeDrawerBtn = page.locator('.sidebar-header .header-btn[aria-label="Collapse Side Bar"]');
+  const closeDrawerBtn = page.locator(
+    '.sidebar-header .header-btn[aria-label="Collapse Side Bar"]',
+  );
   if (await sidebar.isVisible()) {
     await closeDrawerBtn.click();
     await expect(sidebar).toBeHidden();
@@ -121,7 +123,10 @@ test.describe('WCAG 2.1 AA Accessibility, Overflow & Mobile Touch Gates', () => 
 
     // 1. Data Format Studio — Single Pane + >= 40px touch targets
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
-    await assertMinTouchTargets(page, '.mobile-controls-bar .tab-btn, .mobile-controls-bar .mode-switch-btn');
+    await assertMinTouchTargets(
+      page,
+      '.mobile-controls-bar .tab-btn, .mobile-controls-bar .mode-switch-btn',
+    );
     await assertMinTouchTargets(page, 'microtools-status-bar .status-btn');
     await assertWcagAndNoOverflow(page, 'Mobile Data Format Single Pane');
 

@@ -12,7 +12,7 @@ function canonicalJson(value: unknown): string {
     return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
   }
   const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-    a.localeCompare(b)
+    a.localeCompare(b),
   );
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
 }
@@ -172,10 +172,7 @@ export class StorageService {
   }
 
   /** Save a tool execution history entry, suppressing consecutive duplicates per tool and capping at 50 entries */
-  async saveToolHistory(entry: {
-    toolId: string;
-    inputs: Record<string, unknown>;
-  }): Promise<void> {
+  async saveToolHistory(entry: { toolId: string; inputs: Record<string, unknown> }): Promise<void> {
     try {
       const existingForTool = await this.db.history.where('toolId').equals(entry.toolId).toArray();
       existingForTool.sort((a, b) => b.timestamp - a.timestamp || (b.id ?? 0) - (a.id ?? 0));
@@ -257,7 +254,7 @@ export class StorageService {
       const byteSize = this.textEncoder.encode(JSON.stringify(record)).length;
       if (byteSize > MAX_TAB_STATE_BYTES) {
         console.warn(
-          `Skipping IndexedDB persistence for tab "${state.tabId}": payload (${byteSize} bytes) exceeds 2 MB limit.`
+          `Skipping IndexedDB persistence for tab "${state.tabId}": payload (${byteSize} bytes) exceeds 2 MB limit.`,
         );
         return { saved: false, reason: 'exceeds-limit', byteSize };
       }

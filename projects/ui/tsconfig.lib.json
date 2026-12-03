@@ -12,6 +12,6 @@
       "@microtools/core": ["../../dist/core"]
     }
   },
-  "include": ["src/**/*.ts"],
+  "include": ["**/*.ts"],
   "exclude": ["**/*.spec.ts"]
 }

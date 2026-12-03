@@ -93,12 +93,18 @@ describe('StatusBar Component', () => {
     expect(host.metricsClicked).toBe(true);
 
     expect(compiled.querySelector('[data-testid="status-active-tool"]')?.textContent).toContain(
-      'Data Format Studio'
+      'Data Format Studio',
     );
 
-    const inputLangBtn = compiled.querySelector('[data-testid="status-input-language-btn"]') as HTMLButtonElement;
-    const outputLangBtn = compiled.querySelector('[data-testid="status-output-language-btn"]') as HTMLButtonElement;
-    const editorModeBtn = compiled.querySelector('[data-testid="status-editor-mode-btn"]') as HTMLButtonElement;
+    const inputLangBtn = compiled.querySelector(
+      '[data-testid="status-input-language-btn"]',
+    ) as HTMLButtonElement;
+    const outputLangBtn = compiled.querySelector(
+      '[data-testid="status-output-language-btn"]',
+    ) as HTMLButtonElement;
+    const editorModeBtn = compiled.querySelector(
+      '[data-testid="status-editor-mode-btn"]',
+    ) as HTMLButtonElement;
 
     expect(inputLangBtn.textContent?.trim()).toBe('⚡ JSON');
     expect(outputLangBtn.textContent?.trim()).toBe('YAML');
@@ -132,9 +138,9 @@ describe('StatusBar Component', () => {
       isAutoDetected: true,
     });
     fixture.detectChanges();
-    expect(
-      compiled.querySelector('[data-testid="status-language-btn"]')?.textContent?.trim()
-    ).toBe('⚡ TypeScript');
+    expect(compiled.querySelector('[data-testid="status-language-btn"]')?.textContent?.trim()).toBe(
+      '⚡ TypeScript',
+    );
 
     host.languageState.set({
       mode: 'single',
@@ -143,9 +149,9 @@ describe('StatusBar Component', () => {
       isAutoDetected: false,
     });
     fixture.detectChanges();
-    expect(
-      compiled.querySelector('[data-testid="status-language-btn"]')?.textContent?.trim()
-    ).toBe('Rust');
+    expect(compiled.querySelector('[data-testid="status-language-btn"]')?.textContent?.trim()).toBe(
+      'Rust',
+    );
   });
 
   it('should hide language and editor mode controls when mode is none or activeTool is null', () => {
@@ -168,7 +174,7 @@ describe('StatusBar Component', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(
-      compiled.querySelector('[data-testid="status-editor-mode-btn"]')?.textContent?.trim()
+      compiled.querySelector('[data-testid="status-editor-mode-btn"]')?.textContent?.trim(),
     ).toBe('Plain Text');
   });
 

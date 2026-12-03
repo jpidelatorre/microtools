@@ -9,11 +9,7 @@ import {
 describe('DiffPreprocessingRegistry', () => {
   it('should register Collapse Whitespace, Ignore Casing, and Ignore Blank Lines extensions by default', () => {
     const all = defaultDiffPreprocessingRegistry.getAll();
-    expect(all.map((e) => e.id)).toEqual([
-      'collapseWhitespace',
-      'ignoreCase',
-      'ignoreEmptyLines',
-    ]);
+    expect(all.map((e) => e.id)).toEqual(['collapseWhitespace', 'ignoreCase', 'ignoreEmptyLines']);
     expect(all.map((e) => e.label)).toEqual([
       'Collapse Whitespace',
       'Ignore Casing',
@@ -67,9 +63,7 @@ describe('DiffPreprocessingRegistry', () => {
 
     expect(registry.get('stripComments')?.label).toBe('Strip Line Comments');
     expect(registry.getAll().length).toBe(4);
-    expect(
-      registry.apply('// comment\nconst x = 1;', ['stripComments'])
-    ).toBe('const x = 1;');
+    expect(registry.apply('// comment\nconst x = 1;', ['stripComments'])).toBe('const x = 1;');
 
     const emptyRegistry = new DiffPreprocessingRegistry();
     expect(emptyRegistry.getAll()).toEqual([]);

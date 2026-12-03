@@ -10,6 +10,7 @@ Review-time judgement calls for `microtools`. Mechanical formatting and typechec
 ## Styling
 
 - Use component-level CSS only. Never introduce Tailwind or external CSS frameworks.
+- Use native CSS nesting (`&`, `&:hover`, nested child selectors) inside component stylesheets to keep related rules grouped, readable, and concise.
 
 ## Accessibility & Color Contrast
 

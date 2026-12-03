@@ -5,7 +5,9 @@ test.describe('3-Tier Responsive Mobile & Tablet Seam', () => {
     await page.goto('/');
   });
 
-  test('adapts to mobile viewport (<768px) with Menu Bar toggles and mutual-exclusion drawers', async ({ page }) => {
+  test('adapts to mobile viewport (<768px) with Menu Bar toggles and mutual-exclusion drawers', async ({
+    page,
+  }) => {
     // Set mobile viewport
     await page.setViewportSize({ width: 375, height: 667 });
 
@@ -14,7 +16,9 @@ test.describe('3-Tier Responsive Mobile & Tablet Seam', () => {
     await expect(page.locator('microtools-activity-bar')).toHaveCount(0);
 
     const sidebar = page.locator('.ide-sidebar');
-    const closeDrawerBtn = page.locator('.sidebar-header .header-btn[aria-label="Collapse Side Bar"]');
+    const closeDrawerBtn = page.locator(
+      '.sidebar-header .header-btn[aria-label="Collapse Side Bar"]',
+    );
     const explorerToggle = page.locator('[data-testid="menubar-explorer-toggle"]');
     const hamburgerBtn = page.locator('.mobile-hamburger-btn');
 
@@ -42,7 +46,9 @@ test.describe('3-Tier Responsive Mobile & Tablet Seam', () => {
     await expect(sidebar).toBeHidden();
   });
 
-  test('adapts to tablet viewport (768px - 1023px) with left=0 push overlay drawer', async ({ page }) => {
+  test('adapts to tablet viewport (768px - 1023px) with left=0 push overlay drawer', async ({
+    page,
+  }) => {
     // Set tablet viewport
     await page.setViewportSize({ width: 850, height: 1024 });
 
@@ -66,7 +72,9 @@ test.describe('3-Tier Responsive Mobile & Tablet Seam', () => {
     await page.setViewportSize({ width: 375, height: 667 });
 
     const sidebar = page.locator('.ide-sidebar');
-    const closeDrawerBtn = page.locator('.sidebar-header .header-btn[aria-label="Collapse Side Bar"]');
+    const closeDrawerBtn = page.locator(
+      '.sidebar-header .header-btn[aria-label="Collapse Side Bar"]',
+    );
     if (await sidebar.isVisible()) {
       await closeDrawerBtn.click();
       await expect(sidebar).toBeHidden();

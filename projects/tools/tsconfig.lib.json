@@ -13,6 +13,6 @@
       "@microtools/ui": ["../../dist/ui"]
     }
   },
-  "include": ["src/**/*.ts"],
+  "include": ["**/*.ts"],
   "exclude": ["**/*.spec.ts"]
 }

@@ -46,7 +46,7 @@ export interface MicrotoolDefinition<TInput = Record<string, any>, TOutput = Rec
   category: ToolCategory;
   description: string;
   icon: string;
-  tags: string[];                        // Search keywords for multi-attribute indexing (e.g. ['json', 'yaml', 'formatter'])
+  tags: string[]; // Search keywords for multi-attribute indexing (e.g. ['json', 'yaml', 'formatter'])
   defaultSettings?: Record<string, any>; // Default per-tool settings persisted in IndexedDB
   inputs: MicrotoolInputParam[];
   outputs: MicrotoolOutputParam[];
@@ -116,7 +116,7 @@ export class ToolRegistryService {
       (tool) =>
         tool.name.toLowerCase().includes(q) ||
         tool.description.toLowerCase().includes(q) ||
-        tool.tags.some((tag) => tag.toLowerCase().includes(q))
+        tool.tags.some((tag) => tag.toLowerCase().includes(q)),
     );
   }
 }
@@ -189,7 +189,7 @@ DataFormatRegistry.register({
   fileExtensions: ['.json'],
   monacoLanguage: 'json',
   parse: (content) => JSON.parse(content),
-  stringify: (data, opts) => JSON.stringify(data, null, opts?.['indent'] || 2)
+  stringify: (data, opts) => JSON.stringify(data, null, opts?.['indent'] || 2),
 });
 
 // Built-in Default Extension 2: YAML Format Provider
@@ -199,7 +199,7 @@ DataFormatRegistry.register({
   fileExtensions: ['.yaml', '.yml'],
   monacoLanguage: 'yaml',
   parse: (content) => yamlParse(content),
-  stringify: (data, opts) => yamlStringify(data, opts)
+  stringify: (data, opts) => yamlStringify(data, opts),
 });
 
 // Built-in Default Extension 3: TOML Format Provider
@@ -209,7 +209,7 @@ DataFormatRegistry.register({
   fileExtensions: ['.toml'],
   monacoLanguage: 'toml',
   parse: (content) => tomlParse(content),
-  stringify: (data) => tomlStringify(data)
+  stringify: (data) => tomlStringify(data),
 });
 ```
 
@@ -246,9 +246,10 @@ StringTransformerRegistry.register({
   id: 'camel-case',
   name: 'camelCase',
   group: 'case',
-  transform: (str) => str.replace(/(?:^\w|[A-Z]|\b\w|\s+)/g, (match, index) =>
-    +match === 0 ? '' : index === 0 ? match.toLowerCase() : match.toUpperCase()
-  )
+  transform: (str) =>
+    str.replace(/(?:^\w|[A-Z]|\b\w|\s+)/g, (match, index) =>
+      +match === 0 ? '' : index === 0 ? match.toLowerCase() : match.toUpperCase(),
+    ),
 });
 
 // Built-in Default Extension: Base64 Encode
@@ -256,7 +257,7 @@ StringTransformerRegistry.register({
   id: 'base64-encode',
   name: 'Base64 Encode',
   group: 'encode',
-  transform: (str) => btoa(str)
+  transform: (str) => btoa(str),
 });
 ```
 
@@ -313,11 +314,11 @@ Heavy plugins that utilize Web Workers post standardized progress updates and li
 ```typescript
 export interface WorkerProgressMessage {
   type: 'PROGRESS' | 'PAUSED' | 'RESUMED' | 'CANCELLED' | 'COMPLETE' | 'ERROR';
-  progressPercent?: number;       // 0 to 100
-  elapsedTimeMs?: number;         // Time elapsed in ms
-  estimatedRemainingMs?: number;   // Estimated time remaining in ms
-  payload?: any;                  // Result buffer or data
-  error?: string;                 // Error message if type === 'ERROR'
+  progressPercent?: number; // 0 to 100
+  elapsedTimeMs?: number; // Time elapsed in ms
+  estimatedRemainingMs?: number; // Estimated time remaining in ms
+  payload?: any; // Result buffer or data
+  error?: string; // Error message if type === 'ERROR'
 }
 
 export interface WorkerControlMessage {
@@ -338,7 +339,9 @@ export interface WorkerControlMessage {
 ```typescript
 /// <reference lib="webworker" />
 
-self.onmessage = async (event: MessageEvent<{ fileBuffer: ArrayBuffer; format: string; quality: number }>) => {
+self.onmessage = async (
+  event: MessageEvent<{ fileBuffer: ArrayBuffer; format: string; quality: number }>,
+) => {
   const { fileBuffer, format, quality } = event.data;
 
   try {
@@ -376,10 +379,18 @@ export class ImageTranscoderPlugin implements MicrotoolDefinition {
 
   inputs = [
     { id: 'file', label: 'Image File', type: 'file' as const },
-    { id: 'format', label: 'Target Format', type: 'select' as const, defaultValue: 'webp',
-      options: [{ label: 'WebP', value: 'webp' }, { label: 'AVIF', value: 'avif' }, { label: 'PNG', value: 'png' }]
+    {
+      id: 'format',
+      label: 'Target Format',
+      type: 'select' as const,
+      defaultValue: 'webp',
+      options: [
+        { label: 'WebP', value: 'webp' },
+        { label: 'AVIF', value: 'avif' },
+        { label: 'PNG', value: 'png' },
+      ],
     },
-    { id: 'quality', label: 'Quality', type: 'number' as const, defaultValue: 0.85 }
+    { id: 'quality', label: 'Quality', type: 'number' as const, defaultValue: 0.85 },
   ];
 
   outputs = [{ id: 'resultImage', label: 'Converted Image', type: 'image' as const }];
@@ -389,10 +400,9 @@ export class ImageTranscoderPlugin implements MicrotoolDefinition {
 
   private getWorker(): Worker {
     if (!this.worker) {
-      this.worker = new Worker(
-        new URL('./image-transcoder.worker.ts', import.meta.url),
-        { type: 'module' }
-      );
+      this.worker = new Worker(new URL('./image-transcoder.worker.ts', import.meta.url), {
+        type: 'module',
+      });
     }
     return this.worker;
   }
@@ -414,10 +424,9 @@ export class ImageTranscoderPlugin implements MicrotoolDefinition {
       };
 
       // Transfer ArrayBuffer to worker zero-copy
-      worker.postMessage(
-        { fileBuffer, format: inputs.format, quality: inputs.quality },
-        [fileBuffer]
-      );
+      worker.postMessage({ fileBuffer, format: inputs.format, quality: inputs.quality }, [
+        fileBuffer,
+      ]);
     });
   }
 

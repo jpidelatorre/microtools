@@ -14,15 +14,14 @@ describe('textTransformerStudioUi', () => {
 
     const resolved = textTransformerStudioUi.resolveOutputComponent?.(
       { transformCategory: 'case', caseType: 'all' },
-      result
+      result,
     );
     expect(resolved?.component).toBe(AllCaseStylesView);
     expect(resolved?.inputs?.['items']).toBeDefined();
   });
 
   it('resolves TokenInspectorView for visual mode and null for raw mode', async () => {
-    const token =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig';
+    const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig';
     const result = await textTransformerStudio.execute({
       inputText: token,
       transformCategory: 'token',
@@ -30,19 +29,19 @@ describe('textTransformerStudioUi', () => {
 
     const visual = textTransformerStudioUi.resolveOutputComponent?.(
       { transformCategory: 'token', tokenViewMode: 'visual' },
-      result
+      result,
     );
     expect(visual?.component).toBe(TokenInspectorView);
 
     const legacyVisual = textTransformerStudioUi.resolveOutputComponent?.(
       { transformCategory: 'jwt' },
-      result
+      result,
     );
     expect(legacyVisual?.component).toBe(TokenInspectorView);
 
     const raw = textTransformerStudioUi.resolveOutputComponent?.(
       { transformCategory: 'token', tokenViewMode: 'raw' },
-      result
+      result,
     );
     expect(raw).toBeNull();
   });

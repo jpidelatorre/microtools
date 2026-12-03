@@ -25,7 +25,9 @@ test.describe('Offline Smoke & Production Build Artifact Gates', () => {
     // Data Format Studio continues converting offline
     await page.locator('[slot="input"] .native-textarea').fill('{"offline": true}');
     await page.locator('[data-testid="status-output-language-btn"]').click();
-    await page.locator('microtools-language-selector-dialog .lang-item', { hasText: 'YAML' }).click();
+    await page
+      .locator('microtools-language-selector-dialog .lang-item', { hasText: 'YAML' })
+      .click();
     await expect(page.locator('[slot="output"] .native-textarea')).toHaveValue(/offline: true/);
 
     // Reconnect briefly to open Diff Studio (ng serve dev mode does not run SW), then go offline again
@@ -54,7 +56,7 @@ test.describe('Offline Smoke & Production Build Artifact Gates', () => {
 
     expect(
       fs.existsSync(ngswPath),
-      'Production build output dist/microtools-app/browser/ngsw.json must exist (run npm run build first)'
+      'Production build output dist/microtools-app/browser/ngsw.json must exist (run npm run build first)',
     ).toBe(true);
 
     const ngsw = JSON.parse(fs.readFileSync(ngswPath, 'utf-8')) as {
@@ -72,12 +74,16 @@ test.describe('Offline Smoke & Production Build Artifact Gates', () => {
     const workerFiles = browserFiles.filter((f) => /^worker-[A-Z0-9]+\.js$/i.test(f));
     expect(workerFiles.length).toBe(2);
 
-    const workerContents = workerFiles.map((f) => fs.readFileSync(path.join(distBrowser, f), 'utf-8'));
+    const workerContents = workerFiles.map((f) =>
+      fs.readFileSync(path.join(distBrowser, f), 'utf-8'),
+    );
     // editor.worker and json.worker must both be present and prefetched
     for (const workerFile of workerFiles) {
       expect(prefetchedUrls).toContain(`/${workerFile}`);
     }
-    expect(workerContents.some((c) => c.includes('doValidation') && c.includes('doComplete'))).toBe(true);
+    expect(workerContents.some((c) => c.includes('doValidation') && c.includes('doComplete'))).toBe(
+      true,
+    );
 
     // Exclude papaparse and ts.worker from the entire dist/microtools-app/browser directory
     const jsFiles = browserFiles.filter((f) => f.endsWith('.js'));

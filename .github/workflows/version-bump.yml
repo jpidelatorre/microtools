@@ -1,0 +1,81 @@
+name: Version Bump
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: >-
+      !contains(github.event.head_commit.message, '[skip ci]') &&
+      github.actor != 'github-actions[bot]' &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - name: Determine semver bump from merged commits
+        id: detect
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { execSync } from 'node:child_process';
+          import { appendFileSync } from 'node:fs';
+
+          const before = process.env.BEFORE_SHA;
+          const after = process.env.AFTER_SHA;
+          const range =
+            before && !/^0+$/.test(before) ? `${before}..${after}` : `${after}~1..${after}`;
+
+          const subjects = execSync(`git log --format=%s ${range}`, { encoding: 'utf8' })
+            .split(/\r?\n/)
+            .filter(Boolean);
+          const bodies = execSync(`git log --format=%b ${range}`, { encoding: 'utf8' });
+
+          let releaseAs = '';
+          if (
+            /^[a-z]+(\([^)]+\))?!:/m.test(subjects.join('\n')) ||
+            /^BREAKING[ -]CHANGE:/m.test(bodies)
+          ) {
+            releaseAs = 'major';
+          } else if (subjects.some((s) => /^feat(\([^)]+\))?:/.test(s))) {
+            releaseAs = 'minor';
+          } else if (subjects.some((s) => /^(fix|perf|refactor)(\([^)]+\))?:/.test(s))) {
+            releaseAs = 'patch';
+          }
+
+          appendFileSync(process.env.GITHUB_OUTPUT, `release_as=${releaseAs}\n`);
+          console.log(`Detected bump: ${releaseAs || 'none'}`);
+          EOF
+
+      - name: Bump version and update changelog
+        if: steps.detect.outputs.release_as != ''
+        env:
+          RELEASE_AS: ${{ steps.detect.outputs.release_as }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npx commit-and-tag-version \
+            --skip.tag \
+            --release-as "$RELEASE_AS" \
+            --releaseCommitMessageFormat "chore(release): {{currentTag}} [skip ci]"
+          git push origin HEAD:main

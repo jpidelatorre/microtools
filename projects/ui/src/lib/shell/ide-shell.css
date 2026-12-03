@@ -24,13 +24,16 @@
   position: relative;
 
   /* Desktop Grid Template */
-  grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-auxiliary-height, 160px) var(--ide-statusbar-height, 24px);
+  grid-template-rows: var(--ide-menu-height, 35px) 1fr var(--ide-auxiliary-height, 160px) var(
+      --ide-statusbar-height,
+      24px
+    );
   grid-template-columns: var(--ide-sidebar-width, 260px) 1fr;
   grid-template-areas:
-    "menu menu"
-    "sidebar workspace"
-    "sidebar auxiliary"
-    "statusbar statusbar";
+    'menu menu'
+    'sidebar workspace'
+    'sidebar auxiliary'
+    'statusbar statusbar';
 }
 
 /* When Auxiliary panel is hidden / collapsed */
@@ -86,10 +89,10 @@
 .ide-container.tier-tablet {
   grid-template-columns: 1fr;
   grid-template-areas:
-    "menu"
-    "workspace"
-    "auxiliary"
-    "statusbar";
+    'menu'
+    'workspace'
+    'auxiliary'
+    'statusbar';
 }
 
 .ide-container.tier-tablet .ide-sidebar-splitter {
@@ -136,9 +139,9 @@
   grid-template-rows: var(--ide-menu-height, 44px) 1fr var(--ide-statusbar-height, 40px);
   grid-template-columns: 1fr;
   grid-template-areas:
-    "menu"
-    "workspace"
-    "statusbar";
+    'menu'
+    'workspace'
+    'statusbar';
 }
 
 .ide-container.mobile-layout .ide-sidebar-splitter,
@@ -210,9 +213,9 @@
     grid-template-rows: var(--ide-menu-height, 44px) 1fr var(--ide-statusbar-height, 40px);
     grid-template-columns: 1fr;
     grid-template-areas:
-      "menu"
-      "workspace"
-      "statusbar";
+      'menu'
+      'workspace'
+      'statusbar';
   }
 }
 

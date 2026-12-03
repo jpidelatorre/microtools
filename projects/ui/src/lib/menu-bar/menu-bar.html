@@ -97,7 +97,9 @@
       type="button"
       class="header-action-btn share-btn"
       (click)="shareClick.emit()"
-      [attr.aria-label]="shareCopied() ? 'Share URL copied to clipboard' : 'Share current tool state via micro-URL'"
+      [attr.aria-label]="
+        shareCopied() ? 'Share URL copied to clipboard' : 'Share current tool state via micro-URL'
+      "
       [title]="shareCopied() ? 'Copied!' : 'Share via Micro-URL'"
     >
       <span>{{ shareCopied() ? '✅ Copied!' : '🔗 Share' }}</span>

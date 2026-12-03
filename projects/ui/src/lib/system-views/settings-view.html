@@ -1,0 +1,204 @@
+<div class="system-view-content">
+  <header class="view-header">
+    <div class="view-badge">System View</div>
+    <h2 class="view-title">⚙️ Workspace Settings</h2>
+    <p class="view-subtitle">
+      Customize themes, typography, accessibility, and local storage preferences.
+    </p>
+  </header>
+
+  <!-- Theme Selection Section -->
+  <section class="settings-section" aria-labelledby="theme-heading">
+    <h3 id="theme-heading" class="section-title">Color Theme</h3>
+    <div class="theme-grid">
+      <button
+        type="button"
+        class="theme-card"
+        [class.active]="theme() === 'vs-dark'"
+        (click)="setTheme('vs-dark')"
+      >
+        <span class="theme-icon">🌙</span>
+        <div class="theme-info">
+          <span class="theme-name">Dark Mode</span>
+          <span class="theme-desc">Default modern dark IDE aesthetic</span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="theme-card"
+        [class.active]="theme() === 'vs-light'"
+        (click)="setTheme('vs-light')"
+      >
+        <span class="theme-icon">☀️</span>
+        <div class="theme-info">
+          <span class="theme-name">Light Mode</span>
+          <span class="theme-desc">Crisp high-contrast daylight theme</span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="theme-card"
+        [class.active]="theme() === 'auto'"
+        (click)="setTheme('auto')"
+      >
+        <span class="theme-icon">💻</span>
+        <div class="theme-info">
+          <span class="theme-name">System Default</span>
+          <span class="theme-desc">Matches OS color scheme automatically</span>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="theme-card"
+        [class.active]="theme() === 'hc-black'"
+        (click)="setTheme('hc-black')"
+      >
+        <span class="theme-icon">👁️</span>
+        <div class="theme-info">
+          <span class="theme-name">High Contrast</span>
+          <span class="theme-desc">Maximum legibility and strict borders</span>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- Typography Section -->
+  <section class="settings-section" aria-labelledby="typography-heading">
+    <h3 id="typography-heading" class="section-title">Typography &amp; Fonts</h3>
+    <div class="form-grid">
+      <label class="form-control">
+        <span class="control-label">UI Font Family</span>
+        <select
+          class="setting-select"
+          [value]="uiFont().family"
+          (change)="onFontFamilyChange('ui', $any($event.target).value)"
+        >
+          @for (font of uiFontOptions; track font) {
+            <option [value]="font">{{ font }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="form-control">
+        <span class="control-label">UI Font Size (px)</span>
+        <input
+          type="number"
+          class="setting-input"
+          [value]="uiFont().size"
+          min="10"
+          max="20"
+          (change)="onFontSizeChange('ui', +$any($event.target).value)"
+        />
+      </label>
+
+      <label class="form-control">
+        <span class="control-label">UI Letter Spacing (px)</span>
+        <input
+          type="number"
+          class="setting-input"
+          data-testid="ui-letter-spacing-input"
+          [value]="uiFont().letterSpacing"
+          min="-1"
+          max="3"
+          step="0.5"
+          (change)="onLetterSpacingChange('ui', +$any($event.target).value)"
+        />
+      </label>
+
+      <label class="form-control">
+        <span class="control-label">Editor Font Family</span>
+        <select
+          class="setting-select"
+          [value]="editorFont().family"
+          (change)="onFontFamilyChange('editor', $any($event.target).value)"
+        >
+          @for (font of editorFontOptions; track font) {
+            <option [value]="font">{{ font }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="form-control">
+        <span class="control-label">Editor Font Size (px)</span>
+        <input
+          type="number"
+          class="setting-input"
+          [value]="editorFont().size"
+          min="10"
+          max="24"
+          (change)="onFontSizeChange('editor', +$any($event.target).value)"
+        />
+      </label>
+
+      <label class="form-control">
+        <span class="control-label">Editor Letter Spacing (px)</span>
+        <input
+          type="number"
+          class="setting-input"
+          data-testid="editor-letter-spacing-input"
+          [value]="editorFont().letterSpacing"
+          min="-1"
+          max="3"
+          step="0.5"
+          (change)="onLetterSpacingChange('editor', +$any($event.target).value)"
+        />
+      </label>
+    </div>
+
+    <div class="live-font-preview" data-testid="live-font-preview">
+      <div class="preview-header">Live Font Preview</div>
+      <div class="preview-samples">
+        <div class="preview-sample-block">
+          <span class="preview-label">UI Typography</span>
+          <p class="preview-ui-sample">The quick brown fox jumps over the lazy dog — 0123456789</p>
+        </div>
+        <div class="preview-sample-block">
+          <span class="preview-label">Editor Typography</span>
+          <pre class="preview-editor-sample" tabindex="0">
+const microtools = &#123; offline: true, privacy: '100%' &#125;;</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Accessibility Section -->
+  <section class="settings-section" aria-labelledby="a11y-heading">
+    <h3 id="a11y-heading" class="section-title">Accessibility &amp; Motion</h3>
+    <label class="toggle-control">
+      <input
+        type="checkbox"
+        class="toggle-checkbox"
+        [checked]="reducedMotion()"
+        (change)="toggleReducedMotion($event)"
+      />
+      <div class="toggle-content">
+        <span class="toggle-title">Reduced Motion</span>
+        <span class="toggle-desc">Disables animations, transitions, and floating effects</span>
+      </div>
+    </label>
+  </section>
+
+  <!-- Privacy & Local Storage Section -->
+  <section class="settings-section" aria-labelledby="storage-heading">
+    <h3 id="storage-heading" class="section-title">Privacy &amp; Local Storage</h3>
+    <div class="storage-card">
+      <div class="storage-info">
+        <span class="storage-title">Local IndexedDB History</span>
+        <span class="storage-desc"
+          >All tool states, history, and pinned settings are stored strictly in your browser.</span
+        >
+      </div>
+      <button
+        type="button"
+        class="danger-btn"
+        (click)="clearAllStorage()"
+        [disabled]="storageCleared()"
+      >
+        {{ storageCleared() ? '✅ Cleared!' : 'Clear All History' }}
+      </button>
+    </div>
+  </section>
+</div>

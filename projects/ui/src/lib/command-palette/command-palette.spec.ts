@@ -204,13 +204,13 @@ describe('CommandPalette Component', () => {
         toolId: 'text-data-studio',
         inputs: { sourceText: `entry-${i + 1}` },
         timestamp: 1700000000000 + i * 1000,
-      }))
+      })),
     );
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
     const groupHeaders = Array.from(compiled.querySelectorAll('.palette-group-header')).map((el) =>
-      el.textContent?.trim()
+      el.textContent?.trim(),
     );
     expect(groupHeaders).toEqual(['Pinned / Favorites', 'Recent History', 'All Tools']);
 
