@@ -76,20 +76,24 @@
     "plugin-sdk": {
       "projectType": "library",
       "root": "projects/plugin-sdk",
-      "sourceRoot": "projects/plugin-sdk/src",
+      "sourceRoot": "projects/plugin-sdk",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/plugin-sdk/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/plugin-sdk/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/plugin-sdk/tsconfig.lib.json",
+            "outputPath": "dist/plugin-sdk"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -102,20 +106,24 @@
     "core": {
       "projectType": "library",
       "root": "projects/core",
-      "sourceRoot": "projects/core/src",
+      "sourceRoot": "projects/core",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/core/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/core/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/core/tsconfig.lib.json",
+            "outputPath": "dist/core"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -128,20 +136,24 @@
     "ui": {
       "projectType": "library",
       "root": "projects/ui",
-      "sourceRoot": "projects/ui/src",
+      "sourceRoot": "projects/ui",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/ui/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/ui/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/ui/tsconfig.lib.json",
+            "outputPath": "dist/ui"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
@@ -154,20 +166,24 @@
     "tools": {
       "projectType": "library",
       "root": "projects/tools",
-      "sourceRoot": "projects/tools/src",
+      "sourceRoot": "projects/tools",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/tools/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/tools/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/tools/tsconfig.lib.json",
+            "outputPath": "dist/tools"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",

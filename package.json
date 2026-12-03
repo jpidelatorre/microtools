@@ -13,7 +13,7 @@
     "build": "npm run build:libs && ng build microtools-app",
     "typecheck": "ngc -p projects/plugin-sdk/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/core/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/ui/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/tools/tsconfig.spec.json --noEmit --rootDir . && ngc -p projects/microtools-app/tsconfig.app.json --noEmit && ngc -p projects/microtools-app/tsconfig.spec.json --noEmit",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test --watch=false --runner-config=vitest-base.config.ts",
+    "test": "ng test --watch=false --runner-config=vitest-base.config.mts",
     "test:e2e": "playwright test",
     "changelog": "commit-and-tag-version --skip.bump --skip.tag --skip.commit --release-count 0",
     "release": "commit-and-tag-version",
@@ -51,7 +51,6 @@
     "husky": "^9.1.7",
     "jsdom": "31.0.1",
     "lint-staged": "^17.6.3",
-    "ng-packagr": "22.3.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
