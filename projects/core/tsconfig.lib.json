@@ -11,6 +11,6 @@
       "@microtools/plugin-sdk": ["../../dist/plugin-sdk"]
     }
   },
-  "include": ["src/**/*.ts"],
+  "include": ["**/*.ts"],
   "exclude": ["**/*.spec.ts"]
 }
