@@ -50,8 +50,8 @@ An offline-first, privacy-focused developer workstation and micro-utility suite.
 
 ### Prerequisites
 
-- Node.js (version 20 or newer recommended)
-- npm
+- Node.js (`>= 26.0.0`)
+- npm (`11`)
 
 ### Running Locally
 
@@ -72,3 +72,7 @@ An offline-first, privacy-focused developer workstation and micro-utility suite.
 ### Offline Installation
 
 When visiting the application in any modern browser, select the **Install** or **Add to Home Screen** prompt in the address bar to use Microtools completely offline.
+
+### Contributing & Toolchain
+
+See [docs/toolchain.md](docs/toolchain.md) for local verification commands, workspace conventions, CI quality gates, automated maintenance workflows, and release conventions.
