@@ -5,7 +5,7 @@ import { encodeBase64 } from './codecs';
 describe('JwtInspector', () => {
   function createSampleJwt(
     headerObj: Record<string, unknown>,
-    payloadObj: Record<string, unknown>
+    payloadObj: Record<string, unknown>,
   ): string {
     const header = encodeBase64(JSON.stringify(headerObj), true);
     const payload = encodeBase64(JSON.stringify(payloadObj), true);
@@ -16,7 +16,7 @@ describe('JwtInspector', () => {
   it('should decode and parse valid JWT header and payload', () => {
     const token = createSampleJwt(
       { alg: 'HS256', typ: 'JWT' },
-      { sub: '1234567890', name: 'Alice', admin: true }
+      { sub: '1234567890', name: 'Alice', admin: true },
     );
 
     const result = inspectJwt(token);
@@ -32,7 +32,7 @@ describe('JwtInspector', () => {
 
     const expiredToken = createSampleJwt(
       { alg: 'RS256', typ: 'JWT' },
-      { sub: 'user-1', exp: pastTime, iat: pastTime - 3600 }
+      { sub: 'user-1', exp: pastTime, iat: pastTime - 3600 },
     );
 
     const expiredResult = inspectJwt(expiredToken);
@@ -45,7 +45,7 @@ describe('JwtInspector', () => {
 
     const validToken = createSampleJwt(
       { alg: 'RS256', typ: 'JWT' },
-      { sub: 'user-2', exp: futureTime }
+      { sub: 'user-2', exp: futureTime },
     );
     const validResult = inspectJwt(validToken);
     expect(validResult.isExpired).toBe(false);

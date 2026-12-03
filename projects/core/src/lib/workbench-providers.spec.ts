@@ -117,7 +117,9 @@ describe('workbench-providers', () => {
     expect(await catalog.executeCommand('workbench.action.clearInput')).toBe(true);
     expect(execution.values()['text']).toBe('');
 
-    expect(catalog.getCommand('workbench.action.changeLanguageMode')?.defaultHotkey).toBe('Mod+Shift+L');
+    expect(catalog.getCommand('workbench.action.changeLanguageMode')?.defaultHotkey).toBe(
+      'Mod+Shift+L',
+    );
     expect(await catalog.executeCommand('workbench.action.changeLanguageMode')).toBe(true);
     expect(languagePicker.isOpen()).toBe(true);
     languagePicker.close();

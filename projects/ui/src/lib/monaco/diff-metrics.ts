@@ -9,9 +9,7 @@ export interface DiffMetrics {
 /**
  * Computes added/removed line counts and change block count from Monaco line changes.
  */
-export function computeDiffMetrics(
-  changes: readonly MonacoType.editor.ILineChange[]
-): DiffMetrics {
+export function computeDiffMetrics(changes: readonly MonacoType.editor.ILineChange[]): DiffMetrics {
   let added = 0;
   let removed = 0;
 

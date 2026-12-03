@@ -78,9 +78,13 @@
         @for (p of problems(); track p.id) {
           <div class="problem-item" [class]="'severity-' + p.severity">
             <span class="problem-icon" aria-hidden="true">
-              @if (p.severity === 'error') { 🔴 }
-              @else if (p.severity === 'warning') { 🟡 }
-              @else { ℹ️ }
+              @if (p.severity === 'error') {
+                🔴
+              } @else if (p.severity === 'warning') {
+                🟡
+              } @else {
+                ℹ️
+              }
             </span>
             <div class="problem-main">
               <span class="problem-msg">{{ p.message }}</span>
@@ -110,7 +114,9 @@
           <div class="metrics-grid">
             <div class="metric-card">
               <div class="metric-title">⏱️ Execution Time</div>
-              <div class="metric-value">{{ m.durationMs.toFixed(2) }} <span class="metric-unit">ms</span></div>
+              <div class="metric-value">
+                {{ m.durationMs.toFixed(2) }} <span class="metric-unit">ms</span>
+              </div>
               <div class="metric-desc">Sub-millisecond pure client processing</div>
             </div>
 
@@ -128,7 +134,11 @@
 
             <div class="metric-card">
               <div class="metric-title">📉 Size Delta</div>
-              <div class="metric-value" [class.negative]="m.changePercent < 0" [class.positive]="m.changePercent > 0">
+              <div
+                class="metric-value"
+                [class.negative]="m.changePercent < 0"
+                [class.positive]="m.changePercent > 0"
+              >
                 {{ m.changePercent > 0 ? '+' : '' }}{{ m.changePercent.toFixed(1) }}%
               </div>
               <div class="metric-desc">Payload transformation ratio</div>
@@ -149,7 +159,9 @@
         @for (log of logs(); track log.id) {
           <div class="log-entry" [class]="'status-' + log.status">
             <span class="log-time">{{ formatTime(log.timestamp) }}</span>
-            <span class="log-badge" [class]="'badge-' + log.status">[{{ log.status.toUpperCase() }}]</span>
+            <span class="log-badge" [class]="'badge-' + log.status"
+              >[{{ log.status.toUpperCase() }}]</span
+            >
             <span class="log-op">{{ log.operation }}</span>
             @if (log.details) {
               <span class="log-details">{{ log.details }}</span>

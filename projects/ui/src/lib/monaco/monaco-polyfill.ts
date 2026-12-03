@@ -1,5 +1,8 @@
 export function ensureMonacoPolyfills(): void {
-  if (typeof document !== 'undefined' && typeof (document as any).queryCommandSupported !== 'function') {
+  if (
+    typeof document !== 'undefined' &&
+    typeof (document as any).queryCommandSupported !== 'function'
+  ) {
     (document as any).queryCommandSupported = () => false;
   }
 

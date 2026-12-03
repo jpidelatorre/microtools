@@ -16,11 +16,7 @@
 
   <!-- Primary Side Bar Overlay Backdrop for Tablet & Mobile -->
   @if ((isTablet() || isMobile()) && sidebarVisible()) {
-    <div
-      class="ide-sidebar-backdrop"
-      (click)="backdropClick.emit()"
-      aria-hidden="true"
-    ></div>
+    <div class="ide-sidebar-backdrop" (click)="backdropClick.emit()" aria-hidden="true"></div>
   }
 
   <!-- Primary Side Bar Area -->

@@ -9,7 +9,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CommandDefinition, fuzzyMatch, HotkeyRegistryService, ToolHistoryEntry } from '@microtools/core';
+import {
+  CommandDefinition,
+  fuzzyMatch,
+  HotkeyRegistryService,
+  ToolHistoryEntry,
+} from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { formatHistoryPreview } from '../shared/history-preview';
 

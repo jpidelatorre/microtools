@@ -7,10 +7,7 @@ import { WorkspaceWelcome } from './workspace-welcome';
 @Component({
   imports: [WorkspaceWelcome],
   template: `
-    <microtools-workspace-welcome
-      [tools]="tools()"
-      (toolSelect)="onToolSelect($event)"
-    />
+    <microtools-workspace-welcome [tools]="tools()" (toolSelect)="onToolSelect($event)" />
   `,
 })
 class TestHostComponent {

@@ -72,23 +72,17 @@ class TestHostComponent {
     {
       id: 'tools',
       label: 'Tools',
-      items: [
-        { id: 'tools.diff', label: 'Diff Studio', icon: 'git-compare' },
-      ],
+      items: [{ id: 'tools.diff', label: 'Diff Studio', icon: 'git-compare' }],
     },
     {
       id: 'view',
       label: 'View',
-      items: [
-        { id: 'view.sidebar', label: 'Toggle Primary Side Bar', hotkey: 'Mod+B' },
-      ],
+      items: [{ id: 'view.sidebar', label: 'Toggle Primary Side Bar', hotkey: 'Mod+B' }],
     },
     {
       id: 'help',
       label: 'Help',
-      items: [
-        { id: 'help.shortcuts', label: 'Keyboard Shortcuts', hotkey: '?' },
-      ],
+      items: [{ id: 'help.shortcuts', label: 'Keyboard Shortcuts', hotkey: '?' }],
     },
   ]);
 
@@ -250,7 +244,9 @@ describe('MenuBar Component', () => {
     expect(host.mobileDrawerOpenEvents).toEqual([true]);
 
     // Clicking Explorer toggle closes mobile drawer and emits sidebarToggle
-    const explorerBtn = compiled.querySelector('[data-testid="menubar-explorer-toggle"]') as HTMLElement;
+    const explorerBtn = compiled.querySelector(
+      '[data-testid="menubar-explorer-toggle"]',
+    ) as HTMLElement;
     explorerBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     expect(document.querySelector('.mobile-drawer-sheet')).toBeNull();
@@ -264,7 +260,9 @@ describe('MenuBar Component', () => {
     expect(compiled.querySelector('.brand-title')).toBeNull();
     expect(compiled.querySelector('h1.sr-only')?.textContent?.trim()).toBe('Microtools');
 
-    const explorerBtn = compiled.querySelector('[data-testid="menubar-explorer-toggle"]') as HTMLElement;
+    const explorerBtn = compiled.querySelector(
+      '[data-testid="menubar-explorer-toggle"]',
+    ) as HTMLElement;
     expect(explorerBtn).toBeTruthy();
     expect(explorerBtn.getAttribute('aria-label')).toBe('Toggle Explorer');
     expect(explorerBtn.getAttribute('title')).toBe('Toggle Explorer (Mod+B)');

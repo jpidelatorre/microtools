@@ -106,7 +106,10 @@
               <ul id="explorer-section-favorites" class="tool-list" role="list">
                 @for (tool of favoriteTools(); track tool.id) {
                   <ng-container
-                    *ngTemplateOutlet="toolRow; context: { $implicit: tool, testIdPrefix: 'favorite-tool-item-' }"
+                    *ngTemplateOutlet="
+                      toolRow;
+                      context: { $implicit: tool, testIdPrefix: 'favorite-tool-item-' }
+                    "
                   />
                 }
               </ul>
@@ -147,7 +150,10 @@
                 <ul [id]="sectionDomId(group.sectionId)" class="tool-list" role="list">
                   @for (tool of group.tools; track tool.id) {
                     <ng-container
-                      *ngTemplateOutlet="toolRow; context: { $implicit: tool, testIdPrefix: 'tool-tree-item-' }"
+                      *ngTemplateOutlet="
+                        toolRow;
+                        context: { $implicit: tool, testIdPrefix: 'tool-tree-item-' }
+                      "
                     />
                   }
                 </ul>

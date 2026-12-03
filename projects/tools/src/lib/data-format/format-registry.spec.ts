@@ -51,11 +51,15 @@ describe('DataFormatRegistry and Built-in Extensions', () => {
 
     it('should detect TOML configurations', () => {
       expect(detectFormat('[owner]\nname = "Tom"')).toBe('toml');
-      expect(detectFormat('title = "TOML Example"\n[database]\nserver = "192.168.1.1"')).toBe('toml');
+      expect(detectFormat('title = "TOML Example"\n[database]\nserver = "192.168.1.1"')).toBe(
+        'toml',
+      );
     });
 
     it('should detect YAML mappings and lists', () => {
-      expect(detectFormat('name: Microtools\nversion: 1.0.0\nfeatures:\n  - fast\n  - offline')).toBe('yaml');
+      expect(
+        detectFormat('name: Microtools\nversion: 1.0.0\nfeatures:\n  - fast\n  - offline'),
+      ).toBe('yaml');
     });
 
     it('should respect detectPriority regardless of registration order', () => {

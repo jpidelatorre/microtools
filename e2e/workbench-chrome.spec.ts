@@ -6,7 +6,9 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await page.goto('/');
   });
 
-  test('Settings letterSpacing + Live Font Preview updates CSS tokens and Monaco', async ({ page }) => {
+  test('Settings letterSpacing + Live Font Preview updates CSS tokens and Monaco', async ({
+    page,
+  }) => {
     const errors = attachErrorTrackers(page);
 
     await page.locator('.settings-btn').click();
@@ -20,7 +22,7 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await editorLetterSpacing.dispatchEvent('change');
 
     const cssVar = await page.evaluate(() =>
-      document.documentElement.style.getPropertyValue('--ide-letter-spacing-editor')
+      document.documentElement.style.getPropertyValue('--ide-letter-spacing-editor'),
     );
     expect(cssVar).toBe('2px');
 
@@ -45,7 +47,9 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     // Switch back to Data Format Studio -> still Plain Text
     await page.locator('.tab-item', { hasText: 'Data Format Studio' }).click();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
-    await expect(page.locator('[data-testid="status-editor-mode-btn"]')).toContainText('Plain Text');
+    await expect(page.locator('[data-testid="status-editor-mode-btn"]')).toContainText(
+      'Plain Text',
+    );
 
     // Wait for debounced IndexedDB write
     await page.waitForTimeout(500);
@@ -55,7 +59,7 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
     await page.locator('[data-testid="status-editor-mode-btn"]').click();
     await expect(page.locator('[slot="input"] .native-textarea')).toHaveValue(
-      '{"persisted": "yes", "count": 42}'
+      '{"persisted": "yes", "count": 42}',
     );
 
     errors.assertNoErrors();
@@ -79,7 +83,9 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await page.locator('.top-menu-btn', { hasText: 'Tools' }).click();
     const toolsDropdown = page.locator('.menu-dropdown');
     await expect(toolsDropdown).toBeVisible();
-    await expect(toolsDropdown.locator('.menu-item-btn', { hasText: 'Diff Studio' }).first()).toBeVisible();
+    await expect(
+      toolsDropdown.locator('.menu-item-btn', { hasText: 'Diff Studio' }).first(),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
 
     // Verify Pinned Tools in Command Palette empty-query view
@@ -118,7 +124,9 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
 
     // Verify Status Bar Online pill and active tool
     await expect(page.locator('[data-testid="status-network-pill"]')).toContainText('Online');
-    await expect(page.locator('[data-testid="status-active-tool"]')).toContainText('Data Format Studio');
+    await expect(page.locator('[data-testid="status-active-tool"]')).toContainText(
+      'Data Format Studio',
+    );
 
     // Open Diff Studio, modify inputs, and click Share
     await page.locator('[data-testid="tool-tree-item-diff-studio"]').click();
@@ -148,8 +156,12 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await expect(freshPage.locator('.tab-item.active')).toContainText('Diff Studio');
     await expect(freshPage.locator('[data-testid="status-language-btn"]')).toContainText('Rust');
     await freshPage.locator('[data-testid="status-editor-mode-btn"]').click();
-    await expect(freshPage.locator('textarea[aria-label="Original text"]')).toHaveValue('alpha\nbeta');
-    await expect(freshPage.locator('textarea[aria-label="Modified text"]')).toHaveValue('alpha\ngamma');
+    await expect(freshPage.locator('textarea[aria-label="Original text"]')).toHaveValue(
+      'alpha\nbeta',
+    );
+    await expect(freshPage.locator('textarea[aria-label="Modified text"]')).toHaveValue(
+      'alpha\ngamma',
+    );
     freshErrors.assertNoErrors();
     await freshPage.close();
 

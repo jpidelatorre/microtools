@@ -64,11 +64,12 @@ function formatRelativeDuration(diffSeconds: number): string {
 function formatClaimTimestamp(
   key: string,
   value: number,
-  nowSec: number
+  nowSec: number,
 ): { formatted: string; relative: string } {
   const iso = new Date(value * 1000).toISOString();
   const diff = value - nowSec;
-  const rel = diff >= 0 ? `in ${formatRelativeDuration(diff)}` : `${formatRelativeDuration(diff)} ago`;
+  const rel =
+    diff >= 0 ? `in ${formatRelativeDuration(diff)}` : `${formatRelativeDuration(diff)} ago`;
 
   if (key === 'exp') {
     return {
@@ -119,7 +120,7 @@ export const jwtTokenDecoder: TokenDecoderExtension = {
     const parts = cleanToken.split('.');
     if (parts.length !== 3) {
       return invalidJwtResult(
-        `Invalid JWT format: expected 3 dot-separated parts, found ${parts.length}`
+        `Invalid JWT format: expected 3 dot-separated parts, found ${parts.length}`,
       );
     }
 
@@ -134,14 +135,10 @@ export const jwtTokenDecoder: TokenDecoderExtension = {
 
       if (typeof payload['exp'] === 'number' && payload['exp'] < nowSec) {
         status = 'expired';
-        warnings.push(
-          `Token expired at ${new Date(payload['exp'] * 1000).toISOString()}`
-        );
+        warnings.push(`Token expired at ${new Date(payload['exp'] * 1000).toISOString()}`);
       } else if (typeof payload['nbf'] === 'number' && payload['nbf'] > nowSec) {
         status = 'not-yet-valid';
-        warnings.push(
-          `Token not valid before ${new Date(payload['nbf'] * 1000).toISOString()}`
-        );
+        warnings.push(`Token not valid before ${new Date(payload['nbf'] * 1000).toISOString()}`);
       }
 
       const badges: TokenBadge[] = [];
@@ -195,7 +192,7 @@ export const jwtTokenDecoder: TokenDecoderExtension = {
       };
     } catch (e) {
       return invalidJwtResult(
-        `Failed to decode JWT: ${e instanceof Error ? e.message : String(e)}`
+        `Failed to decode JWT: ${e instanceof Error ? e.message : String(e)}`,
       );
     }
   },

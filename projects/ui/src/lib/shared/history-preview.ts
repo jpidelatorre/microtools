@@ -7,7 +7,7 @@ import { ToolHistoryEntry } from '@microtools/core';
 export function formatHistoryPreview(
   entry: ToolHistoryEntry,
   maxLength: number,
-  fallback: string
+  fallback: string,
 ): string {
   for (const val of Object.values(entry.inputs ?? {})) {
     if (typeof val === 'string' && val.trim().length > 0) {

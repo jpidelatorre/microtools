@@ -66,7 +66,7 @@ export class ToolExplorer {
   readonly isSearchActive = computed<boolean>(() => this.searchQuery().trim().length > 0);
 
   private readonly collapsedSectionSet = computed<Set<string>>(
-    () => new Set(this.collapsedSections())
+    () => new Set(this.collapsedSections()),
   );
 
   /** Filtered tools matching search query */
@@ -125,11 +125,11 @@ export class ToolExplorer {
     () =>
       this.favoriteTools().length > 0 ||
       this.groupedTools().length > 0 ||
-      this.filteredHistory().length > 0
+      this.filteredHistory().length > 0,
   );
 
   readonly showClearHistory = computed<boolean>(
-    () => this.recentHistory().length > 0 && !this.isSearchActive()
+    () => this.recentHistory().length > 0 && !this.isSearchActive(),
   );
 
   onSearchInput(event: Event): void {

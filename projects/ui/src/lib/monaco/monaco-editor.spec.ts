@@ -183,12 +183,16 @@ describe('MonacoEditor', () => {
           fontFamily: current.family,
           fontSize: 18,
           letterSpacing: current.letterSpacing,
-        })
+        }),
       );
       expect(mockMonacoApi.editor.remeasureFonts).not.toHaveBeenCalled();
 
       // Changing fontFamily should call remeasureFonts()
-      themeService.setEditorFont({ family: 'Fira Code, monospace', size: 18, letterSpacing: current.letterSpacing });
+      themeService.setEditorFont({
+        family: 'Fira Code, monospace',
+        size: 18,
+        letterSpacing: current.letterSpacing,
+      });
       fixture.detectChanges();
       expect(mockMonacoApi.editor.remeasureFonts).toHaveBeenCalledTimes(1);
 

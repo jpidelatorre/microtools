@@ -59,12 +59,7 @@ describe('SystemView Component', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [TestHostComponent],
-      providers: [
-        ThemeService,
-        StorageService,
-        ActionCatalogService,
-        HotkeyRegistryService,
-      ],
+      providers: [ThemeService, StorageService, ActionCatalogService, HotkeyRegistryService],
     }).compileComponents();
 
     const catalog = TestBed.inject(ActionCatalogService);
@@ -97,8 +92,12 @@ describe('SystemView Component', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const uiSpacingInput = compiled.querySelector('[data-testid="ui-letter-spacing-input"]') as HTMLInputElement;
-    const editorSpacingInput = compiled.querySelector('[data-testid="editor-letter-spacing-input"]') as HTMLInputElement;
+    const uiSpacingInput = compiled.querySelector(
+      '[data-testid="ui-letter-spacing-input"]',
+    ) as HTMLInputElement;
+    const editorSpacingInput = compiled.querySelector(
+      '[data-testid="editor-letter-spacing-input"]',
+    ) as HTMLInputElement;
     expect(uiSpacingInput).toBeTruthy();
     expect(editorSpacingInput).toBeTruthy();
     expect(uiSpacingInput.min).toBe('-1');
@@ -123,8 +122,12 @@ describe('SystemView Component', () => {
     const editorPreview = previewBox.querySelector('.preview-editor-sample') as HTMLElement;
     expect(uiPreview).toBeTruthy();
     expect(editorPreview).toBeTruthy();
-    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-ui')).toBe('1.5px');
-    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-editor')).toBe('0.5px');
+    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-ui')).toBe(
+      '1.5px',
+    );
+    expect(document.documentElement.style.getPropertyValue('--ide-letter-spacing-editor')).toBe(
+      '0.5px',
+    );
   });
 
   it('should describe redesigned studios accurately in Documentation view without CSV', () => {

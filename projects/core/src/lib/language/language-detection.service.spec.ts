@@ -75,44 +75,46 @@ describe('LanguageDetectionService', () => {
 
     expect(
       service.detect(
-        'export interface User {\n  id: string;\n  count: number;\n}\nconst u: User = { id: "1", count: 2 };'
-      )
+        'export interface User {\n  id: string;\n  count: number;\n}\nconst u: User = { id: "1", count: 2 };',
+      ),
     ).toBe('typescript');
 
     expect(
       service.detect(
-        'const sum = (a, b) => a + b;\nmodule.exports = { sum };\nconsole.log(sum(1, 2));'
-      )
+        'const sum = (a, b) => a + b;\nmodule.exports = { sum };\nconsole.log(sum(1, 2));',
+      ),
     ).toBe('javascript');
 
     expect(
       service.detect(
-        'def greet(name: str) -> str:\n    return f"Hello {name}"\n\nif __name__ == "__main__":\n    print(greet("world"))'
-      )
+        'def greet(name: str) -> str:\n    return f"Hello {name}"\n\nif __name__ == "__main__":\n    print(greet("world"))',
+      ),
     ).toBe('python');
 
     expect(
-      service.detect('fn main() {\n    let mut count = 0;\n    println!("Count: {}", count);\n}')
+      service.detect('fn main() {\n    let mut count = 0;\n    println!("Count: {}", count);\n}'),
     ).toBe('rust');
 
     expect(
-      service.detect('package main\n\nimport "fmt"\n\nfunc main() {\n    fmt.Println("hi")\n}')
+      service.detect('package main\n\nimport "fmt"\n\nfunc main() {\n    fmt.Println("hi")\n}'),
     ).toBe('go');
 
     expect(
-      service.detect('SELECT u.id, u.email FROM users u INNER JOIN orders o ON o.user_id = u.id;')
+      service.detect('SELECT u.id, u.email FROM users u INNER JOIN orders o ON o.user_id = u.id;'),
     ).toBe('sql');
 
     expect(
-      service.detect('.btn-primary {\n  display: flex;\n  background-color: var(--accent);\n}')
+      service.detect('.btn-primary {\n  display: flex;\n  background-color: var(--accent);\n}'),
     ).toBe('css');
 
-    expect(
-      service.detect('FROM node:22-alpine\nWORKDIR /app\nCOPY . .\nRUN npm ci')
-    ).toBe('dockerfile');
+    expect(service.detect('FROM node:22-alpine\nWORKDIR /app\nCOPY . .\nRUN npm ci')).toBe(
+      'dockerfile',
+    );
 
     expect(
-      service.detect('# Heading\n\nSee [docs](https://example.com) for details.\n\n```ts\nconst x = 1;\n```')
+      service.detect(
+        '# Heading\n\nSee [docs](https://example.com) for details.\n\n```ts\nconst x = 1;\n```',
+      ),
     ).toBe('markdown');
   });
 
@@ -129,7 +131,9 @@ describe('LanguageDetectionService', () => {
 
   it('detects valid JSON larger than the 12 KB Stage-2 heuristic prefix', () => {
     const service = setup();
-    const largeJson = JSON.stringify({ items: Array.from({ length: 2000 }, (_, i) => ({ id: i })) });
+    const largeJson = JSON.stringify({
+      items: Array.from({ length: 2000 }, (_, i) => ({ id: i })),
+    });
     expect(largeJson.length).toBeGreaterThan(12_288);
     expect(service.detect(largeJson)).toBe('json');
   });

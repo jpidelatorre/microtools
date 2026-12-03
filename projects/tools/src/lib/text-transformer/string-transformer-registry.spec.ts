@@ -46,7 +46,7 @@ describe('StringTransformerRegistry', () => {
 
     expect(registry.transform('camel', 'hello world\nfoo_bar')).toBe('helloWorld\nfooBar');
     expect(registry.transform('slug', 'Café Crème!\nHello, World 2026')).toBe(
-      'cafe-creme\nhello-world-2026'
+      'cafe-creme\nhello-world-2026',
     );
   });
 

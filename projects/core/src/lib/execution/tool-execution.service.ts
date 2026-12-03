@@ -91,11 +91,9 @@ export class ToolExecutionService {
       const vals = this._values();
       const inputParam = tool.inputs.find((p) => p.id === config.inputParamId);
       const outputParam = tool.inputs.find((p) => p.id === config.outputParamId);
-      const inputSelected = String(
-        vals[config.inputParamId] ?? inputParam?.defaultValue ?? 'auto'
-      );
+      const inputSelected = String(vals[config.inputParamId] ?? inputParam?.defaultValue ?? 'auto');
       const outputSelected = String(
-        vals[config.outputParamId] ?? outputParam?.defaultValue ?? 'same'
+        vals[config.outputParamId] ?? outputParam?.defaultValue ?? 'same',
       );
       const resultLangs = this._result().languages;
       const inputResolved =
@@ -154,7 +152,7 @@ export class ToolExecutionService {
     if (dynamicLang) return dynamicLang;
 
     const primaryInput = tool.inputs.find(
-      (param) => resolveInputRole(param, tool.inputs, tool.workspaceType) === 'primary'
+      (param) => resolveInputRole(param, tool.inputs, tool.workspaceType) === 'primary',
     );
     return primaryInput?.language ?? 'plaintext';
   });
@@ -192,7 +190,7 @@ export class ToolExecutionService {
   loadTool(
     tool: MicrotoolDefinition | null,
     initialValues?: Record<string, unknown>,
-    initialSelectedLanguage?: 'auto' | string
+    initialSelectedLanguage?: 'auto' | string,
   ): void {
     this.cancelPendingExecution();
     this.cancelPendingDetection();
@@ -294,7 +292,10 @@ export class ToolExecutionService {
       }
       return next;
     });
-    if ((tool.languageConfig?.mode ?? 'single') === 'single' && this._selectedLanguage() === 'auto') {
+    if (
+      (tool.languageConfig?.mode ?? 'single') === 'single' &&
+      this._selectedLanguage() === 'auto'
+    ) {
       this.detectNow();
     }
     this.scheduleExecution();
@@ -305,10 +306,10 @@ export class ToolExecutionService {
     if (!tool) return;
 
     const primary = tool.inputs.find(
-      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'primary'
+      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'primary',
     );
     const secondary = tool.inputs.find(
-      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'secondary'
+      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'secondary',
     );
     if (!primary || !secondary) return;
 
@@ -317,7 +318,10 @@ export class ToolExecutionService {
       [primary.id]: current[secondary.id],
       [secondary.id]: current[primary.id],
     }));
-    if ((tool.languageConfig?.mode ?? 'single') === 'single' && this._selectedLanguage() === 'auto') {
+    if (
+      (tool.languageConfig?.mode ?? 'single') === 'single' &&
+      this._selectedLanguage() === 'auto'
+    ) {
       this.detectNow();
     }
     this.scheduleExecution();
@@ -356,7 +360,7 @@ export class ToolExecutionService {
 
   private scheduleDetectionForUpdates(
     tool: MicrotoolDefinition,
-    updates: ReadonlyArray<{ paramId: string; prev: unknown; next: unknown }>
+    updates: ReadonlyArray<{ paramId: string; prev: unknown; next: unknown }>,
   ): void {
     const config = tool.languageConfig ?? { mode: 'single' };
     if (config.mode !== 'single' || this._selectedLanguage() !== 'auto') {
@@ -400,13 +404,14 @@ export class ToolExecutionService {
 
     const vals = this._values();
     const primary = tool.inputs.find(
-      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'primary'
+      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'primary',
     );
     const secondary = tool.inputs.find(
-      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'secondary'
+      (p) => resolveInputRole(p, tool.inputs, tool.workspaceType) === 'secondary',
     );
 
-    const primaryText = primary && typeof vals[primary.id] === 'string' ? (vals[primary.id] as string) : '';
+    const primaryText =
+      primary && typeof vals[primary.id] === 'string' ? (vals[primary.id] as string) : '';
     const primaryDetected = this.languageDetection.detect(primaryText);
     if (primaryDetected !== 'plaintext') {
       this._detectedLanguage.set(primaryDetected);
@@ -478,7 +483,7 @@ export class ToolExecutionService {
           (err: unknown) => {
             if (runId !== this.currentRunId || controller.signal.aborted) return;
             this.recordExecutionError(tool, snapshot, err, startTime);
-          }
+          },
         );
       } else {
         const durationMs = performance.now() - startTime;
@@ -493,7 +498,7 @@ export class ToolExecutionService {
     tool: MicrotoolDefinition,
     snapshot: Record<string, unknown>,
     err: unknown,
-    startTime: number
+    startTime: number,
   ): void {
     const durationMs = performance.now() - startTime;
     const errorResult: MicrotoolExecutionResult = {
@@ -508,7 +513,7 @@ export class ToolExecutionService {
     tool: MicrotoolDefinition,
     values: Record<string, unknown>,
     execResult: MicrotoolExecutionResult,
-    durationMs: number
+    durationMs: number,
   ): void {
     this._result.set(execResult);
     this._lastDurationMs.set(durationMs);
