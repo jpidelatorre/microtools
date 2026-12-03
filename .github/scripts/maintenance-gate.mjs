@@ -210,23 +210,31 @@ export function createGitHubClient({
     return response.json();
   }
 
+  async function paginate(buildPath) {
+    const items = [];
+    for (let page = 1; page <= 10; page += 1) {
+      const batch = await request(buildPath(page));
+      items.push(...batch);
+      if (batch.length < 100) {
+        break;
+      }
+    }
+    return items;
+  }
+
   return {
     async listOpenIssues() {
-      const issues = [];
-      for (let page = 1; page <= 10; page += 1) {
-        const batch = await request(
+      const items = await paginate(
+        (page) =>
           `/repos/${owner}/${repo}/issues?state=open&labels=maintenance&per_page=100&page=${page}`,
-        );
-        for (const item of batch) {
-          if (!item.pull_request) {
-            issues.push(item);
-          }
-        }
-        if (batch.length < 100) {
-          break;
-        }
-      }
-      return issues;
+      );
+      return items.filter((item) => !item.pull_request);
+    },
+
+    listOpenPulls() {
+      return paginate(
+        (page) => `/repos/${owner}/${repo}/pulls?state=open&per_page=100&page=${page}`,
+      );
     },
 
     createIssue(payload) {

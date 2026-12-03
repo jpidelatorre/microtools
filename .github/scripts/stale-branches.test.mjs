@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { findStaleBranches, syncStaleBranchesGate } from './stale-branches.mjs';
+import { findStaleBranches, listOpenPrHeads, syncStaleBranchesGate } from './stale-branches.mjs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -80,5 +80,23 @@ describe('stale-branches', () => {
 
     assert.equal(closedRes.action, 'closed');
     assert.equal(calls.at(-1).payload.state, 'closed');
+  });
+
+  it('listOpenPrHeads collects head refs from client.listOpenPulls()', async () => {
+    let called = 0;
+    const client = {
+      async listOpenPulls() {
+        called += 1;
+        return [
+          { number: 1, head: { ref: 'feat/one' } },
+          { number: 2, head: {} },
+          { number: 3, head: { ref: 'fix/two' } },
+        ];
+      },
+    };
+
+    const heads = await listOpenPrHeads(client);
+    assert.equal(called, 1);
+    assert.deepEqual([...heads].sort(), ['feat/one', 'fix/two']);
   });
 });

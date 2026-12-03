@@ -258,4 +258,43 @@ describe('maintenance-gate', () => {
     assert.equal(requests[1].method, 'POST');
     assert.match(requests[1].url, /\/repos\/jpidelatorre\/microtools\/issues$/);
   });
+
+  it('createGitHubClient.listOpenPulls paginates open PRs up to 10 pages', async () => {
+    const requestedUrls = [];
+    let pageCalls = 0;
+    const mockFetch = async (url) => {
+      requestedUrls.push(url);
+      pageCalls += 1;
+      const batch =
+        pageCalls === 1
+          ? Array.from({ length: 100 }, (_, i) => ({ number: i + 1, head: { ref: `pr-${i + 1}` } }))
+          : [{ number: 101, head: { ref: 'pr-101' } }];
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return batch;
+        },
+      };
+    };
+
+    const client = createGitHubClient({
+      token: 'test-token',
+      owner: 'jpidelatorre',
+      repo: 'microtools',
+      fetchImpl: mockFetch,
+    });
+
+    const pulls = await client.listOpenPulls();
+    assert.equal(pulls.length, 101);
+    assert.equal(requestedUrls.length, 2);
+    assert.match(
+      requestedUrls[0],
+      /\/repos\/jpidelatorre\/microtools\/pulls\?state=open&per_page=100&page=1$/,
+    );
+    assert.match(
+      requestedUrls[1],
+      /\/repos\/jpidelatorre\/microtools\/pulls\?state=open&per_page=100&page=2$/,
+    );
+  });
 });
