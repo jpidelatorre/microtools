@@ -1,0 +1,68 @@
+name: GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Extract matching CHANGELOG.md section
+        id: notes
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+
+          const tag = process.env.TAG_NAME;
+          const version = tag.replace(/^v/, '');
+          const changelog = readFileSync('CHANGELOG.md', 'utf8');
+          const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const headingRe = new RegExp(`^##\\s+(?:\\[${escaped}\\]|${escaped})(?:\\s|\\(|$)`, 'm');
+          const match = headingRe.exec(changelog);
+
+          if (!match) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'found=false\n');
+            console.log(`No CHANGELOG.md section found for ${version}; will use generated notes.`);
+            process.exit(0);
+          }
+
+          const lineEnd = changelog.indexOf('\n', match.index);
+          const rest = lineEnd === -1 ? '' : changelog.slice(lineEnd + 1);
+          const nextHeading = rest.search(/^##\s+/m);
+          const section = (nextHeading === -1 ? rest : rest.slice(0, nextHeading)).trim();
+
+          if (!section) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'found=false\n');
+            process.exit(0);
+          }
+
+          writeFileSync('release-notes.md', `${section}\n`);
+          appendFileSync(process.env.GITHUB_OUTPUT, 'found=true\n');
+          EOF
+
+      - name: Create GitHub Release from CHANGELOG.md
+        if: steps.notes.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: gh release create "$TAG_NAME" --title "$TAG_NAME" --notes-file release-notes.md
+
+      - name: Create GitHub Release with generated notes fallback
+        if: steps.notes.outputs.found != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: gh release create "$TAG_NAME" --title "$TAG_NAME" --generate-notes
