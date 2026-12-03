@@ -212,6 +212,7 @@ export class MonacoDiff {
         this.appliedLetterSpacing = font.letterSpacing;
         if (fontMetricsChanged) {
           this.monacoApi.editor.remeasureFonts();
+          this.monacoLoader.remeasureWhenFontLoaded(this.monacoApi, font.size, font.family);
         }
       }
     });
@@ -259,6 +260,7 @@ export class MonacoDiff {
           automaticLayout: false,
         });
         this.diffEditorInstance.set(editor);
+        this.monacoLoader.remeasureWhenFontLoaded(this.monacoApi, font.size, font.family);
         editor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
         editor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
 

@@ -71,6 +71,7 @@ export class MonacoLoaderService {
 
   private monacoPromise: Promise<typeof MonacoType> | null = null;
   private readonly registeredLanguages = new Set<string>();
+  private fontListenersAttached = false;
 
   /**
    * Returns all custom or override language contributions registered via `provideMonacoLanguages`.
@@ -98,10 +99,45 @@ export class MonacoLoaderService {
         const monaco = await import('monaco-editor');
         this.disableTypeScriptWorkerDiagnostics(monaco);
         this.registerAllLanguages(monaco);
+        this.attachFontRemeasureListeners(monaco);
         return monaco;
       })();
     }
     return this.monacoPromise;
+  }
+
+  /**
+   * Ensures Monaco remeasures font metrics once the requested font family finishes loading.
+   */
+  remeasureWhenFontLoaded(
+    monaco: typeof MonacoType,
+    fontSize: number,
+    fontFamily: string
+  ): void {
+    if (typeof document === 'undefined' || !document.fonts?.load) {
+      return;
+    }
+    void document.fonts
+      .load(`${fontSize}px ${fontFamily}`)
+      .then(() => {
+        monaco.editor?.remeasureFonts?.();
+      })
+      .catch(() => {});
+  }
+
+  private attachFontRemeasureListeners(monaco: typeof MonacoType): void {
+    if (this.fontListenersAttached || typeof document === 'undefined' || !document.fonts) {
+      return;
+    }
+    this.fontListenersAttached = true;
+
+    void document.fonts.ready.then(() => {
+      monaco.editor?.remeasureFonts?.();
+    });
+
+    document.fonts.addEventListener?.('loadingdone', () => {
+      monaco.editor?.remeasureFonts?.();
+    });
   }
 
   private configureEnvironment(): void {
