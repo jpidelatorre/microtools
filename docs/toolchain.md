@@ -20,10 +20,12 @@
 
 ## 3. CI & Quality Gates
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every pull request and push to `main`:
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every pull request, push to `main`, and manual `workflow_dispatch` using the shared [.github/actions/setup-workspace/action.yml](../.github/actions/setup-workspace/action.yml) composite action:
 
 - **PR concurrency:** Grouped by workflow and ref with `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`, so superseded PR runs cancel automatically while `main` runs always complete.
-- **Checks:** `npm ci` → `npm run format:check` → `npm run typecheck` → `npm run build` → `npm test` → Chromium install → `npm run test:e2e`.
+- **Parallel & staged jobs:**
+  - `Format` (`npm run format:check`), `Typecheck` (`npm run typecheck`), `Unit Tests` (`npm test` + `node --test .github/scripts/*.test.mjs scripts/*.test.mjs`), and `Build` (`npm run build`, uploading `dist/` as `dist-build` for 1 day) run in parallel.
+  - `E2E Tests` (`needs: [build]`) downloads `dist-build` into `dist/`, installs Chromium, and runs `npm run test:e2e`, enabling per-check PR visibility and targeted re-runs of failed jobs.
 - **Playwright artifacts:** `playwright-report/` is uploaded for 7 days only on failure (`if: failure()`).
 
 ## 4. Post-Work & Architecture Cadence
