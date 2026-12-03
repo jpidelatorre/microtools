@@ -92,31 +92,15 @@ function listRemoteBranches(cwd) {
     });
 }
 
-async function listOpenPrHeads({ token, owner, repo, apiBaseUrl = 'https://api.github.com' }) {
+/**
+ * Collect open pull request head branch names using the GitHub client.
+ */
+export async function listOpenPrHeads(client) {
+  const pulls = await client.listOpenPulls();
   const heads = new Set();
-  for (let page = 1; page <= 10; page += 1) {
-    const response = await fetch(
-      `${apiBaseUrl}/repos/${owner}/${repo}/pulls?state=open&per_page=100&page=${page}`,
-      {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${token}`,
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-      },
-    );
-    if (!response.ok) {
-      const text = await response.text().catch(() => '');
-      throw new Error(`Failed to list open PRs (${response.status}): ${text}`);
-    }
-    const batch = await response.json();
-    for (const pr of batch) {
-      if (pr?.head?.ref) {
-        heads.add(pr.head.ref);
-      }
-    }
-    if (batch.length < 100) {
-      break;
+  for (const pr of pulls) {
+    if (pr?.head?.ref) {
+      heads.add(pr.head.ref);
     }
   }
   return heads;
@@ -129,7 +113,7 @@ async function runCli() {
 
   const client = createGitHubClient({ token, owner, repo });
   const branches = listRemoteBranches(process.cwd());
-  const openPrHeads = await listOpenPrHeads({ token, owner, repo });
+  const openPrHeads = await listOpenPrHeads(client);
 
   const serverUrl = process.env.GITHUB_SERVER_URL ?? 'https://github.com';
   const runId = process.env.GITHUB_RUN_ID;
