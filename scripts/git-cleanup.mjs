@@ -6,7 +6,11 @@ function runGit(cwd, args, { allowFail = false } = {}) {
   try {
     return {
       ok: true,
-      stdout: execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
+      stdout: execFileSync('git', args, {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }),
     };
   } catch (error) {
     if (allowFail) {
@@ -61,7 +65,10 @@ function listWorktrees(cwd) {
   if (!res.ok) {
     return [];
   }
-  const blocks = res.stdout.trim().split(/\n\s*\n/).filter(Boolean);
+  const blocks = res.stdout
+    .trim()
+    .split(/\n\s*\n/)
+    .filter(Boolean);
   return blocks.map((block) => {
     const entry = { path: '', head: '', branch: null, prunable: false };
     for (const line of block.split('\n')) {
@@ -154,9 +161,7 @@ export function formatCleanupReport({
       ? `${dryRun ? 'Would delete' : 'Deleted'} branches (${deletedBranches.length}): ${deletedBranches.join(', ')}`
       : `${dryRun ? 'Would delete' : 'Deleted'} branches: none`,
   );
-  lines.push(
-    `${dryRun ? 'Would prune' : 'Pruned'} dead worktree entries: ${prunedWorktrees}`,
-  );
+  lines.push(`${dryRun ? 'Would prune' : 'Pruned'} dead worktree entries: ${prunedWorktrees}`);
 
   if (unmergedBranches.length > 0) {
     lines.push('');

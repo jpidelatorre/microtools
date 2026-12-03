@@ -133,7 +133,8 @@ async function runCli() {
 
   const serverUrl = process.env.GITHUB_SERVER_URL ?? 'https://github.com';
   const runId = process.env.GITHUB_RUN_ID;
-  const runUrl = runId && repository ? `${serverUrl}/${repository}/actions/runs/${runId}` : undefined;
+  const runUrl =
+    runId && repository ? `${serverUrl}/${repository}/actions/runs/${runId}` : undefined;
   const trigger =
     process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
       ? 'Manual workflow dispatch'
