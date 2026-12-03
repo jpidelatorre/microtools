@@ -12,6 +12,7 @@ import {
 } from '@microtools/core';
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
 import { MonacoEditor } from '../monaco/monaco-editor';
+import { provideMonaco } from '../monaco/monaco-loader';
 import { Shell } from '../shell/shell';
 import { ToolUiRegistryService } from './tool-ui-registry.service';
 import { ToolWorkspaceHost } from './tool-workspace-host';
@@ -180,6 +181,11 @@ describe('ToolWorkspaceHost', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [ToolWorkspaceHost],
+      providers: [
+        provideMonaco({
+          getWorker: () => ({ postMessage() {}, terminate() {} }) as unknown as Worker,
+        }),
+      ],
     }).compileComponents();
 
     execution = TestBed.inject(ToolExecutionService);

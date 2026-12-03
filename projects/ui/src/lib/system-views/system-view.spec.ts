@@ -215,8 +215,10 @@ describe('SystemView Component', () => {
     expect(compiled.textContent).toContain('Rebind: Quick Open Tools');
 
     // Simulate keydown with conflict (Mod+, which belongs to Open Settings)
-    const systemView = fixture.debugElement.children[0].componentInstance as SystemView;
-    systemView.recordedChord.set('Mod+,');
+    const recorder = compiled.querySelector('.rebind-recorder') as HTMLElement;
+    recorder.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true }),
+    );
     fixture.detectChanges();
 
     // Should detect conflict
@@ -239,8 +241,8 @@ describe('SystemView Component', () => {
     host.view.set('shortcuts');
     fixture.detectChanges();
 
-    const systemView = fixture.debugElement.children[0].componentInstance as SystemView;
-    systemView.hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+K');
+    const hotkeyRegistry = TestBed.inject(HotkeyRegistryService);
+    hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+K');
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -256,7 +258,7 @@ describe('SystemView Component', () => {
     expect(compiled.textContent).toContain('Mod+P');
 
     // Set custom again and reset all
-    systemView.hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+Shift+K');
+    hotkeyRegistry.setCustomKeybinding('workbench.action.quickOpen', 'Mod+Shift+K');
     fixture.detectChanges();
     expect(compiled.textContent).toContain('Modified');
 

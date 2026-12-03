@@ -24,7 +24,7 @@ import {
   textTransformerStudio,
   textTransformerStudioUi,
 } from '@microtools/tools';
-import { provideToolUi } from '@microtools/ui';
+import { provideMonaco, provideToolUi } from '@microtools/ui';
 import { App } from './app';
 
 describe('App Component (IDE Shell Integration)', () => {
@@ -48,6 +48,9 @@ describe('App Component (IDE Shell Integration)', () => {
         provideMicrotools(dataFormatStudio, textTransformerStudio, diffStudio),
         provideWorkbench({ defaultToolId: dataFormatStudio.id }),
         provideToolUi(dataFormatStudioUi, diffStudioUi, textTransformerStudioUi),
+        provideMonaco({
+          getWorker: () => ({ postMessage() {}, terminate() {} }) as unknown as Worker,
+        }),
       ],
     }).compileComponents();
 
