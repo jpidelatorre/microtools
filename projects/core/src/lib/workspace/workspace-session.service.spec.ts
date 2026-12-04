@@ -272,22 +272,35 @@ describe('WorkspaceSessionService', () => {
     expect(service.shareCopied()).toBe(false);
   });
 
-  it('should debounce history recording by 500ms and skip empty primary/secondary inputs', () => {
+  it('should debounce tab-backed Recent recording and mark inRecent false when primary/secondary inputs are cleared', async () => {
+    await storage.clearTabStates();
     vi.useFakeTimers();
-    const saveHistorySpy = vi.spyOn(storage, 'saveToolHistory').mockResolvedValue(undefined);
 
     service.selectTool('text-data-studio');
-    vi.advanceTimersByTime(500);
-    expect(saveHistorySpy).toHaveBeenCalledTimes(1);
-    expect(saveHistorySpy).toHaveBeenCalledWith({
-      toolId: 'text-data-studio',
-      inputs: { sourceText: '{"a":1}', targetFormat: 'json' },
+    const tabId = service.activeTabId()!;
+    vi.advanceTimersByTime(350);
+
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().length).toBe(1);
+      expect(storage.recentHistory()[0].tabId).toBe(tabId);
+      expect(storage.recentHistory()[0].inRecent).toBe(true);
     });
 
-    // Clearing primary inputs should NOT record history
+    // Updating input updates the same tabId entry in place
+    execution.setValue('sourceText', '{"updated":2}');
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().length).toBe(1);
+      expect(storage.recentHistory()[0].values['sourceText']).toBe('{"updated":2}');
+    });
+
+    // Clearing primary inputs removes the tab from Recent (inRecent: false)
     execution.clearPrimaryInputs();
-    vi.advanceTimersByTime(500);
-    expect(saveHistorySpy).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(async () => {
+      expect(storage.recentHistory().length).toBe(0);
+      expect((await storage.getTabState(tabId))?.inRecent).toBe(false);
+    });
   });
 
   it('should open a new Workspace Tab with forceNew: true without overwriting unsaved edits in existing tabs', () => {
@@ -310,7 +323,7 @@ describe('WorkspaceSessionService', () => {
     expect(execution.values()['sourceText']).toBe('{"unsaved":true}');
   });
 
-  it('should debounce tabStates persistence to IndexedDB and delete records on close', async () => {
+  it('should persist tabStates across close when inRecent is true, and delete empty closed tabs', async () => {
     await storage.clearTabStates();
     vi.useFakeTimers();
 
@@ -318,16 +331,141 @@ describe('WorkspaceSessionService', () => {
     const tabId = service.activeTabId()!;
     execution.setValue('sourceText', '{"persisted":true}');
 
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(350);
     await vi.waitFor(async () => {
       const saved = await storage.getTabState(tabId);
       expect(saved?.values['sourceText']).toBe('{"persisted":true}');
+      expect(saved?.inRecent).toBe(true);
     });
 
+    // Closing a non-empty tab keeps it in tabStates and Recent
     service.closeTab(tabId);
     await vi.waitFor(async () => {
-      expect(await storage.getTabState(tabId)).toBeUndefined();
+      const afterClose = await storage.getTabState(tabId);
+      expect(afterClose?.values['sourceText']).toBe('{"persisted":true}');
+      expect(storage.recentHistory().some((e) => e.tabId === tabId)).toBe(true);
     });
+
+    // Closing an empty tab deletes it from tabStates
+    service.selectTool('diff-studio');
+    const emptyTabId = service.activeTabId()!;
+    execution.clearPrimaryInputs();
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(async () => {
+      expect((await storage.getTabState(emptyTabId))?.inRecent).toBe(false);
+    });
+
+    service.closeTab(emptyTabId);
+    await vi.waitFor(async () => {
+      expect(await storage.getTabState(emptyTabId)).toBeUndefined();
+    });
+  });
+
+  it('should give duplicated tabs a new tabId and independent Recent entry', async () => {
+    await storage.clearTabStates();
+    vi.useFakeTimers();
+
+    service.selectTool('text-data-studio', { sourceText: '{"orig":1}' });
+    const origId = service.activeTabId()!;
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().length).toBe(1);
+    });
+
+    // Duplicate non-empty tab -> recorded immediately with new tabId
+    service.duplicateTab(origId);
+    const dupId = service.activeTabId()!;
+    expect(dupId).not.toBe(origId);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().length).toBe(2);
+      expect(storage.recentHistory().some((e) => e.tabId === dupId)).toBe(true);
+    });
+
+    // Duplicate empty tab -> not in Recent until edited
+    service.selectTool('text-data-studio', { sourceText: '' });
+    const emptyId = service.activeTabId()!;
+    vi.advanceTimersByTime(350);
+    service.duplicateTab(emptyId);
+    const emptyDupId = service.activeTabId()!;
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().some((e) => e.tabId === emptyDupId)).toBe(false);
+    });
+
+    execution.setValue('sourceText', '{"editedDup":true}');
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().some((e) => e.tabId === emptyDupId)).toBe(true);
+    });
+  });
+
+  it('should clear Recent without closing open tabs, keep them persisted for reload, and re-enter Recent only on edit', async () => {
+    await storage.clearTabStates();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    service.selectTool('text-data-studio', { sourceText: '{"keep":1}' });
+    const openId = service.activeTabId()!;
+    vi.advanceTimersByTime(600);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().length).toBe(1);
+    });
+
+    await service.clearRecentHistory();
+    expect(storage.recentHistory().length).toBe(0);
+    expect(service.openTabs().some((t) => t.id === openId)).toBe(true);
+
+    // State remains persisted in IndexedDB for reload
+    const persisted = await storage.getTabState(openId);
+    expect(persisted?.values['sourceText']).toBe('{"keep":1}');
+    expect(persisted?.inRecent).toBe(false);
+
+    // Switching tabs does not re-add to Recent
+    service.selectTool('diff-studio', { originalText: '' });
+    service.activateTab(openId);
+    vi.advanceTimersByTime(600);
+    await Promise.resolve();
+    expect(storage.recentHistory().some((e) => e.tabId === openId)).toBe(false);
+
+    // Editing the tab re-adds it to Recent
+    execution.setValue('sourceText', '{"keep":2}');
+    vi.advanceTimersByTime(600);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().some((e) => e.tabId === openId)).toBe(true);
+    });
+  });
+
+  it('should activate open tab or reopen closed tab with same tabId when openRecentEntry is called', async () => {
+    await storage.clearTabStates();
+    vi.useFakeTimers();
+
+    service.selectTool('text-data-studio', { sourceText: '{"tab":"one"}' });
+    const tab1 = service.activeTabId()!;
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().length).toBe(1);
+    });
+
+    service.selectTool('diff-studio', { originalText: 'alpha', modifiedText: 'beta' });
+    const tab2 = service.activeTabId()!;
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().length).toBe(2);
+    });
+
+    // Clicking Recent entry for still-open tab1 activates it without opening a duplicate
+    const entry1 = storage.recentHistory().find((e) => e.tabId === tab1)!;
+    service.openRecentEntry(entry1);
+    expect(service.activeTabId()).toBe(tab1);
+    expect(service.openTabs().length).toBe(2);
+
+    // Close tab1, then click its Recent entry -> reopens with exact same tabId and saved state
+    service.closeTab(tab1);
+    expect(service.openTabs().some((t) => t.id === tab1)).toBe(false);
+    expect(service.activeTabId()).toBe(tab2);
+
+    service.openRecentEntry(entry1);
+    expect(service.activeTabId()).toBe(tab1);
+    expect(service.openTabs().some((t) => t.id === tab1)).toBe(true);
+    expect(execution.values()['sourceText']).toBe('{"tab":"one"}');
   });
 
   it('should hydrate TabStateRegistryService from IndexedDB before loading active tab on restoreOnStartup', async () => {

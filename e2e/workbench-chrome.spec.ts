@@ -65,17 +65,27 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     errors.assertNoErrors();
   });
 
-  test('Tool History click opens a new Workspace Tab and Pinned Tools appear in Menu Bar & Command Palette', async ({
+  test('Tab-backed Recent deduplicates edits, indicates open vs closed, reopens with saved state, and Clear Recent keeps open tabs intact across reload', async ({
     page,
   }) => {
     const errors = attachErrorTrackers(page);
 
-    // 1. Trigger a tool run so history has an entry
+    // 1. Edit Data Format Studio twice -> single deduplicated Recent entry with open-tab indicator
     await page.locator('[data-testid="status-editor-mode-btn"]').click();
-    await page.locator('[slot="input"] .native-textarea').fill('{"history": true}');
-    await page.waitForTimeout(400);
+    const inputArea = page.locator('[slot="input"] .native-textarea');
+    await inputArea.fill('{"step": 1}');
+    await page.waitForTimeout(500);
+    await inputArea.fill('{"history": true}');
+    await page.waitForTimeout(500);
 
-    // 2. Pin Diff Studio in Explorer
+    await expect(page.locator('[data-testid="recent-history-section"]')).toBeVisible();
+    await expect(page.locator('.history-list-item')).toHaveCount(1);
+    const historyItem = page.locator('[data-testid="history-item-0"]');
+    await expect(historyItem).toBeVisible();
+    await expect(historyItem).toHaveAttribute('title', 'Switch to Data Format Studio');
+    await expect(historyItem.locator('[data-testid="history-open-indicator"]')).toBeVisible();
+
+    // 2. Pin Diff Studio in Explorer & open it
     const diffItem = page.locator('[data-testid="tool-tree-item-diff-studio"]');
     await diffItem.locator('.tool-item-pin').click();
 
@@ -91,17 +101,39 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     // Verify pinned tool appears in unified Explorer FAVORITES section
     await expect(page.locator('[data-testid="favorite-tool-item-diff-studio"]')).toBeVisible();
 
-    // 3. Click a Recent History entry in unified Explorer -> opens new tab
-    const initialTabCount = await page.locator('.tab-item').count();
-    await expect(page.locator('[data-testid="recent-history-section"]')).toBeVisible();
-    const historyItem = page.locator('[data-testid="history-item-0"]');
-    await expect(historyItem).toBeVisible({ timeout: 5000 });
-    await historyItem.click();
-    await expect(page.locator('.tab-item')).toHaveCount(initialTabCount + 1);
+    // Open Diff Studio tab (now 2 tabs open, Diff Studio is active)
+    await diffItem.locator('.tool-item-select').click();
+    await expect(page.locator('.tab-item')).toHaveCount(2);
+    await expect(page.locator('.tab-item.active')).toContainText('Diff Studio');
 
-    // Clear recent history
+    // 3. Click open Data Format Studio Recent entry -> activates existing tab without adding a 3rd
+    await historyItem.click();
+    await expect(page.locator('.tab-item')).toHaveCount(2);
+    await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
+
+    // 4. Close Data Format Studio tab -> Recent entry remains without open indicator & tooltip changes to Reopen
+    await page.locator('.tab-item.active .tab-close-btn').click();
+    await expect(page.locator('.tab-item')).toHaveCount(1);
+    const closedEntry = page.locator('[data-testid="history-item-0"]');
+    await expect(closedEntry).toHaveAttribute('title', 'Reopen Data Format Studio');
+    await expect(closedEntry.locator('[data-testid="history-open-indicator"]')).toHaveCount(0);
+
+    // Click closed Recent entry -> reopens tab with saved state
+    await closedEntry.click();
+    await expect(page.locator('.tab-item')).toHaveCount(2);
+    await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
+    await expect(page.locator('[slot="input"] .native-textarea')).toHaveValue('{"history": true}');
+
+    // 5. Clear Recent -> empties Recent list while leaving open tabs intact across reload
     await page.locator('[data-testid="clear-history-btn"]').click();
     await expect(page.locator('[data-testid="history-item-0"]')).toHaveCount(0);
+    await expect(page.locator('.tab-item')).toHaveCount(2);
+
+    await page.reload();
+    await expect(page.locator('.tab-item')).toHaveCount(2);
+    await expect(page.locator('[data-testid="history-item-0"]')).toHaveCount(0);
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
+    await expect(page.locator('[slot="input"] .native-textarea')).toHaveValue('{"history": true}');
 
     errors.assertNoErrors();
   });

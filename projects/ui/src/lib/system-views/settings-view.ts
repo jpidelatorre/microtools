@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { AppTheme, StorageService, ThemeService } from '@microtools/core';
+import { AppTheme, ThemeService, WorkspaceSessionService } from '@microtools/core';
 
 @Component({
   selector: 'microtools-settings-view',
@@ -8,7 +8,7 @@ import { AppTheme, StorageService, ThemeService } from '@microtools/core';
 })
 export class SettingsView {
   protected readonly themeService = inject(ThemeService);
-  protected readonly storage = inject(StorageService);
+  protected readonly session = inject(WorkspaceSessionService);
 
   protected readonly theme = this.themeService.theme;
   protected readonly reducedMotion = this.themeService.reducedMotion;
@@ -69,7 +69,7 @@ export class SettingsView {
 
   async clearAllStorage(): Promise<void> {
     try {
-      await this.storage.clearHistory();
+      await this.session.clearRecentHistory();
       this.storageCleared.set(true);
       setTimeout(() => this.storageCleared.set(false), 3000);
     } catch (e) {

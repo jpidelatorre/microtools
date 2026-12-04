@@ -13,7 +13,7 @@ import {
   CommandDefinition,
   fuzzyMatch,
   HotkeyRegistryService,
-  ToolHistoryEntry,
+  PersistedTabState,
 } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { formatHistoryPreview } from '../shared/history-preview';
@@ -27,7 +27,7 @@ export interface CommandPaletteItem {
   hotkey?: string;
   isPinned?: boolean;
   groupLabel?: string;
-  historyEntry?: ToolHistoryEntry;
+  historyEntry?: PersistedTabState;
   score: number;
   indices: number[];
 }
@@ -55,14 +55,14 @@ export class CommandPalette {
   /** Pinned / favorite tool IDs */
   readonly pinnedToolIds = input<string[]>([]);
 
-  /** Recent cross-tool execution history entries */
-  readonly recentHistory = input<ToolHistoryEntry[]>([]);
+  /** Recent tab-backed history entries */
+  readonly recentHistory = input<PersistedTabState[]>([]);
 
   /** Emitted when a tool is selected */
   readonly toolSelect = output<string>();
 
   /** Emitted when a recent history entry is selected */
-  readonly historySelect = output<ToolHistoryEntry>();
+  readonly historySelect = output<PersistedTabState>();
 
   /** Emitted when a command is executed */
   readonly commandExecute = output<string>();
@@ -132,10 +132,10 @@ export class CommandPalette {
         recent.forEach((entry, idx) => {
           const tool = allTools.find((t) => t.id === entry.toolId);
           items.push({
-            id: `history:${entry.id ?? idx}:${entry.toolId}`,
+            id: `history:${entry.tabId}:${idx}:${entry.toolId}`,
             type: 'history',
-            title: tool?.name ?? entry.toolId,
-            subtitle: formatHistoryPreview(entry, 56, 'Open saved inputs in new tab'),
+            title: entry.title || tool?.name || entry.toolId,
+            subtitle: formatHistoryPreview(entry, 56, 'Open saved inputs in tab'),
             category: 'History',
             isPinned: pinnedSet.has(entry.toolId),
             groupLabel: idx === 0 ? 'Recent History' : undefined,

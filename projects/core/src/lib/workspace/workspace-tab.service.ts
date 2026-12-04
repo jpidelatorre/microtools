@@ -8,6 +8,8 @@ export interface OpenTabOptions {
   forceNew?: boolean;
   /** Initial pinned state */
   pinned?: boolean;
+  /** Explicit tab ID to reuse when reopening a persisted tab */
+  tabId?: string;
 }
 
 function findLastPinnedIndex(tabs: WorkspaceTab[]): number {
@@ -71,7 +73,7 @@ export class WorkspaceTabService {
     }
 
     const newTab: WorkspaceTab = {
-      id: `tab-${Date.now()}-${nextTabCounter++}`,
+      id: options.tabId ?? `tab-${Date.now()}-${nextTabCounter++}`,
       toolId,
       title: metadata?.title || toolId,
       icon: metadata?.icon || '⚡',

@@ -1,15 +1,15 @@
-import { ToolHistoryEntry } from '@microtools/core';
+import { PersistedTabState } from '@microtools/core';
 
 /**
  * Formats a single-line preview string from the first non-empty string input
- * in a tool history entry, truncated to `maxLength` characters.
+ * in a persisted tab state, truncated to `maxLength` characters.
  */
 export function formatHistoryPreview(
-  entry: ToolHistoryEntry,
+  entry: Pick<PersistedTabState, 'values'>,
   maxLength: number,
   fallback: string,
 ): string {
-  for (const val of Object.values(entry.inputs ?? {})) {
+  for (const val of Object.values(entry.values ?? {})) {
     if (typeof val === 'string' && val.trim().length > 0) {
       const singleLine = val.trim().replace(/\s+/g, ' ');
       return singleLine.length > maxLength ? `${singleLine.slice(0, maxLength)}…` : singleLine;

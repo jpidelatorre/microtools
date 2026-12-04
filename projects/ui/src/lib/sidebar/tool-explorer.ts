@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
-import { getToolIcon, ToolHistoryEntry } from '@microtools/core';
+import { getToolIcon, PersistedTabState } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { formatHistoryPreview } from '../shared/history-preview';
 
@@ -36,8 +36,11 @@ export class ToolExplorer {
   /** List of pinned/favorite tool IDs */
   readonly pinnedToolIds = input<string[]>([]);
 
-  /** Recent cross-tool execution history entries */
-  readonly recentHistory = input<ToolHistoryEntry[]>([]);
+  /** Recent tab-backed history entries */
+  readonly recentHistory = input<PersistedTabState[]>([]);
+
+  /** Currently open Workspace Tab IDs */
+  readonly openTabIds = input<string[]>([]);
 
   /** Persisted collapsed section IDs */
   readonly collapsedSections = input<string[]>([]);
@@ -49,7 +52,7 @@ export class ToolExplorer {
   readonly togglePin = output<string>();
 
   /** Emitted when a recent history entry is clicked */
-  readonly historySelect = output<ToolHistoryEntry>();
+  readonly historySelect = output<PersistedTabState>();
 
   /** Emitted when the user clears recent history */
   readonly clearHistory = output<void>();
@@ -68,6 +71,8 @@ export class ToolExplorer {
   private readonly collapsedSectionSet = computed<Set<string>>(
     () => new Set(this.collapsedSections()),
   );
+
+  private readonly openTabIdSet = computed<Set<string>>(() => new Set(this.openTabIds()));
 
   /** Filtered tools matching search query */
   readonly filteredTools = computed<MicrotoolDefinition[]>(() => {
@@ -103,7 +108,7 @@ export class ToolExplorer {
   });
 
   /** Recent history entries matching search query */
-  readonly filteredHistory = computed<ToolHistoryEntry[]>(() => {
+  readonly filteredHistory = computed<PersistedTabState[]>(() => {
     const q = this.searchQuery().trim().toLowerCase();
     const history = this.recentHistory();
     if (!q) {
@@ -177,7 +182,16 @@ export class ToolExplorer {
     return this.tools().find((t) => t.id === toolId);
   }
 
-  getHistoryPreview(entry: ToolHistoryEntry): string {
+  isTabOpen(tabId: string): boolean {
+    return this.openTabIdSet().has(tabId);
+  }
+
+  getHistoryTooltip(entry: PersistedTabState): string {
+    const toolName = this.getToolById(entry.toolId)?.name ?? entry.toolId;
+    return `${this.isTabOpen(entry.tabId) ? 'Switch to' : 'Reopen'} ${toolName}`;
+  }
+
+  getHistoryPreview(entry: PersistedTabState): string {
     return formatHistoryPreview(entry, 48, 'Saved inputs');
   }
 

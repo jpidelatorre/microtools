@@ -7,6 +7,7 @@ export interface TabState {
   selectedLanguage?: string;
   editorMode?: 'monaco' | 'plain';
   isDirty?: boolean;
+  inRecent?: boolean;
   editorViewState?: unknown;
   diffEditorViewState?: unknown;
 }
@@ -69,6 +70,7 @@ export class TabStateRegistryService {
         selectedLanguage: snapshot.selectedLanguage,
         editorMode: snapshot.editorMode,
         isDirty: snapshot.isDirty ?? false,
+        inRecent: snapshot.inRecent,
         editorViewState: snapshot.editorViewState,
         diffEditorViewState: snapshot.diffEditorViewState,
       });
@@ -88,6 +90,7 @@ export class TabStateRegistryService {
         selectedLanguage: defaults?.selectedLanguage,
         editorMode: defaults?.editorMode,
         isDirty: defaults?.isDirty ?? false,
+        inRecent: defaults?.inRecent,
         editorViewState: defaults?.editorViewState,
         diffEditorViewState: defaults?.diffEditorViewState,
       };
