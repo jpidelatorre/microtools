@@ -63,4 +63,47 @@ test.describe('Workspace Tab Strip & Multi-Session Seam', () => {
     await page.locator('.tool-card', { hasText: 'Diff Studio' }).click();
     await expect(page.locator('.tab-item.active')).toContainText('Diff Studio');
   });
+
+  test('renders tabs overflow dropdown unclipped and selectable when tabs overflow', async ({
+    page,
+  }) => {
+    // Duplicate active tab multiple times so tabs overflow the strip width
+    for (let i = 0; i < 8; i++) {
+      await page.locator('.tab-item.active').click({ button: 'right' });
+      await page.locator('.context-menu-item', { hasText: 'Duplicate Tab' }).click();
+    }
+
+    await expect(page.locator('.tab-item')).toHaveCount(9);
+
+    // Open overflow dropdown
+    await page.locator('.overflow-btn').click();
+    const dropdown = page.locator('.overflow-dropdown');
+    await expect(dropdown).toBeVisible();
+
+    // Verify dropdown is not clipped by .tab-strip-container (elementFromPoint hits the item)
+    const stripBox = await page.locator('.tab-strip-container').boundingBox();
+    const dropdownBox = await dropdown.boundingBox();
+    expect(stripBox).not.toBeNull();
+    expect(dropdownBox).not.toBeNull();
+    expect(dropdownBox!.height).toBeGreaterThan(50);
+    expect(dropdownBox!.y + dropdownBox!.height).toBeGreaterThan(stripBox!.y + stripBox!.height);
+
+    const firstOverflowItem = dropdown.locator('.overflow-item').first();
+    await expect(firstOverflowItem).toBeVisible();
+    const itemBox = await firstOverflowItem.boundingBox();
+    expect(itemBox).not.toBeNull();
+    const hitInDropdown = await page.evaluate(
+      ({ x, y }) => {
+        const el = document.elementFromPoint(x, y);
+        return Boolean(el?.closest('.overflow-dropdown'));
+      },
+      { x: itemBox!.x + itemBox!.width / 2, y: itemBox!.y + itemBox!.height / 2 },
+    );
+    expect(hitInDropdown).toBe(true);
+
+    // Select the first item in the overflow dropdown and verify it activates and closes dropdown
+    await firstOverflowItem.click();
+    await expect(dropdown).toBeHidden();
+    await expect(page.locator('.tab-item').first()).toHaveClass(/active/);
+  });
 });

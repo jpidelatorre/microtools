@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { CommandDefinition, ToolHistoryEntry } from '@microtools/core';
+import { CommandDefinition, PersistedTabState } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { CommandPalette } from './command-palette';
 
@@ -26,7 +26,7 @@ class TestHostComponent {
   readonly isOpen = signal(true);
   readonly initialQuery = signal('');
   readonly pinnedToolIds = signal<string[]>([]);
-  readonly recentHistory = signal<ToolHistoryEntry[]>([]);
+  readonly recentHistory = signal<PersistedTabState[]>([]);
 
   readonly tools = signal<MicrotoolDefinition[]>([
     {
@@ -73,7 +73,7 @@ class TestHostComponent {
   ]);
 
   selectedToolId: string | null = null;
-  selectedHistory: ToolHistoryEntry | null = null;
+  selectedHistory: PersistedTabState | null = null;
   executedCommandId: string | null = null;
   closed = false;
 
@@ -81,7 +81,7 @@ class TestHostComponent {
     this.selectedToolId = id;
   }
 
-  onHistorySelect(entry: ToolHistoryEntry): void {
+  onHistorySelect(entry: PersistedTabState): void {
     this.selectedHistory = entry;
   }
 
@@ -200,10 +200,12 @@ describe('CommandPalette Component', () => {
     hostComponent.pinnedToolIds.set(['diff-studio']);
     hostComponent.recentHistory.set(
       Array.from({ length: 7 }, (_, i) => ({
-        id: i + 1,
+        tabId: `tab-${i + 1}`,
         toolId: 'text-data-studio',
-        inputs: { sourceText: `entry-${i + 1}` },
-        timestamp: 1700000000000 + i * 1000,
+        title: 'Data Format Studio',
+        values: { sourceText: `entry-${i + 1}` },
+        updatedAt: 1700000000000 + i * 1000,
+        inRecent: true,
       })),
     );
     fixture.detectChanges();
@@ -221,7 +223,7 @@ describe('CommandPalette Component', () => {
     // Click a history item -> emits historySelect
     (items[1] as HTMLElement).click();
     fixture.detectChanges();
-    expect(hostComponent.selectedHistory?.inputs['sourceText']).toBe('entry-1');
+    expect(hostComponent.selectedHistory?.values['sourceText']).toBe('entry-1');
 
     // Typing switches to flat relevance-sorted fuzzy results with pin badges retained
     const input = compiled.querySelector('.palette-input') as HTMLInputElement;

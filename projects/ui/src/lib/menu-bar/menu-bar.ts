@@ -19,7 +19,7 @@ export class MenuBar {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   getToolIcon = getToolIcon;
 
-  /** Menu groups to render (File, Edit, Tools, View, Help) */
+  /** Menu groups to render (File, View, Help) */
   readonly menus = input<MenuGroup[]>([]);
 
   /** Whether the Primary Side Bar Explorer is currently visible */
@@ -27,9 +27,6 @@ export class MenuBar {
 
   /** Mobile layout mode */
   readonly isMobile = input<boolean>(false);
-
-  /** Feedback indicator when share URL is copied */
-  readonly shareCopied = input<boolean>(false);
 
   /** Emitted when the leftmost Explorer toggle button is activated */
   readonly sidebarToggle = output<void>();
@@ -39,9 +36,6 @@ export class MenuBar {
 
   /** Emitted when an enabled menu item is clicked */
   readonly itemClick = output<MenuItem>();
-
-  /** Emitted when Share button in header is clicked */
-  readonly shareClick = output<void>();
 
   /** Emitted when Settings button in header is clicked */
   readonly settingsClick = output<void>();

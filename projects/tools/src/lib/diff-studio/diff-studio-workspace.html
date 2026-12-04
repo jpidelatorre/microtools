@@ -149,6 +149,7 @@
 
   <div class="diff-editor-area">
     <microtools-monaco-diff
+      [tabId]="session.activeTabId()"
       [original]="displayedOriginal()"
       (originalChange)="onOriginalChange($event)"
       [modified]="displayedModified()"

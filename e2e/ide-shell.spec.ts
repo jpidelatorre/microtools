@@ -15,14 +15,15 @@ test.describe('IDE Shell Layout, Splitters & Theme Seam', () => {
     await expect(page.locator('.ide-workspace')).toBeVisible();
     await expect(page.locator('microtools-status-bar footer.status-bar')).toBeVisible();
 
-    // Verify Desktop Menu Bar items
+    // Verify Desktop Menu Bar items (File, View, Help) and absence of Edit, Tools, Share, IDE Mode
     const menuButtons = page.locator('.top-menu-btn');
-    await expect(menuButtons).toHaveCount(5);
+    await expect(menuButtons).toHaveCount(3);
     await expect(menuButtons.nth(0)).toHaveText('File');
-    await expect(menuButtons.nth(1)).toHaveText('Edit');
-    await expect(menuButtons.nth(2)).toHaveText('Tools');
-    await expect(menuButtons.nth(3)).toHaveText('View');
-    await expect(menuButtons.nth(4)).toHaveText('Help');
+    await expect(menuButtons.nth(1)).toHaveText('View');
+    await expect(menuButtons.nth(2)).toHaveText('Help');
+    await expect(page.locator('.share-btn')).toHaveCount(0);
+    await expect(page.locator('.mode-badge')).toHaveCount(0);
+    await expect(page.locator('microtools-menu-bar')).not.toContainText('IDE Mode');
   });
 
   test('toggles themes from Dark to Light and High Contrast via Settings', async ({ page }) => {

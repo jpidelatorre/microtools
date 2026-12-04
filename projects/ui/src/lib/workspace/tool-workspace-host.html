@@ -25,6 +25,8 @@
               <microtools-monaco-editor
                 #inputEditor
                 ariaLabel="Input editor"
+                [tabId]="session.activeTabId()"
+                modelSlot="input"
                 [value]="stringValue(primary.id)"
                 (valueChange)="onValueChange(primary.id, $event)"
                 [language]="execution.inputLanguage()"

@@ -12,6 +12,12 @@ body {
   background-color: var(--ide-bg-app, #181818);
   color: var(--ide-fg-primary, #cccccc);
   font-family: var(--ide-font-ui, system-ui, sans-serif);
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
 }
 
 *,

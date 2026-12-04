@@ -4,17 +4,29 @@ import { MicrotoolDefinition, resolveInputRole } from '@microtools/plugin-sdk';
 import { AuxiliaryPanelService } from '../auxiliary/auxiliary-panel.service';
 import { ToolExecutionRun, ToolExecutionService } from '../execution/tool-execution.service';
 import { MicroUrlService } from '../micro-url.service';
-import { StorageService } from '../storage.service';
+import { PersistedTabState, SaveTabStateInput, StorageService } from '../storage.service';
 import { ToolRegistryService } from '../tool-registry.service';
-import { TabStateRegistryService } from './tab-state-registry.service';
+import { TabState, TabStateRegistryService } from './tab-state-registry.service';
 import { SystemViewType, WorkspaceTab, getSystemViewType, isSystemTab } from './workspace-tab';
 import { WorkspaceTabService } from './workspace-tab.service';
 
 const SESSION_STORAGE_KEY = 'microtools:session';
-const HISTORY_DEBOUNCE_MS = 500;
 const TAB_STATE_DEBOUNCE_MS = 300;
 const MICRO_URL_WARN_BYTES = 8 * 1024;
 const SHARE_COPIED_DURATION_MS = 2000;
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
+  }
+  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+    a.localeCompare(b),
+  );
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+}
 
 const SYSTEM_VIEW_META: Record<SystemViewType, { title: string; icon: string }> = {
   settings: { title: 'Settings', icon: '⚙️' },
@@ -43,11 +55,12 @@ export class WorkspaceSessionService {
 
   private readonly _shareCopied = signal<boolean>(false);
   private readonly _activeEditorMode = signal<'monaco' | 'plain'>(this.defaultEditorMode);
-  private historyTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly clearedFromRecentTabs = new Set<string>();
   private tabStateTimer: ReturnType<typeof setTimeout> | null = null;
   private shareCopiedTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly openTabs = this.workspaceTabs.openTabs;
+  readonly openTabIds = computed<string[]>(() => this.openTabs().map((t) => t.id));
   readonly activeTabId = this.workspaceTabs.activeTabId;
   readonly activeTab = this.workspaceTabs.activeTab;
   readonly shareCopied = this._shareCopied.asReadonly();
@@ -66,7 +79,6 @@ export class WorkspaceSessionService {
 
   constructor() {
     const unsubscribe = this.toolExecution.onRunComplete((run) => {
-      this.scheduleHistorySave(run);
       this.scheduleTabStateSave(run);
     });
     const unsubscribeLang = this.toolExecution.onLanguageChange((selectedLanguage) => {
@@ -82,12 +94,21 @@ export class WorkspaceSessionService {
       });
     });
 
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        this.flushActiveTabState();
+      }
+    };
+    const hasDocument = isPlatformBrowser(this.platformId) && typeof document !== 'undefined';
+    if (hasDocument) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+
     this.destroyRef.onDestroy(() => {
       unsubscribe();
       unsubscribeLang();
-      if (this.historyTimer !== null) {
-        clearTimeout(this.historyTimer);
-        this.historyTimer = null;
+      if (hasDocument) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
       }
       if (this.tabStateTimer !== null) {
         clearTimeout(this.tabStateTimer);
@@ -101,13 +122,19 @@ export class WorkspaceSessionService {
   }
 
   setActiveEditorMode(mode: 'monaco' | 'plain'): void {
-    this._activeEditorMode.set(mode);
     const activeTab = this.workspaceTabs.activeTab();
+    const viewState =
+      mode === 'plain' && activeTab && !isSystemTab(activeTab.toolId)
+        ? this.tabStateRegistry.captureActiveViewState()
+        : null;
+    this._activeEditorMode.set(mode);
     if (activeTab && !isSystemTab(activeTab.toolId)) {
       this.tabStateRegistry.saveTabSnapshot(activeTab.id, {
         toolId: activeTab.toolId,
         editorMode: mode,
+        ...(viewState ?? {}),
       });
+      this.flushActiveTabState(false);
     }
   }
 
@@ -124,7 +151,7 @@ export class WorkspaceSessionService {
     if (!tool) return;
 
     const prevActiveId = this.workspaceTabs.activeTabId();
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
 
     const tab = this.workspaceTabs.openTab(
       toolId,
@@ -155,7 +182,7 @@ export class WorkspaceSessionService {
 
   openSystemView(view: SystemViewType): void {
     const meta = SYSTEM_VIEW_META[view];
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
     this.workspaceTabs.openTab(`system:${view}`, meta);
     this.toolExecution.loadTool(null);
     this.saveSession();
@@ -166,7 +193,7 @@ export class WorkspaceSessionService {
     const exists = this.workspaceTabs.openTabs().some((t) => t.id === tabId);
     if (!exists) return;
 
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
     this.workspaceTabs.activateTab(tabId);
     this.loadTabIntoExecution(tabId);
     this.saveSession();
@@ -174,12 +201,23 @@ export class WorkspaceSessionService {
 
   closeTab(tabId: string): void {
     const wasActive = this.workspaceTabs.activeTabId() === tabId;
-    if (wasActive && this.tabStateTimer !== null) {
-      clearTimeout(this.tabStateTimer);
-      this.tabStateTimer = null;
+    const closingTab = this.workspaceTabs.openTabs().find((t) => t.id === tabId);
+    if (wasActive) {
+      if (this.tabStateTimer !== null) {
+        clearTimeout(this.tabStateTimer);
+        this.tabStateTimer = null;
+      }
+      this.saveActiveTabSnapshot();
     }
-    this.tabStateRegistry.clearTabState(tabId);
-    void this.storage.deleteTabState(tabId);
+
+    if (closingTab) {
+      if (this.finalizeClosedTab(closingTab)) {
+        void this.storage.deleteTabState(tabId);
+      }
+    } else {
+      this.tabStateRegistry.clearTabState(tabId);
+      this.clearedFromRecentTabs.delete(tabId);
+    }
     this.workspaceTabs.closeTab(tabId);
     if (wasActive) {
       this.loadTabIntoExecution(this.workspaceTabs.activeTabId());
@@ -207,13 +245,14 @@ export class WorkspaceSessionService {
 
   private closeTabsAndReload(tabsToClear: WorkspaceTab[], applyClose: () => void): void {
     this.saveActiveTabSnapshot();
-    const removedIds: string[] = [];
+    const removedIdsToDelete: string[] = [];
     for (const tab of tabsToClear) {
-      this.tabStateRegistry.clearTabState(tab.id);
-      removedIds.push(tab.id);
+      if (this.finalizeClosedTab(tab)) {
+        removedIdsToDelete.push(tab.id);
+      }
     }
-    if (removedIds.length > 0) {
-      void this.storage.deleteTabStates(removedIds);
+    if (removedIdsToDelete.length > 0) {
+      void this.storage.deleteTabStates(removedIdsToDelete);
     }
 
     const prevActiveId = this.workspaceTabs.activeTabId();
@@ -226,21 +265,87 @@ export class WorkspaceSessionService {
   }
 
   duplicateTab(tabId: string): void {
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
     const current = this.tabStateRegistry.getTabState(tabId);
     const duplicated = this.workspaceTabs.duplicateTab(tabId);
     if (!duplicated) return;
+
+    const duplicatedValues = current?.values ? { ...current.values } : {};
+    const tool = this.toolRegistry.getTool(duplicated.toolId);
+    const hasContent = tool ? this.hasPrimaryContent(tool, duplicatedValues) : false;
 
     if (current) {
       this.tabStateRegistry.saveTabSnapshot(duplicated.id, {
         ...current,
         tabId: duplicated.id,
-        values: current.values ? { ...current.values } : {},
+        values: duplicatedValues,
+        inRecent: hasContent,
       });
+    }
+
+    if (hasContent && !isSystemTab(duplicated.toolId)) {
+      void this.persistTabState(
+        this.toTabStateInput(duplicated, { ...current, values: duplicatedValues }, true),
+      );
     }
 
     this.loadTabIntoExecution(duplicated.id);
     this.saveSession();
+  }
+
+  /** Activate an open Recent tab, or reopen a closed Recent tab with its saved tabId and state */
+  openRecentEntry(entry: PersistedTabState): void {
+    const isOpen = this.workspaceTabs.openTabs().some((t) => t.id === entry.tabId);
+    if (isOpen) {
+      this.activateTab(entry.tabId);
+      return;
+    }
+
+    const tool = this.toolRegistry.getTool(entry.toolId);
+    if (!tool) return;
+
+    this.flushActiveTabState();
+    this.clearedFromRecentTabs.delete(entry.tabId);
+    this.tabStateRegistry.saveTabSnapshot(entry.tabId, {
+      toolId: entry.toolId,
+      values: { ...entry.values },
+      selectedLanguage: entry.selectedLanguage,
+      editorMode: entry.editorMode,
+      editorViewState: entry.editorViewState,
+      diffEditorViewState: entry.diffEditorViewState,
+      inRecent: entry.inRecent,
+    });
+
+    this.workspaceTabs.openTab(
+      entry.toolId,
+      { title: entry.title || tool.name, icon: tool.icon },
+      { forceNew: true, tabId: entry.tabId },
+    );
+    this.loadTabIntoExecution(entry.tabId);
+    this.saveSession();
+  }
+
+  /** Clear the Recent list while keeping currently open tabs intact and persisted for reload */
+  async clearRecentHistory(): Promise<void> {
+    if (this.tabStateTimer !== null) {
+      clearTimeout(this.tabStateTimer);
+      this.tabStateTimer = null;
+    }
+    this.saveActiveTabSnapshot();
+
+    const openTabs = this.workspaceTabs.openTabs();
+    const openIds = new Set(openTabs.map((t) => t.id));
+    for (const tab of openTabs) {
+      this.clearedFromRecentTabs.add(tab.id);
+      if (!isSystemTab(tab.toolId)) {
+        this.tabStateRegistry.saveTabSnapshot(tab.id, {
+          toolId: tab.toolId,
+          inRecent: false,
+        });
+      }
+    }
+
+    await this.storage.clearRecentHistory(openIds);
   }
 
   togglePinTab(tabId: string): void {
@@ -287,7 +392,19 @@ export class WorkspaceSessionService {
                   toolId: state.toolId,
                   values: state.values,
                   selectedLanguage: state.selectedLanguage,
+                  editorMode: state.editorMode,
+                  editorViewState: state.editorViewState,
+                  diffEditorViewState: state.diffEditorViewState,
+                  inRecent: state.inRecent,
                 });
+                const tool = this.toolRegistry.getTool(state.toolId);
+                if (
+                  state.inRecent === false &&
+                  tool &&
+                  this.hasPrimaryContent(tool, state.values)
+                ) {
+                  this.clearedFromRecentTabs.add(state.tabId);
+                }
               }
             }
 
@@ -378,6 +495,50 @@ export class WorkspaceSessionService {
     });
   }
 
+  private flushActiveTabState(captureViewState = true): void {
+    if (this.tabStateTimer !== null) {
+      clearTimeout(this.tabStateTimer);
+      this.tabStateTimer = null;
+    }
+
+    const currentTab = this.workspaceTabs.activeTab();
+    if (!currentTab || isSystemTab(currentTab.toolId)) return;
+
+    if (captureViewState) {
+      this.saveActiveTabSnapshot();
+    }
+
+    const tool = this.toolRegistry.getTool(currentTab.toolId);
+    const state = this.tabStateRegistry.getTabState(currentTab.id);
+    if (!tool || !state) return;
+
+    const hasContent = this.hasPrimaryContent(tool, state.values);
+    const wasInRecent =
+      state.inRecent === true ||
+      this.storage.recentHistory().some((entry) => entry.tabId === currentTab.id);
+    const hasMeaningfulState =
+      hasContent ||
+      state.editorMode === 'plain' ||
+      state.editorViewState !== undefined ||
+      state.diffEditorViewState !== undefined ||
+      (state.selectedLanguage !== undefined && state.selectedLanguage !== 'auto');
+
+    if (!hasMeaningfulState) {
+      if (wasInRecent) {
+        this.tabStateRegistry.saveTabSnapshot(currentTab.id, { inRecent: false });
+        void this.storage.deleteTabState(currentTab.id);
+      }
+      return;
+    }
+
+    const inRecent =
+      hasContent &&
+      !this.clearedFromRecentTabs.has(currentTab.id) &&
+      (state.inRecent ?? hasContent);
+    this.tabStateRegistry.saveTabSnapshot(currentTab.id, { inRecent });
+    void this.persistTabState(this.toTabStateInput(currentTab, state, inRecent));
+  }
+
   private loadTabIntoExecution(tabId: string | null): void {
     if (!tabId) {
       this._activeEditorMode.set(this.defaultEditorMode);
@@ -404,31 +565,15 @@ export class WorkspaceSessionService {
     this.toolExecution.loadTool(tool, savedState?.values, savedState?.selectedLanguage);
   }
 
-  private scheduleHistorySave(run: ToolExecutionRun): void {
-    const tool = this.toolRegistry.getTool(run.toolId);
-    if (!tool) return;
-
-    const hasPrimaryContent = tool.inputs.some((param) => {
+  private hasPrimaryContent(tool: MicrotoolDefinition, values: Record<string, unknown>): boolean {
+    return tool.inputs.some((param) => {
       const role = resolveInputRole(param, tool.inputs, tool.workspaceType);
       if (role !== 'primary' && role !== 'secondary') return false;
-      const val = run.values[param.id];
+      const val = values[param.id];
       return typeof val === 'string'
         ? val.length > 0
         : val !== undefined && val !== null && val !== '';
     });
-
-    if (!hasPrimaryContent) return;
-
-    if (this.historyTimer !== null) {
-      clearTimeout(this.historyTimer);
-    }
-    this.historyTimer = setTimeout(() => {
-      this.historyTimer = null;
-      void this.storage.saveToolHistory({
-        toolId: run.toolId,
-        inputs: run.values,
-      });
-    }, HISTORY_DEBOUNCE_MS);
   }
 
   private scheduleTabStateSave(run: Pick<ToolExecutionRun, 'toolId' | 'values'>): void {
@@ -437,39 +582,113 @@ export class WorkspaceSessionService {
       return;
     }
 
+    const tool = this.toolRegistry.getTool(activeTab.toolId);
+    if (!tool) return;
+
     const tabId = activeTab.id;
     const toolId = activeTab.toolId;
+    const title = activeTab.title;
     const values = { ...run.values };
     const selectedLanguage = this.toolExecution.selectedLanguage();
+    const editorMode = this._activeEditorMode();
+    const savedState = this.tabStateRegistry.getTabState(tabId);
+
+    if (this.clearedFromRecentTabs.has(tabId)) {
+      if (canonicalJson(values) !== canonicalJson(savedState?.values ?? {})) {
+        this.clearedFromRecentTabs.delete(tabId);
+      }
+    }
+
+    const inRecent = !this.clearedFromRecentTabs.has(tabId) && this.hasPrimaryContent(tool, values);
+    this.tabStateRegistry.saveTabSnapshot(tabId, {
+      toolId,
+      values,
+      selectedLanguage,
+      editorMode,
+      inRecent,
+    });
 
     if (this.tabStateTimer !== null) {
       clearTimeout(this.tabStateTimer);
     }
     this.tabStateTimer = setTimeout(() => {
       this.tabStateTimer = null;
-      void this.persistTabState(tabId, toolId, values, selectedLanguage);
+      const latestState = this.tabStateRegistry.getTabState(tabId);
+      void this.persistTabState(
+        this.toTabStateInput(
+          { id: tabId, toolId, title },
+          {
+            values,
+            selectedLanguage,
+            editorMode,
+            editorViewState: latestState?.editorViewState,
+            diffEditorViewState: latestState?.diffEditorViewState,
+          },
+          inRecent,
+        ),
+      );
     }, TAB_STATE_DEBOUNCE_MS);
   }
 
-  private async persistTabState(
-    tabId: string,
-    toolId: string,
-    values: Record<string, unknown>,
-    selectedLanguage?: string,
-  ): Promise<void> {
-    const result = await this.storage.saveTabState({
-      tabId,
-      toolId,
-      values,
-      ...(selectedLanguage && selectedLanguage !== 'auto' ? { selectedLanguage } : {}),
-    });
+  private finalizeClosedTab(tab: WorkspaceTab): boolean {
+    const state = this.tabStateRegistry.getTabState(tab.id);
+    let shouldDelete = false;
+    if (!isSystemTab(tab.toolId)) {
+      const tool = this.toolRegistry.getTool(tab.toolId);
+      const values = state?.values ?? {};
+      const hasContent = tool ? this.hasPrimaryContent(tool, values) : false;
+      const inRecent = !this.clearedFromRecentTabs.has(tab.id) && (state?.inRecent ?? hasContent);
+      if (inRecent && hasContent) {
+        void this.persistTabState(this.toTabStateInput(tab, state, true));
+      } else {
+        shouldDelete = true;
+      }
+    }
+    this.tabStateRegistry.clearTabState(tab.id);
+    this.clearedFromRecentTabs.delete(tab.id);
+    return shouldDelete;
+  }
+
+  private toTabStateInput(
+    tab: Pick<WorkspaceTab, 'id' | 'toolId' | 'title'>,
+    state:
+      | Partial<
+          Pick<
+            TabState,
+            'values' | 'selectedLanguage' | 'editorMode' | 'editorViewState' | 'diffEditorViewState'
+          >
+        >
+      | null
+      | undefined,
+    inRecent: boolean,
+  ): SaveTabStateInput {
+    return {
+      tabId: tab.id,
+      toolId: tab.toolId,
+      title: tab.title,
+      values: state?.values ?? {},
+      ...(state?.selectedLanguage && state.selectedLanguage !== 'auto'
+        ? { selectedLanguage: state.selectedLanguage }
+        : {}),
+      ...(state?.editorMode ? { editorMode: state.editorMode } : {}),
+      ...(state?.editorViewState !== undefined ? { editorViewState: state.editorViewState } : {}),
+      ...(state?.diffEditorViewState !== undefined
+        ? { diffEditorViewState: state.diffEditorViewState }
+        : {}),
+      inRecent,
+    };
+  }
+
+  private async persistTabState(input: SaveTabStateInput): Promise<void> {
+    const openIds = new Set(this.workspaceTabs.openTabs().map((t) => t.id));
+    const result = await this.storage.saveTabState(input, openIds);
     if (!result.saved && result.reason === 'exceeds-limit') {
       const sizeMb = ((result.byteSize ?? 0) / (1024 * 1024)).toFixed(2);
       this.auxiliary.logMessage({
-        toolId,
+        toolId: input.toolId,
         operation: 'Local State Persistence Warning',
         status: 'warning',
-        details: `Tab "${tabId}" payload (${sizeMb} MB) exceeds the 2 MB per-tab IndexedDB persistence limit and was not saved.`,
+        details: `Tab "${input.tabId}" payload (${sizeMb} MB) exceeds the 2 MB per-tab IndexedDB persistence limit and was not saved.`,
       });
     }
   }

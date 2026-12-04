@@ -71,7 +71,7 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
   });
 
-  it('should register only the 3 production studios, core IDE commands, and render 5 top menus', () => {
+  it('should register only the 3 production studios, core IDE commands, and render 3 top menus without Share/IDE Mode', () => {
     expect(component).toBeTruthy();
 
     const tools = toolRegistry.allTools();
@@ -88,16 +88,17 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(actionCatalog.getCommand('workbench.action.showCommands')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.closeActiveTab')).toBeTruthy();
     expect(actionCatalog.getCommand('workbench.action.closeAllTabs')).toBeTruthy();
+    expect(actionCatalog.getCommand('workbench.action.clearInput')).toBeTruthy();
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('microtools-menu-bar')).toBeTruthy();
     const topButtons = compiled.querySelectorAll('.top-menu-btn');
-    expect(topButtons.length).toBe(5);
+    expect(topButtons.length).toBe(3);
     expect(topButtons[0].textContent?.trim()).toBe('File');
-    expect(topButtons[1].textContent?.trim()).toBe('Edit');
-    expect(topButtons[2].textContent?.trim()).toBe('Tools');
-    expect(topButtons[3].textContent?.trim()).toBe('View');
-    expect(topButtons[4].textContent?.trim()).toBe('Help');
+    expect(topButtons[1].textContent?.trim()).toBe('View');
+    expect(topButtons[2].textContent?.trim()).toBe('Help');
+    expect(compiled.querySelector('.share-btn')).toBeNull();
+    expect(compiled.querySelector('.mode-badge')).toBeNull();
   });
 
   it('should open and close Command Palette when executing quickOpen and showCommands', async () => {

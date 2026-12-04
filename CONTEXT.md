@@ -37,11 +37,11 @@ _Avoid_: App state, tab controller
 ### Viewports & Presentation
 
 **Menu Bar**:
-The top-level application menu providing access to global commands, view switches, and future site sections (File, Edit, View, Tools, Help, About).
+The top-level application menu providing access to global commands, view switches, and future site sections (File, View, Help, About).
 _Avoid_: Nav bar, app header
 
 **Primary Side Bar**:
-The collapsible container housing the unified Tool Explorer (pinned favorites, categorized microtools, and recent execution history).
+The collapsible container housing the unified Tool Explorer (pinned favorites, categorized microtools, and tab-backed Recent history).
 _Avoid_: Drawer, left sidebar, tool menu
 
 **Tabbed Workspace**:
@@ -57,7 +57,7 @@ A persistent, condensed workspace tab fixed to the leading edge of the tab strip
 _Avoid_: Locked tab, sticky tab
 
 **Tab State Registry**:
-The centralized service managing serialized state snapshots and editor view states across all open tabs.
+The centralized service managing serialized state snapshots and editor view states across all open tabs, backed by persisted closed-tab snapshots for tab-backed Recent history.
 _Avoid_: Tab manager, session cache
 
 **System View Tab**:
@@ -95,5 +95,5 @@ A compressed URL hash payload encapsulating tool input state for instant, server
 _Avoid_: Deep link, permalink, share link
 
 **Local State**:
-User preferences, tool execution history, pinned favorites, and custom configurations persisted strictly within browser storage.
+User preferences, tab-backed Recent history, persisted closed-tab snapshots, pinned favorites, and custom configurations persisted strictly within browser storage.
 _Avoid_: Cache, session data
