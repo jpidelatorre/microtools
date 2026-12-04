@@ -1,21 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import Dexie, { Table } from 'dexie';
 
-const MAX_HISTORY_ENTRIES = 50;
+export const MAX_RECENT_ENTRIES = 50;
 export const MAX_TAB_STATE_BYTES = 2 * 1024 * 1024; // 2 MB per-tab cap
-
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalJson(item)).join(',')}]`;
-  }
-  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
-    a.localeCompare(b),
-  );
-  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
-}
 
 export type AppTheme = 'vs-dark' | 'vs-light' | 'hc-black' | 'auto';
 
@@ -36,19 +23,29 @@ export interface UserSettings {
   perToolSettings: Record<string, Record<string, unknown>>;
 }
 
-export interface ToolHistoryEntry {
-  id?: number;
-  toolId: string;
-  inputs: Record<string, unknown>;
-  timestamp: number;
-}
-
 export interface PersistedTabState {
   tabId: string;
   toolId: string;
+  title: string;
   values: Record<string, unknown>;
   selectedLanguage?: string;
+  editorMode?: 'monaco' | 'plain';
+  editorViewState?: unknown;
+  diffEditorViewState?: unknown;
   updatedAt: number;
+  inRecent: boolean;
+}
+
+export interface SaveTabStateInput {
+  tabId: string;
+  toolId: string;
+  title?: string;
+  values: Record<string, unknown>;
+  selectedLanguage?: string;
+  editorMode?: 'monaco' | 'plain';
+  editorViewState?: unknown;
+  diffEditorViewState?: unknown;
+  inRecent?: boolean;
 }
 
 export interface SaveTabStateResult {
@@ -78,7 +75,6 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
 
 export class MicrotoolsDatabase extends Dexie {
   settings!: Table<UserSettings, string>;
-  history!: Table<ToolHistoryEntry, number>;
   tabStates!: Table<PersistedTabState, string>;
 
   constructor() {
@@ -95,6 +91,11 @@ export class MicrotoolsDatabase extends Dexie {
       history: '++id, toolId, timestamp',
       tabStates: 'tabId, toolId, updatedAt',
     });
+    this.version(3).stores({
+      settings: 'id',
+      history: null,
+      tabStates: 'tabId, toolId, updatedAt',
+    });
   }
 }
 
@@ -103,7 +104,7 @@ export class MicrotoolsDatabase extends Dexie {
 })
 export class StorageService {
   private _db: MicrotoolsDatabase | null = null;
-  private readonly _recentHistory = signal<ToolHistoryEntry[]>([]);
+  private readonly _recentHistory = signal<PersistedTabState[]>([]);
   private readonly textEncoder = new TextEncoder();
 
   readonly recentHistory = this._recentHistory.asReadonly();
@@ -147,71 +148,48 @@ export class StorageService {
     }
   }
 
-  /** Retrieve cross-tool recent execution history sorted newest first */
-  async getRecentHistory(limit = MAX_HISTORY_ENTRIES): Promise<ToolHistoryEntry[]> {
+  /** Retrieve tab-backed recent entries sorted newest first */
+  async getRecentHistory(limit = MAX_RECENT_ENTRIES): Promise<PersistedTabState[]> {
     try {
-      const all = await this.db.history.toArray();
-      all.sort((a, b) => b.timestamp - a.timestamp || (b.id ?? 0) - (a.id ?? 0));
-      return all.slice(0, limit);
+      const all = await this.db.tabStates.toArray();
+      const recent = all.filter((entry) => entry.inRecent === true);
+      recent.sort((a, b) => b.updatedAt - a.updatedAt || b.tabId.localeCompare(a.tabId));
+      return recent.slice(0, limit);
     } catch (e) {
       console.warn('Could not read recent history from IndexedDB:', e);
       return [];
     }
   }
 
-  /** Retrieve execution history for a given tool */
-  async getToolHistory(toolId: string, limit = 20): Promise<ToolHistoryEntry[]> {
+  /**
+   * Clear all entries from Recent while leaving currently open tabs persisted
+   * for reload with `inRecent: false`.
+   */
+  async clearRecentHistory(openTabIds?: ReadonlySet<string>): Promise<void> {
     try {
-      const items = await this.db.history.where('toolId').equals(toolId).toArray();
-      items.sort((a, b) => b.timestamp - a.timestamp || (b.id ?? 0) - (a.id ?? 0));
-      return items.slice(0, limit);
-    } catch (e) {
-      console.warn('Could not read tool history from IndexedDB:', e);
-      return [];
-    }
-  }
+      const all = await this.db.tabStates.toArray();
+      const closedIds: string[] = [];
+      const openUpdates: PersistedTabState[] = [];
 
-  /** Save a tool execution history entry, suppressing consecutive duplicates per tool and capping at 50 entries */
-  async saveToolHistory(entry: { toolId: string; inputs: Record<string, unknown> }): Promise<void> {
-    try {
-      const existingForTool = await this.db.history.where('toolId').equals(entry.toolId).toArray();
-      existingForTool.sort((a, b) => b.timestamp - a.timestamp || (b.id ?? 0) - (a.id ?? 0));
-      const latestForTool = existingForTool[0];
-      if (latestForTool && canonicalJson(latestForTool.inputs) === canonicalJson(entry.inputs)) {
-        return;
-      }
-
-      await this.db.history.add({
-        toolId: entry.toolId,
-        inputs: entry.inputs,
-        timestamp: Date.now(),
-      });
-
-      const all = await this.db.history.toArray();
-      if (all.length > MAX_HISTORY_ENTRIES) {
-        all.sort((a, b) => b.timestamp - a.timestamp || (b.id ?? 0) - (a.id ?? 0));
-        const toDeleteIds = all
-          .slice(MAX_HISTORY_ENTRIES)
-          .map((item) => item.id)
-          .filter((id): id is number => id !== undefined);
-        if (toDeleteIds.length > 0) {
-          await this.db.history.bulkDelete(toDeleteIds);
+      for (const entry of all) {
+        if (openTabIds?.has(entry.tabId)) {
+          if (entry.inRecent) {
+            openUpdates.push({ ...entry, inRecent: false });
+          }
+        } else {
+          closedIds.push(entry.tabId);
         }
       }
 
-      await this.refreshRecentHistory();
-    } catch (e) {
-      console.warn('Could not save tool history entry to IndexedDB:', e);
-    }
-  }
-
-  /** Clear all history records */
-  async clearHistory(): Promise<void> {
-    try {
-      await this.db.history.clear();
+      if (closedIds.length > 0) {
+        await this.db.tabStates.bulkDelete(closedIds);
+      }
+      if (openUpdates.length > 0) {
+        await this.db.tabStates.bulkPut(openUpdates);
+      }
       this._recentHistory.set([]);
     } catch (e) {
-      console.warn('Could not clear history in IndexedDB:', e);
+      console.warn('Could not clear recent history in IndexedDB:', e);
     }
   }
 
@@ -235,31 +213,56 @@ export class StorageService {
     }
   }
 
-  /** Persist a tab's input values to IndexedDB, enforcing the 2 MB per-tab cap */
-  async saveTabState(state: {
-    tabId: string;
-    toolId: string;
-    values: Record<string, unknown>;
-    selectedLanguage?: string;
-  }): Promise<SaveTabStateResult> {
+  /**
+   * Persist a tab's state to IndexedDB, gracefully stripping editor view states
+   * if needed to stay under the 2 MB per-tab cap, and enforcing the 50-entry Recent cap
+   * by evicting oldest closed tabs first.
+   */
+  async saveTabState(
+    state: SaveTabStateInput,
+    openTabIds?: ReadonlySet<string>,
+  ): Promise<SaveTabStateResult> {
     const record: PersistedTabState = {
       tabId: state.tabId,
       toolId: state.toolId,
+      title: state.title ?? state.toolId,
       values: state.values,
       ...(state.selectedLanguage ? { selectedLanguage: state.selectedLanguage } : {}),
+      ...(state.editorMode ? { editorMode: state.editorMode } : {}),
+      ...(state.editorViewState !== undefined ? { editorViewState: state.editorViewState } : {}),
+      ...(state.diffEditorViewState !== undefined
+        ? { diffEditorViewState: state.diffEditorViewState }
+        : {}),
       updatedAt: Date.now(),
+      inRecent: state.inRecent ?? false,
     };
 
     try {
-      const byteSize = this.textEncoder.encode(JSON.stringify(record)).length;
+      let recordToSave: PersistedTabState = record;
+      let byteSize = this.textEncoder.encode(JSON.stringify(recordToSave)).length;
+
       if (byteSize > MAX_TAB_STATE_BYTES) {
-        console.warn(
-          `Skipping IndexedDB persistence for tab "${state.tabId}": payload (${byteSize} bytes) exceeds 2 MB limit.`,
-        );
-        return { saved: false, reason: 'exceeds-limit', byteSize };
+        if (record.editorViewState !== undefined || record.diffEditorViewState !== undefined) {
+          const { editorViewState: _evs, diffEditorViewState: _devs, ...coreRecord } = record;
+          recordToSave = coreRecord;
+          byteSize = this.textEncoder.encode(JSON.stringify(recordToSave)).length;
+        }
+
+        if (byteSize > MAX_TAB_STATE_BYTES) {
+          console.warn(
+            `Skipping IndexedDB persistence for tab "${state.tabId}": payload (${byteSize} bytes) exceeds 2 MB limit.`,
+          );
+          return { saved: false, reason: 'exceeds-limit', byteSize };
+        }
       }
 
-      await this.db.tabStates.put(record);
+      await this.db.tabStates.put(recordToSave);
+
+      if (recordToSave.inRecent) {
+        await this.evictExcessRecentClosedTabs(openTabIds);
+      }
+
+      await this.refreshRecentHistory();
       return { saved: true, byteSize };
     } catch (e) {
       console.warn('Could not persist tab state to IndexedDB:', e);
@@ -271,6 +274,7 @@ export class StorageService {
   async deleteTabState(tabId: string): Promise<void> {
     try {
       await this.db.tabStates.delete(tabId);
+      await this.refreshRecentHistory();
     } catch (e) {
       console.warn('Could not delete tab state from IndexedDB:', e);
     }
@@ -281,6 +285,7 @@ export class StorageService {
     if (tabIds.length === 0) return;
     try {
       await this.db.tabStates.bulkDelete(tabIds);
+      await this.refreshRecentHistory();
     } catch (e) {
       console.warn('Could not bulk delete tab states from IndexedDB:', e);
     }
@@ -290,13 +295,36 @@ export class StorageService {
   async clearTabStates(): Promise<void> {
     try {
       await this.db.tabStates.clear();
+      this._recentHistory.set([]);
     } catch (e) {
       console.warn('Could not clear tab states in IndexedDB:', e);
     }
   }
 
+  private async evictExcessRecentClosedTabs(openTabIds?: ReadonlySet<string>): Promise<void> {
+    const all = await this.db.tabStates.toArray();
+    const recent = all.filter((entry) => entry.inRecent === true);
+    if (recent.length <= MAX_RECENT_ENTRIES) return;
+
+    recent.sort((a, b) => a.updatedAt - b.updatedAt || a.tabId.localeCompare(b.tabId));
+    let excess = recent.length - MAX_RECENT_ENTRIES;
+    const toEvictIds: string[] = [];
+
+    for (const entry of recent) {
+      if (excess <= 0) break;
+      if (!openTabIds?.has(entry.tabId)) {
+        toEvictIds.push(entry.tabId);
+        excess--;
+      }
+    }
+
+    if (toEvictIds.length > 0) {
+      await this.db.tabStates.bulkDelete(toEvictIds);
+    }
+  }
+
   private async refreshRecentHistory(): Promise<void> {
-    const recent = await this.getRecentHistory(MAX_HISTORY_ENTRIES);
+    const recent = await this.getRecentHistory(MAX_RECENT_ENTRIES);
     this._recentHistory.set(recent);
   }
 }

@@ -359,6 +359,14 @@
   outline: none;
 }
 
+.history-open-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--ide-accent, #007acc);
+  flex-shrink: 0;
+}
+
 .history-time {
   font-size: 0.65rem;
   color: var(--ide-fg-muted, #6e7681);
