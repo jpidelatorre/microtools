@@ -37,7 +37,7 @@ _Avoid_: App state, tab controller
 ### Viewports & Presentation
 
 **Menu Bar**:
-The top-level application menu providing access to global commands, view switches, and future site sections (File, Edit, View, Tools, Help, About).
+The top-level application menu providing access to global commands, view switches, and future site sections (File, View, Help, About).
 _Avoid_: Nav bar, app header
 
 **Primary Side Bar**:

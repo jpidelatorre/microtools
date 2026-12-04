@@ -19,10 +19,8 @@
     [menus]="menuService.menus()"
     [sidebarVisible]="layout.sidebarVisible()"
     [isMobile]="layout.isMobile()"
-    [shareCopied]="session.shareCopied()"
     (sidebarToggle)="actionCatalog.executeCommand('workbench.action.toggleSidebar')"
     (mobileDrawerOpenChange)="onMobileDrawerOpenChange($event)"
-    (shareClick)="session.shareActiveToolState()"
     (settingsClick)="session.openSystemView('settings')"
   />
 

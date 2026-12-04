@@ -91,15 +91,6 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     const diffItem = page.locator('[data-testid="tool-tree-item-diff-studio"]');
     await diffItem.locator('.tool-item-pin').click();
 
-    // Verify Pinned Tools in Menu Bar Tools dropdown
-    await page.locator('.top-menu-btn', { hasText: 'Tools' }).click();
-    const toolsDropdown = page.locator('.menu-dropdown');
-    await expect(toolsDropdown).toBeVisible();
-    await expect(
-      toolsDropdown.locator('.menu-item-btn', { hasText: 'Diff Studio' }).first(),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-
     // Verify Pinned Tools in Command Palette empty-query view
     await page.locator('.top-menu-btn', { hasText: 'View' }).click();
     await page.locator('.menu-item-btn', { hasText: 'Quick Open Tools...' }).click();
@@ -179,7 +170,8 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-testid="status-language-btn"]')).toContainText('Rust');
 
-    await page.locator('.header-action-btn.share-btn').click();
+    await page.locator('.top-menu-btn', { hasText: 'File' }).click();
+    await page.locator('.menu-item-btn', { hasText: 'Share via Micro-URL' }).click();
     const shareUrl = await page.evaluate(() => navigator.clipboard.readText());
     expect(shareUrl).toContain('/#/tool/diff-studio?s=');
 
@@ -198,6 +190,111 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     );
     freshErrors.assertNoErrors();
     await freshPage.close();
+
+    errors.assertNoErrors();
+  });
+
+  test('Command Palette executes Clear Current Input and Share via Micro-URL', async ({
+    page,
+    context,
+  }) => {
+    const errors = attachErrorTrackers(page);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+    // Fill Data Format Studio input
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
+    const inputArea = page.locator('[slot="input"] .native-textarea');
+    await inputArea.fill('{"hello": "world"}');
+    await expect(inputArea).toHaveValue('{"hello": "world"}');
+
+    // Share via Micro-URL from Command Palette
+    const modKey = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await page.keyboard.press(`${modKey}+Shift+P`);
+    const paletteInput = page.locator('microtools-command-palette .palette-input');
+    await expect(paletteInput).toBeVisible();
+    await paletteInput.fill('>Share via Micro-URL');
+    await page.keyboard.press('Enter');
+
+    const shareUrl = await page.evaluate(() => navigator.clipboard.readText());
+    expect(shareUrl).toContain('/#/tool/text-data-studio?s=');
+
+    // Clear Current Input from Command Palette
+    await page.keyboard.press(`${modKey}+Shift+P`);
+    await expect(paletteInput).toBeVisible();
+    await paletteInput.fill('>Clear Current Input');
+    await page.keyboard.press('Enter');
+    await expect(inputArea).toHaveValue('');
+
+    errors.assertNoErrors();
+  });
+
+  test('enforces global text selection policy across chrome, editors, system views, aux panel, and tool outputs', async ({
+    page,
+  }) => {
+    const errors = attachErrorTrackers(page);
+    const getUserSelect = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => getComputedStyle(el).userSelect);
+
+    // Chrome should have user-select: none
+    expect(await getUserSelect('body')).toBe('none');
+    expect(await getUserSelect('microtools-menu-bar')).toBe('none');
+    expect(await getUserSelect('microtools-status-bar footer.status-bar')).toBe('none');
+
+    // Inputs and editors (Monaco + plain textarea) should have user-select: text
+    expect(await getUserSelect('microtools-tool-explorer input')).toBe('text');
+    expect(await getUserSelect('[slot="input"] .monaco-container')).toBe('text');
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
+    expect(await getUserSelect('[slot="input"] .native-textarea')).toBe('text');
+
+    // Auxiliary Panel: header is none, body (logs/diagnostics) is text
+    await page.locator('button[title*="Toggle Problems"]').click();
+    expect(await getUserSelect('microtools-auxiliary-panel .aux-header')).toBe('none');
+    expect(await getUserSelect('microtools-auxiliary-panel .aux-body')).toBe('text');
+    await page.locator('.aux-tab-btn', { hasText: 'Output Log' }).click();
+    expect(await getUserSelect('microtools-auxiliary-panel .output-log-list')).toBe('text');
+    await page.locator('.aux-action-btn.close-btn').click();
+
+    // Read-only tool outputs: All Case Styles & Token Inspector
+    await page.locator('[data-testid="tool-tree-item-text-transformer-studio"]').click();
+    await page
+      .locator('.option-control', { hasText: 'Case Style' })
+      .locator('select')
+      .selectOption('all');
+    expect(await getUserSelect('microtools-all-case-styles-view')).toBe('text');
+
+    await page
+      .locator('.option-control', { hasText: 'Category' })
+      .locator('select')
+      .selectOption('token');
+    await page.locator('[data-testid="status-editor-mode-btn"]').click();
+    await page
+      .locator('[slot="input"] .native-textarea')
+      .fill(
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U',
+      );
+    expect(await getUserSelect('microtools-token-inspector-view')).toBe('text');
+
+    // System Views: header is none, body is text (About, Docs, Shortcuts)
+    await page.locator('.top-menu-btn', { hasText: 'Help' }).click();
+    await page.locator('.menu-item-btn', { hasText: 'About Microtools IDE' }).click();
+    expect(await getUserSelect('microtools-about-view .view-header')).toBe('none');
+    expect(await getUserSelect('microtools-about-view .about-grid')).toBe('text');
+    expect(await getUserSelect('microtools-about-view .system-info-section')).toBe('text');
+
+    await page.locator('.top-menu-btn', { hasText: 'Help' }).click();
+    await page.locator('.menu-item-btn', { hasText: 'Documentation & Guides' }).click();
+    expect(await getUserSelect('microtools-docs-view .view-header')).toBe('none');
+    expect(await getUserSelect('microtools-docs-view .docs-section-list')).toBe('text');
+
+    await page.locator('.top-menu-btn', { hasText: 'Help' }).click();
+    await page.locator('.menu-item-btn', { hasText: 'Keyboard Shortcuts Reference' }).click();
+    expect(await getUserSelect('microtools-shortcuts-view .view-header')).toBe('none');
+    expect(await getUserSelect('microtools-shortcuts-view .shortcuts-table-container')).toBe(
+      'text',
+    );
 
     errors.assertNoErrors();
   });

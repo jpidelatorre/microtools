@@ -219,16 +219,6 @@
   border-color: var(--ide-fg-muted, #666666);
 }
 
-.badge {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background-color: var(--ide-accent, #005a9e);
-  color: #ffffff;
-  border: 1px solid var(--ide-accent, #005a9e);
-}
-
 /* Mobile Hamburger Button */
 .mobile-hamburger-btn {
   display: flex;
