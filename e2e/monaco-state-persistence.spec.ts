@@ -94,9 +94,13 @@ test.describe('Monaco ITextModel Retention & Undoable Edits', () => {
     await replaceInputMonacoText(page, 'keep this input');
     await expect.poll(() => getInputMonacoText(page)).toBe('keep this input');
 
-    // Trigger Clear Input via Menu -> Edit -> Clear Input
-    await page.locator('.top-menu-btn', { hasText: 'Edit' }).click();
-    await page.locator('.menu-item-btn', { hasText: 'Clear Input' }).click();
+    // Trigger Clear Current Input via Menu -> View -> Command Palette...
+    await page.locator('.top-menu-btn', { hasText: 'View' }).click();
+    await page.locator('.menu-item-btn', { hasText: 'Command Palette...' }).click();
+    const paletteInput = page.locator('microtools-command-palette .palette-input');
+    await expect(paletteInput).toBeVisible();
+    await paletteInput.fill('>Clear Current Input');
+    await page.keyboard.press('Enter');
 
     await expect.poll(() => getInputMonacoText(page)).toBe('');
 
