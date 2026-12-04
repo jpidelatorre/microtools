@@ -102,8 +102,8 @@ export class MonacoDiff {
     null,
   );
   private pendingViewState: MonacoDiffViewState | null = null;
-  private readonly originalModel = signal<MonacoType.editor.ITextModel | null>(null);
-  private readonly modifiedModel = signal<MonacoType.editor.ITextModel | null>(null);
+  private originalModel: MonacoType.editor.ITextModel | null = null;
+  private modifiedModel: MonacoType.editor.ITextModel | null = null;
   private monacoApi: typeof MonacoType | null = null;
   private disposables: Array<{ dispose: () => void }> = [];
   private contentDisposables: Array<{ dispose: () => void }> = [];
@@ -163,7 +163,7 @@ export class MonacoDiff {
         return;
       }
 
-      const origModel = this.originalModel();
+      const origModel = this.originalModel;
       if (origModel && origModel.getValue() !== orig) {
         if (retain) {
           applyUndoableModelEdit(origModel, orig, diffEditor.getOriginalEditor?.());
@@ -172,7 +172,7 @@ export class MonacoDiff {
         }
       }
 
-      const modModel = this.modifiedModel();
+      const modModel = this.modifiedModel;
       if (modModel && modModel.getValue() !== mod) {
         if (retain) {
           applyUndoableModelEdit(modModel, mod, diffEditor.getModifiedEditor?.());
@@ -184,14 +184,13 @@ export class MonacoDiff {
 
     effect(() => {
       const lang = this.language();
-      const origModel = this.originalModel();
-      const modModel = this.modifiedModel();
-      if (this.monacoApi) {
-        if (origModel) {
-          this.monacoApi.editor.setModelLanguage(origModel, lang);
+      const diffEditor = this.diffEditorInstance();
+      if (diffEditor && this.monacoApi) {
+        if (this.originalModel) {
+          this.monacoApi.editor.setModelLanguage(this.originalModel, lang);
         }
-        if (modModel) {
-          this.monacoApi.editor.setModelLanguage(modModel, lang);
+        if (this.modifiedModel) {
+          this.monacoApi.editor.setModelLanguage(this.modifiedModel, lang);
         }
       }
     });
@@ -459,8 +458,8 @@ export class MonacoDiff {
     }
     this.contentDisposables = [];
 
-    const prevOrig = this.originalModel();
-    const prevMod = this.modifiedModel();
+    const prevOrig = this.originalModel;
+    const prevMod = this.modifiedModel;
     if (prevOrig || prevMod) {
       diffEditor.setModel?.(null);
       if (!this.attachedRetained) {
@@ -494,8 +493,8 @@ export class MonacoDiff {
 
     this.attachedTabId = retain ? tabId : null;
     this.attachedRetained = retain && origModel !== null && modModel !== null;
-    this.originalModel.set(origModel);
-    this.modifiedModel.set(modModel);
+    this.originalModel = origModel;
+    this.modifiedModel = modModel;
 
     if (origModel && modModel) {
       diffEditor.setModel({
@@ -566,20 +565,18 @@ export class MonacoDiff {
       this.diffEditorInstance.set(null);
     }
 
-    const origModel = this.originalModel();
-    if (origModel) {
+    if (this.originalModel) {
       if (!this.attachedRetained) {
-        origModel.dispose();
+        this.originalModel.dispose();
       }
-      this.originalModel.set(null);
+      this.originalModel = null;
     }
 
-    const modModel = this.modifiedModel();
-    if (modModel) {
+    if (this.modifiedModel) {
       if (!this.attachedRetained) {
-        modModel.dispose();
+        this.modifiedModel.dispose();
       }
-      this.modifiedModel.set(null);
+      this.modifiedModel = null;
     }
 
     this.attachedTabId = null;

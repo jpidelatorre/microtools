@@ -209,22 +209,13 @@ export class MonacoEditor {
         const slot = this.modelSlot();
         const isReadOnly = this.readOnly();
         const retain = Boolean(tabId && slot && !isReadOnly);
-        const textModel =
-          retain && tabId
-            ? acquireRetainedModel(
-                this.tabStateRegistry,
-                this.monacoApi,
-                tabId,
-                slot,
-                this.value() ?? '',
-                this.language(),
-              )
-            : createMonacoModel(this.monacoApi, this.value() ?? '', this.language());
-
-        this.attachedTabId = retain ? tabId : null;
-        this.attachedSlot = retain ? slot : null;
-        this.attachedRetained = retain && textModel !== null;
-        this.attachedModel = textModel;
+        const textModel = this.acquireAndTrackModel(
+          tabId,
+          slot,
+          retain,
+          this.value() ?? '',
+          this.language(),
+        );
 
         const createOptions: MonacoType.editor.IStandaloneEditorConstructionOptions = {
           ...options,
@@ -240,16 +231,7 @@ export class MonacoEditor {
         this.editorInstance.set(editor);
         this.monacoLoader.remeasureWhenFontLoaded?.(this.monacoApi, font.size, font.family);
         if (!isReadOnly) {
-          const savedViewState =
-            this.pendingViewState ??
-            (tabId
-              ? (this.tabStateRegistry.getTabState(tabId)?.editorViewState as
-                  MonacoType.editor.ICodeEditorViewState | undefined)
-              : undefined);
-          if (savedViewState) {
-            editor.restoreViewState(savedViewState);
-            this.pendingViewState = null;
-          }
+          this.restoreTabViewState(editor, tabId);
         } else {
           this.pendingViewState = null;
         }
@@ -311,6 +293,43 @@ export class MonacoEditor {
     });
   }
 
+  private acquireAndTrackModel(
+    tabId: string | null,
+    slot: string,
+    retain: boolean,
+    value: string,
+    language: string,
+  ): MonacoType.editor.ITextModel | null {
+    if (!this.monacoApi) return null;
+
+    const textModel =
+      retain && tabId
+        ? acquireRetainedModel(this.tabStateRegistry, this.monacoApi, tabId, slot, value, language)
+        : createMonacoModel(this.monacoApi, value, language);
+
+    this.attachedTabId = retain ? tabId : null;
+    this.attachedSlot = retain ? slot : null;
+    this.attachedRetained = retain && textModel !== null;
+    this.attachedModel = textModel;
+    return textModel;
+  }
+
+  private restoreTabViewState(
+    editor: MonacoType.editor.IStandaloneCodeEditor,
+    tabId: string | null,
+  ): void {
+    const savedViewState =
+      this.pendingViewState ??
+      (tabId
+        ? (this.tabStateRegistry.getTabState(tabId)?.editorViewState as
+            MonacoType.editor.ICodeEditorViewState | undefined)
+        : undefined);
+    if (savedViewState) {
+      editor.restoreViewState(savedViewState);
+      this.pendingViewState = null;
+    }
+  }
+
   private swapEditorModel(
     editor: MonacoType.editor.IStandaloneCodeEditor,
     tabId: string | null,
@@ -328,29 +347,13 @@ export class MonacoEditor {
       this.attachedModel.dispose?.();
     }
 
-    const nextModel =
-      retain && tabId
-        ? acquireRetainedModel(this.tabStateRegistry, this.monacoApi, tabId, slot, value, language)
-        : createMonacoModel(this.monacoApi, value, language);
-
-    this.attachedTabId = retain ? tabId : null;
-    this.attachedSlot = retain ? slot : null;
-    this.attachedRetained = retain && nextModel !== null;
-    this.attachedModel = nextModel;
-
+    const nextModel = this.acquireAndTrackModel(tabId, slot, retain, value, language);
     if (nextModel) {
       editor.setModel?.(nextModel);
     }
 
     if (retain && tabId) {
-      const savedViewState =
-        this.pendingViewState ??
-        (this.tabStateRegistry.getTabState(tabId)?.editorViewState as
-          MonacoType.editor.ICodeEditorViewState | undefined);
-      if (savedViewState) {
-        editor.restoreViewState(savedViewState);
-        this.pendingViewState = null;
-      }
+      this.restoreTabViewState(editor, tabId);
     }
   }
 
