@@ -4,9 +4,9 @@ import { MicrotoolDefinition, resolveInputRole } from '@microtools/plugin-sdk';
 import { AuxiliaryPanelService } from '../auxiliary/auxiliary-panel.service';
 import { ToolExecutionRun, ToolExecutionService } from '../execution/tool-execution.service';
 import { MicroUrlService } from '../micro-url.service';
-import { PersistedTabState, StorageService } from '../storage.service';
+import { PersistedTabState, SaveTabStateInput, StorageService } from '../storage.service';
 import { ToolRegistryService } from '../tool-registry.service';
-import { TabStateRegistryService } from './tab-state-registry.service';
+import { TabState, TabStateRegistryService } from './tab-state-registry.service';
 import { SystemViewType, WorkspaceTab, getSystemViewType, isSystemTab } from './workspace-tab';
 import { WorkspaceTabService } from './workspace-tab.service';
 
@@ -210,33 +210,14 @@ export class WorkspaceSessionService {
       this.saveActiveTabSnapshot();
     }
 
-    const closingState = this.tabStateRegistry.getTabState(tabId);
-    if (closingTab && !isSystemTab(closingTab.toolId)) {
-      const tool = this.toolRegistry.getTool(closingTab.toolId);
-      const values = closingState?.values ?? {};
-      const hasContent = tool ? this.hasPrimaryContent(tool, values) : false;
-      const inRecent =
-        !this.clearedFromRecentTabs.has(tabId) && (closingState?.inRecent ?? hasContent);
-
-      if (inRecent && hasContent) {
-        void this.persistTabState({
-          tabId,
-          toolId: closingTab.toolId,
-          title: closingTab.title,
-          values,
-          selectedLanguage: closingState?.selectedLanguage,
-          editorMode: closingState?.editorMode,
-          editorViewState: closingState?.editorViewState,
-          diffEditorViewState: closingState?.diffEditorViewState,
-          inRecent: true,
-        });
-      } else {
+    if (closingTab) {
+      if (this.finalizeClosedTab(closingTab)) {
         void this.storage.deleteTabState(tabId);
       }
+    } else {
+      this.tabStateRegistry.clearTabState(tabId);
+      this.clearedFromRecentTabs.delete(tabId);
     }
-
-    this.tabStateRegistry.clearTabState(tabId);
-    this.clearedFromRecentTabs.delete(tabId);
     this.workspaceTabs.closeTab(tabId);
     if (wasActive) {
       this.loadTabIntoExecution(this.workspaceTabs.activeTabId());
@@ -266,30 +247,9 @@ export class WorkspaceSessionService {
     this.saveActiveTabSnapshot();
     const removedIdsToDelete: string[] = [];
     for (const tab of tabsToClear) {
-      const state = this.tabStateRegistry.getTabState(tab.id);
-      if (!isSystemTab(tab.toolId)) {
-        const tool = this.toolRegistry.getTool(tab.toolId);
-        const values = state?.values ?? {};
-        const hasContent = tool ? this.hasPrimaryContent(tool, values) : false;
-        const inRecent = !this.clearedFromRecentTabs.has(tab.id) && (state?.inRecent ?? hasContent);
-        if (inRecent && hasContent) {
-          void this.persistTabState({
-            tabId: tab.id,
-            toolId: tab.toolId,
-            title: tab.title,
-            values,
-            selectedLanguage: state?.selectedLanguage,
-            editorMode: state?.editorMode,
-            editorViewState: state?.editorViewState,
-            diffEditorViewState: state?.diffEditorViewState,
-            inRecent: true,
-          });
-        } else {
-          removedIdsToDelete.push(tab.id);
-        }
+      if (this.finalizeClosedTab(tab)) {
+        removedIdsToDelete.push(tab.id);
       }
-      this.tabStateRegistry.clearTabState(tab.id);
-      this.clearedFromRecentTabs.delete(tab.id);
     }
     if (removedIdsToDelete.length > 0) {
       void this.storage.deleteTabStates(removedIdsToDelete);
@@ -324,17 +284,9 @@ export class WorkspaceSessionService {
     }
 
     if (hasContent && !isSystemTab(duplicated.toolId)) {
-      void this.persistTabState({
-        tabId: duplicated.id,
-        toolId: duplicated.toolId,
-        title: duplicated.title,
-        values: duplicatedValues,
-        selectedLanguage: current?.selectedLanguage,
-        editorMode: current?.editorMode,
-        editorViewState: current?.editorViewState,
-        diffEditorViewState: current?.diffEditorViewState,
-        inRecent: true,
-      });
+      void this.persistTabState(
+        this.toTabStateInput(duplicated, { ...current, values: duplicatedValues }, true),
+      );
     }
 
     this.loadTabIntoExecution(duplicated.id);
@@ -572,17 +524,7 @@ export class WorkspaceSessionService {
 
     const inRecent =
       !this.clearedFromRecentTabs.has(currentTab.id) && (state.inRecent ?? hasContent);
-    void this.persistTabState({
-      tabId: currentTab.id,
-      toolId: currentTab.toolId,
-      title: currentTab.title,
-      values: state.values,
-      selectedLanguage: state.selectedLanguage,
-      editorMode: state.editorMode,
-      editorViewState: state.editorViewState,
-      diffEditorViewState: state.diffEditorViewState,
-      inRecent,
-    });
+    void this.persistTabState(this.toTabStateInput(currentTab, state, inRecent));
   }
 
   private loadTabIntoExecution(tabId: string | null): void {
@@ -660,59 +602,81 @@ export class WorkspaceSessionService {
     this.tabStateTimer = setTimeout(() => {
       this.tabStateTimer = null;
       const latestState = this.tabStateRegistry.getTabState(tabId);
-      void this.persistTabState({
-        tabId,
-        toolId,
-        title,
-        values,
-        selectedLanguage,
-        editorMode,
-        editorViewState: latestState?.editorViewState,
-        diffEditorViewState: latestState?.diffEditorViewState,
-        inRecent,
-      });
+      void this.persistTabState(
+        this.toTabStateInput(
+          { id: tabId, toolId, title },
+          {
+            values,
+            selectedLanguage,
+            editorMode,
+            editorViewState: latestState?.editorViewState,
+            diffEditorViewState: latestState?.diffEditorViewState,
+          },
+          inRecent,
+        ),
+      );
     }, TAB_STATE_DEBOUNCE_MS);
   }
 
-  private async persistTabState(params: {
-    tabId: string;
-    toolId: string;
-    title: string;
-    values: Record<string, unknown>;
-    selectedLanguage?: string;
-    editorMode?: 'monaco' | 'plain';
-    editorViewState?: unknown;
-    diffEditorViewState?: unknown;
-    inRecent: boolean;
-  }): Promise<void> {
+  private finalizeClosedTab(tab: WorkspaceTab): boolean {
+    const state = this.tabStateRegistry.getTabState(tab.id);
+    let shouldDelete = false;
+    if (!isSystemTab(tab.toolId)) {
+      const tool = this.toolRegistry.getTool(tab.toolId);
+      const values = state?.values ?? {};
+      const hasContent = tool ? this.hasPrimaryContent(tool, values) : false;
+      const inRecent = !this.clearedFromRecentTabs.has(tab.id) && (state?.inRecent ?? hasContent);
+      if (inRecent && hasContent) {
+        void this.persistTabState(this.toTabStateInput(tab, state, true));
+      } else {
+        shouldDelete = true;
+      }
+    }
+    this.tabStateRegistry.clearTabState(tab.id);
+    this.clearedFromRecentTabs.delete(tab.id);
+    return shouldDelete;
+  }
+
+  private toTabStateInput(
+    tab: Pick<WorkspaceTab, 'id' | 'toolId' | 'title'>,
+    state:
+      | Partial<
+          Pick<
+            TabState,
+            'values' | 'selectedLanguage' | 'editorMode' | 'editorViewState' | 'diffEditorViewState'
+          >
+        >
+      | null
+      | undefined,
+    inRecent: boolean,
+  ): SaveTabStateInput {
+    return {
+      tabId: tab.id,
+      toolId: tab.toolId,
+      title: tab.title,
+      values: state?.values ?? {},
+      ...(state?.selectedLanguage && state.selectedLanguage !== 'auto'
+        ? { selectedLanguage: state.selectedLanguage }
+        : {}),
+      ...(state?.editorMode ? { editorMode: state.editorMode } : {}),
+      ...(state?.editorViewState !== undefined ? { editorViewState: state.editorViewState } : {}),
+      ...(state?.diffEditorViewState !== undefined
+        ? { diffEditorViewState: state.diffEditorViewState }
+        : {}),
+      inRecent,
+    };
+  }
+
+  private async persistTabState(input: SaveTabStateInput): Promise<void> {
     const openIds = new Set(this.workspaceTabs.openTabs().map((t) => t.id));
-    const result = await this.storage.saveTabState(
-      {
-        tabId: params.tabId,
-        toolId: params.toolId,
-        title: params.title,
-        values: params.values,
-        ...(params.selectedLanguage && params.selectedLanguage !== 'auto'
-          ? { selectedLanguage: params.selectedLanguage }
-          : {}),
-        ...(params.editorMode ? { editorMode: params.editorMode } : {}),
-        ...(params.editorViewState !== undefined
-          ? { editorViewState: params.editorViewState }
-          : {}),
-        ...(params.diffEditorViewState !== undefined
-          ? { diffEditorViewState: params.diffEditorViewState }
-          : {}),
-        inRecent: params.inRecent,
-      },
-      openIds,
-    );
+    const result = await this.storage.saveTabState(input, openIds);
     if (!result.saved && result.reason === 'exceeds-limit') {
       const sizeMb = ((result.byteSize ?? 0) / (1024 * 1024)).toFixed(2);
       this.auxiliary.logMessage({
-        toolId: params.toolId,
+        toolId: input.toolId,
         operation: 'Local State Persistence Warning',
         status: 'warning',
-        details: `Tab "${params.tabId}" payload (${sizeMb} MB) exceeds the 2 MB per-tab IndexedDB persistence limit and was not saved.`,
+        details: `Tab "${input.tabId}" payload (${sizeMb} MB) exceeds the 2 MB per-tab IndexedDB persistence limit and was not saved.`,
       });
     }
   }
