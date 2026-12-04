@@ -13,11 +13,16 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { LayoutService, ThemeService } from '@microtools/core';
+import { LayoutService, TabStateRegistryService, ThemeService } from '@microtools/core';
 import type * as MonacoType from 'monaco-editor';
 import { getAdaptiveMonacoOptions } from './monaco-config';
 import { observeMonacoResize } from './monaco-layout';
 import { MonacoLoaderService } from './monaco-loader';
+import {
+  acquireRetainedModel,
+  applyUndoableModelEdit,
+  createMonacoModel,
+} from './monaco-model-helpers';
 import { MonacoShell } from './monaco-shell';
 import { toMonacoTheme } from './monaco-theme';
 
@@ -33,6 +38,8 @@ export class MonacoEditor {
   readonly readOnly = input<boolean>(false);
   readonly placeholder = input<string>('');
   readonly ariaLabel = input<string>('Code and text editor');
+  readonly tabId = input<string | null>(null);
+  readonly modelSlot = input<string>('input');
   readonly useNativeFallback = model<boolean>(false);
 
   private readonly destroyRef = inject(DestroyRef);
@@ -40,6 +47,7 @@ export class MonacoEditor {
   private readonly layoutService = inject(LayoutService);
   private readonly themeService = inject(ThemeService);
   private readonly monacoLoader = inject(MonacoLoaderService);
+  private readonly tabStateRegistry = inject(TabStateRegistryService);
   private readonly isMobile = this.layoutService.isMobile;
 
   readonly editorContainer = viewChild<ElementRef<HTMLDivElement>>('editorContainer');
@@ -52,6 +60,10 @@ export class MonacoEditor {
   private mountToken = 0;
   private appliedFontFamily: string | null = null;
   private appliedLetterSpacing: number | null = null;
+  private attachedTabId: string | null = null;
+  private attachedSlot: string | null = null;
+  private attachedRetained = false;
+  private attachedModel: MonacoType.editor.ITextModel | null = null;
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
@@ -80,10 +92,39 @@ export class MonacoEditor {
     });
 
     effect(() => {
-      const val = this.value();
+      const val = this.value() ?? '';
+      const lang = this.language();
+      const tabId = this.tabId();
+      const slot = this.modelSlot();
+      const isReadOnly = this.readOnly();
       const editor = this.editorInstance();
-      if (editor && editor.getValue() !== val) {
-        editor.setValue(val ?? '');
+      if (!editor || !this.monacoApi) {
+        return;
+      }
+
+      const retain = Boolean(tabId && slot && !isReadOnly);
+      const keyChanged =
+        retain !== this.attachedRetained ||
+        (retain && (tabId !== this.attachedTabId || slot !== this.attachedSlot));
+
+      if (keyChanged) {
+        untracked(() => {
+          this.swapEditorModel(editor, tabId, slot, retain, val, lang);
+        });
+        return;
+      }
+
+      const currentModel = editor.getModel?.() ?? null;
+      if (currentModel && typeof currentModel.getValue === 'function') {
+        if (currentModel.getValue() !== val) {
+          if (retain) {
+            applyUndoableModelEdit(currentModel, val, editor);
+          } else {
+            currentModel.setValue(val);
+          }
+        }
+      } else if (editor.getValue() !== val) {
+        editor.setValue(val);
       }
     });
 
@@ -164,19 +205,52 @@ export class MonacoEditor {
           theme,
         });
 
-        const editor = this.monacoApi.editor.create(container, {
+        const tabId = this.tabId();
+        const slot = this.modelSlot();
+        const isReadOnly = this.readOnly();
+        const retain = Boolean(tabId && slot && !isReadOnly);
+        const textModel =
+          retain && tabId
+            ? acquireRetainedModel(
+                this.tabStateRegistry,
+                this.monacoApi,
+                tabId,
+                slot,
+                this.value() ?? '',
+                this.language(),
+              )
+            : createMonacoModel(this.monacoApi, this.value() ?? '', this.language());
+
+        this.attachedTabId = retain ? tabId : null;
+        this.attachedSlot = retain ? slot : null;
+        this.attachedRetained = retain && textModel !== null;
+        this.attachedModel = textModel;
+
+        const createOptions: MonacoType.editor.IStandaloneEditorConstructionOptions = {
           ...options,
           fontFamily: font.family,
           fontSize: font.size,
           letterSpacing: font.letterSpacing,
           ariaLabel: this.ariaLabel(),
-          value: this.value(),
           automaticLayout: false,
-        });
+          ...(textModel ? { model: textModel } : { value: this.value() }),
+        };
+
+        const editor = this.monacoApi.editor.create(container, createOptions);
         this.editorInstance.set(editor);
         this.monacoLoader.remeasureWhenFontLoaded?.(this.monacoApi, font.size, font.family);
-        if (this.pendingViewState) {
-          editor.restoreViewState(this.pendingViewState);
+        if (!isReadOnly) {
+          const savedViewState =
+            this.pendingViewState ??
+            (tabId
+              ? (this.tabStateRegistry.getTabState(tabId)?.editorViewState as
+                  MonacoType.editor.ICodeEditorViewState | undefined)
+              : undefined);
+          if (savedViewState) {
+            editor.restoreViewState(savedViewState);
+            this.pendingViewState = null;
+          }
+        } else {
           this.pendingViewState = null;
         }
 
@@ -237,19 +311,83 @@ export class MonacoEditor {
     });
   }
 
+  private swapEditorModel(
+    editor: MonacoType.editor.IStandaloneCodeEditor,
+    tabId: string | null,
+    slot: string,
+    retain: boolean,
+    value: string,
+    language: string,
+  ): void {
+    if (!this.monacoApi) return;
+
+    if (this.attachedRetained) {
+      editor.setModel?.(null);
+    } else if (this.attachedModel) {
+      editor.setModel?.(null);
+      this.attachedModel.dispose?.();
+    }
+
+    const nextModel =
+      retain && tabId
+        ? acquireRetainedModel(this.tabStateRegistry, this.monacoApi, tabId, slot, value, language)
+        : createMonacoModel(this.monacoApi, value, language);
+
+    this.attachedTabId = retain ? tabId : null;
+    this.attachedSlot = retain ? slot : null;
+    this.attachedRetained = retain && nextModel !== null;
+    this.attachedModel = nextModel;
+
+    if (nextModel) {
+      editor.setModel?.(nextModel);
+    }
+
+    if (retain && tabId) {
+      const savedViewState =
+        this.pendingViewState ??
+        (this.tabStateRegistry.getTabState(tabId)?.editorViewState as
+          MonacoType.editor.ICodeEditorViewState | undefined);
+      if (savedViewState) {
+        editor.restoreViewState(savedViewState);
+        this.pendingViewState = null;
+      }
+    }
+  }
+
   private cleanupMonaco(): void {
     this.mountToken++;
     this.initPromise = null;
+
+    const editor = this.editorInstance();
+    if (editor && this.attachedRetained && this.attachedTabId) {
+      const viewState = editor.saveViewState();
+      if (viewState) {
+        this.pendingViewState = viewState;
+        this.tabStateRegistry.saveTabSnapshot(this.attachedTabId, {
+          editorViewState: viewState,
+        });
+      }
+    }
 
     for (const disposable of this.disposables) {
       disposable.dispose();
     }
     this.disposables = [];
 
-    const editor = this.editorInstance();
     if (editor) {
+      if (this.attachedRetained) {
+        editor.setModel?.(null);
+      }
       editor.dispose();
+      if (!this.attachedRetained && this.attachedModel) {
+        this.attachedModel.dispose?.();
+      }
       this.editorInstance.set(null);
     }
+
+    this.attachedTabId = null;
+    this.attachedSlot = null;
+    this.attachedRetained = false;
+    this.attachedModel = null;
   }
 }

@@ -54,10 +54,12 @@ test.describe('Workbench Chrome, Persistence & Micro-URL Seam', () => {
     // Wait for debounced IndexedDB write
     await page.waitForTimeout(500);
 
-    // Reload page and verify persisted input is restored (editorMode resets to Monaco)
+    // Reload page and verify persisted input and editorMode are restored
     await page.reload();
     await expect(page.locator('.tab-item.active')).toContainText('Data Format Studio');
-    await page.locator('[data-testid="status-editor-mode-btn"]').click();
+    await expect(page.locator('[data-testid="status-editor-mode-btn"]')).toContainText(
+      'Plain Text',
+    );
     await expect(page.locator('[slot="input"] .native-textarea')).toHaveValue(
       '{"persisted": "yes", "count": 42}',
     );

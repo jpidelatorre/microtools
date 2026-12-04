@@ -94,9 +94,22 @@ export class WorkspaceSessionService {
       });
     });
 
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        this.flushActiveTabState();
+      }
+    };
+    const hasDocument = isPlatformBrowser(this.platformId) && typeof document !== 'undefined';
+    if (hasDocument) {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+
     this.destroyRef.onDestroy(() => {
       unsubscribe();
       unsubscribeLang();
+      if (hasDocument) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
       if (this.tabStateTimer !== null) {
         clearTimeout(this.tabStateTimer);
         this.tabStateTimer = null;
@@ -109,13 +122,19 @@ export class WorkspaceSessionService {
   }
 
   setActiveEditorMode(mode: 'monaco' | 'plain'): void {
-    this._activeEditorMode.set(mode);
     const activeTab = this.workspaceTabs.activeTab();
+    const viewState =
+      mode === 'plain' && activeTab && !isSystemTab(activeTab.toolId)
+        ? this.tabStateRegistry.captureActiveViewState()
+        : null;
+    this._activeEditorMode.set(mode);
     if (activeTab && !isSystemTab(activeTab.toolId)) {
       this.tabStateRegistry.saveTabSnapshot(activeTab.id, {
         toolId: activeTab.toolId,
         editorMode: mode,
+        ...(viewState ?? {}),
       });
+      this.flushActiveTabState(false);
     }
   }
 
@@ -132,7 +151,7 @@ export class WorkspaceSessionService {
     if (!tool) return;
 
     const prevActiveId = this.workspaceTabs.activeTabId();
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
 
     const tab = this.workspaceTabs.openTab(
       toolId,
@@ -163,7 +182,7 @@ export class WorkspaceSessionService {
 
   openSystemView(view: SystemViewType): void {
     const meta = SYSTEM_VIEW_META[view];
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
     this.workspaceTabs.openTab(`system:${view}`, meta);
     this.toolExecution.loadTool(null);
     this.saveSession();
@@ -174,7 +193,7 @@ export class WorkspaceSessionService {
     const exists = this.workspaceTabs.openTabs().some((t) => t.id === tabId);
     if (!exists) return;
 
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
     this.workspaceTabs.activateTab(tabId);
     this.loadTabIntoExecution(tabId);
     this.saveSession();
@@ -286,7 +305,7 @@ export class WorkspaceSessionService {
   }
 
   duplicateTab(tabId: string): void {
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
     const current = this.tabStateRegistry.getTabState(tabId);
     const duplicated = this.workspaceTabs.duplicateTab(tabId);
     if (!duplicated) return;
@@ -333,7 +352,7 @@ export class WorkspaceSessionService {
     const tool = this.toolRegistry.getTool(entry.toolId);
     if (!tool) return;
 
-    this.saveActiveTabSnapshot();
+    this.flushActiveTabState();
     this.clearedFromRecentTabs.delete(entry.tabId);
     this.tabStateRegistry.saveTabSnapshot(entry.tabId, {
       toolId: entry.toolId,
@@ -521,6 +540,48 @@ export class WorkspaceSessionService {
       selectedLanguage: this.toolExecution.selectedLanguage(),
       editorMode: this._activeEditorMode(),
       ...(viewState ?? {}),
+    });
+  }
+
+  private flushActiveTabState(captureViewState = true): void {
+    if (this.tabStateTimer !== null) {
+      clearTimeout(this.tabStateTimer);
+      this.tabStateTimer = null;
+    }
+
+    const currentTab = this.workspaceTabs.activeTab();
+    if (!currentTab || isSystemTab(currentTab.toolId)) return;
+
+    if (captureViewState) {
+      this.saveActiveTabSnapshot();
+    }
+
+    const tool = this.toolRegistry.getTool(currentTab.toolId);
+    const state = this.tabStateRegistry.getTabState(currentTab.id);
+    if (!tool || !state) return;
+
+    const hasContent = this.hasPrimaryContent(tool, state.values);
+    const hasMeaningfulState =
+      hasContent ||
+      state.editorMode === 'plain' ||
+      state.editorViewState !== undefined ||
+      state.diffEditorViewState !== undefined ||
+      (state.selectedLanguage !== undefined && state.selectedLanguage !== 'auto');
+
+    if (!hasMeaningfulState) return;
+
+    const inRecent =
+      !this.clearedFromRecentTabs.has(currentTab.id) && (state.inRecent ?? hasContent);
+    void this.persistTabState({
+      tabId: currentTab.id,
+      toolId: currentTab.toolId,
+      title: currentTab.title,
+      values: state.values,
+      selectedLanguage: state.selectedLanguage,
+      editorMode: state.editorMode,
+      editorViewState: state.editorViewState,
+      diffEditorViewState: state.diffEditorViewState,
+      inRecent,
     });
   }
 
