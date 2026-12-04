@@ -513,6 +513,9 @@ export class WorkspaceSessionService {
     if (!tool || !state) return;
 
     const hasContent = this.hasPrimaryContent(tool, state.values);
+    const wasInRecent =
+      state.inRecent === true ||
+      this.storage.recentHistory().some((entry) => entry.tabId === currentTab.id);
     const hasMeaningfulState =
       hasContent ||
       state.editorMode === 'plain' ||
@@ -520,10 +523,19 @@ export class WorkspaceSessionService {
       state.diffEditorViewState !== undefined ||
       (state.selectedLanguage !== undefined && state.selectedLanguage !== 'auto');
 
-    if (!hasMeaningfulState) return;
+    if (!hasMeaningfulState) {
+      if (wasInRecent) {
+        this.tabStateRegistry.saveTabSnapshot(currentTab.id, { inRecent: false });
+        void this.storage.deleteTabState(currentTab.id);
+      }
+      return;
+    }
 
     const inRecent =
-      !this.clearedFromRecentTabs.has(currentTab.id) && (state.inRecent ?? hasContent);
+      hasContent &&
+      !this.clearedFromRecentTabs.has(currentTab.id) &&
+      (state.inRecent ?? hasContent);
+    this.tabStateRegistry.saveTabSnapshot(currentTab.id, { inRecent });
     void this.persistTabState(this.toTabStateInput(currentTab, state, inRecent));
   }
 

@@ -681,4 +681,26 @@ describe('WorkspaceSessionService', () => {
     );
     unregister();
   });
+
+  it('removes a cleared-to-empty tab from Recent when switching tabs before the debounce fires', async () => {
+    await storage.clearTabStates();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+    service.selectTool('text-data-studio', { sourceText: '{"willBeCleared":true}' });
+    const tab1 = service.activeTabId()!;
+    vi.advanceTimersByTime(350);
+    await vi.waitFor(() => {
+      expect(storage.recentHistory().some((e) => e.tabId === tab1)).toBe(true);
+    });
+
+    // Clear input to empty and immediately switch to another tab before 300ms debounce fires
+    execution.clearPrimaryInputs();
+    service.selectTool('diff-studio');
+
+    await vi.waitFor(async () => {
+      expect(storage.recentHistory().some((e) => e.tabId === tab1)).toBe(false);
+      const persisted = await storage.getTabState(tab1);
+      expect(persisted?.inRecent ?? false).toBe(false);
+    });
+  });
 });
