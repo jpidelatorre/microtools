@@ -587,4 +587,98 @@ describe('WorkspaceSessionService', () => {
     service.closeTab(dupTab);
     expect(tabState.getTabState(dupTab)).toBeUndefined();
   });
+
+  it('flushes tab state and viewState to IndexedDB immediately on tab switch', async () => {
+    await storage.clearTabStates();
+    const saveSpy = vi.spyOn(storage, 'saveTabState');
+    const mockViewState = { cursorState: [{ position: { lineNumber: 12, column: 3 } }] };
+    const unregister = tabState.registerActiveViewStateCapture(() => ({
+      editorViewState: mockViewState,
+    }));
+
+    service.selectTool('text-data-studio', { sourceText: '{"flush":"switch"}' });
+    const tab1 = service.activeTabId()!;
+    saveSpy.mockClear();
+
+    service.selectTool('diff-studio');
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tabId: tab1,
+        editorViewState: mockViewState,
+      }),
+      expect.any(Set),
+    );
+
+    await vi.waitFor(async () => {
+      const persisted = await storage.getTabState(tab1);
+      expect(persisted?.editorViewState).toEqual(mockViewState);
+    });
+    unregister();
+  });
+
+  it('captures viewState before switching to plain mode and flushes immediately on editorMode toggle', async () => {
+    await storage.clearTabStates();
+    const saveSpy = vi.spyOn(storage, 'saveTabState');
+    const mockViewState = { viewState: { scrollTop: 240 } };
+    const unregister = tabState.registerActiveViewStateCapture(() => ({
+      editorViewState: mockViewState,
+    }));
+
+    service.selectTool('text-data-studio', { sourceText: '{"flush":"mode"}' });
+    const tab1 = service.activeTabId()!;
+    saveSpy.mockClear();
+
+    service.toggleActiveEditorMode();
+    expect(service.activeEditorMode()).toBe('plain');
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tabId: tab1,
+        editorMode: 'plain',
+        editorViewState: mockViewState,
+      }),
+      expect.any(Set),
+    );
+
+    await vi.waitFor(async () => {
+      const persisted = await storage.getTabState(tab1);
+      expect(persisted?.editorMode).toBe('plain');
+      expect(persisted?.editorViewState).toEqual(mockViewState);
+    });
+    unregister();
+  });
+
+  it('flushes active tab state on document visibilitychange to hidden', async () => {
+    await storage.clearTabStates();
+    const saveSpy = vi.spyOn(storage, 'saveTabState');
+    const mockViewState = { cursorState: [{ position: { lineNumber: 5, column: 1 } }] };
+    const unregister = tabState.registerActiveViewStateCapture(() => ({
+      editorViewState: mockViewState,
+    }));
+
+    service.selectTool('text-data-studio', { sourceText: '{"flush":"visibility"}' });
+    const tab1 = service.activeTabId()!;
+    saveSpy.mockClear();
+
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      configurable: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(saveSpy).not.toHaveBeenCalled();
+
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'hidden',
+      configurable: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(saveSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tabId: tab1,
+        editorViewState: mockViewState,
+      }),
+      expect.any(Set),
+    );
+    unregister();
+  });
 });

@@ -14,12 +14,17 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { LayoutService, ThemeService } from '@microtools/core';
+import { LayoutService, TabStateRegistryService, ThemeService } from '@microtools/core';
 import type * as MonacoType from 'monaco-editor';
 import { DiffMetrics, computeDiffMetrics } from './diff-metrics';
 import { getAdaptiveMonacoOptions } from './monaco-config';
 import { observeMonacoResize } from './monaco-layout';
 import { MonacoLoaderService } from './monaco-loader';
+import {
+  acquireRetainedModel,
+  applyUndoableModelEdit,
+  createMonacoModel,
+} from './monaco-model-helpers';
 import { MonacoShell } from './monaco-shell';
 import { toMonacoTheme } from './monaco-theme';
 
@@ -67,6 +72,9 @@ export class MonacoDiff {
   /** Native fallback mode (e.g. testing / low-resource / mobile) */
   readonly useNativeFallback = model<boolean>(false);
 
+  /** Workspace tab ID used to retain raw original/modified models in memory */
+  readonly tabId = input<string | null>(null);
+
   /** Computed line changes from Monaco diff engine */
   readonly lineChanges = signal<MonacoType.editor.ILineChange[]>([]);
 
@@ -86,6 +94,7 @@ export class MonacoDiff {
   private readonly layoutService = inject(LayoutService);
   private readonly themeService = inject(ThemeService);
   private readonly monacoLoader = inject(MonacoLoaderService);
+  private readonly tabStateRegistry = inject(TabStateRegistryService);
   protected readonly isMobile = this.layoutService.isMobile;
 
   readonly diffContainer = viewChild<ElementRef<HTMLDivElement>>('diffContainer');
@@ -97,11 +106,14 @@ export class MonacoDiff {
   private readonly modifiedModel = signal<MonacoType.editor.ITextModel | null>(null);
   private monacoApi: typeof MonacoType | null = null;
   private disposables: Array<{ dispose: () => void }> = [];
+  private contentDisposables: Array<{ dispose: () => void }> = [];
   private initPromise: Promise<void> | null = null;
   private destroyed = false;
   private mountToken = 0;
   private appliedFontFamily: string | null = null;
   private appliedLetterSpacing: number | null = null;
+  private attachedTabId: string | null = null;
+  private attachedRetained = false;
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) {
@@ -130,18 +142,43 @@ export class MonacoDiff {
     });
 
     effect(() => {
-      const orig = this.original();
+      const orig = this.original() ?? '';
+      const mod = this.modified() ?? '';
+      const lang = this.language();
+      const tabId = this.tabId();
+      const isReadOnly = this.readOnly();
+      const diffEditor = this.diffEditorInstance();
+      if (!diffEditor || !this.monacoApi) {
+        return;
+      }
+
+      const retain = Boolean(tabId && !isReadOnly);
+      const modeOrTabChanged =
+        retain !== this.attachedRetained || (retain && tabId !== this.attachedTabId);
+
+      if (modeOrTabChanged) {
+        untracked(() => {
+          this.attachModels(diffEditor, tabId, retain, orig, mod, lang);
+        });
+        return;
+      }
+
       const origModel = this.originalModel();
       if (origModel && origModel.getValue() !== orig) {
-        origModel.setValue(orig ?? '');
+        if (retain) {
+          applyUndoableModelEdit(origModel, orig, diffEditor.getOriginalEditor?.());
+        } else {
+          origModel.setValue(orig);
+        }
       }
-    });
 
-    effect(() => {
-      const mod = this.modified();
       const modModel = this.modifiedModel();
       if (modModel && modModel.getValue() !== mod) {
-        modModel.setValue(mod ?? '');
+        if (retain) {
+          applyUndoableModelEdit(modModel, mod, diffEditor.getModifiedEditor?.());
+        } else {
+          modModel.setValue(mod);
+        }
       }
     });
 
@@ -266,31 +303,18 @@ export class MonacoDiff {
         editor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
         editor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
 
-        const origModel = this.monacoApi.editor.createModel(this.original(), this.language());
-        const modModel = this.monacoApi.editor.createModel(this.modified(), this.language());
-        this.originalModel.set(origModel);
-        this.modifiedModel.set(modModel);
-
-        editor.setModel({
-          original: origModel,
-          modified: modModel,
-        });
-        editor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
-        editor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
+        const tabId = this.tabId();
+        const retain = Boolean(tabId && !this.readOnly());
+        this.attachModels(
+          editor,
+          tabId,
+          retain,
+          this.original() ?? '',
+          this.modified() ?? '',
+          this.language(),
+        );
 
         this.disposables.push(
-          origModel.onDidChangeContent(() => {
-            const val = origModel.getValue();
-            if (this.original() !== val) {
-              this.original.set(val);
-            }
-          }),
-          modModel.onDidChangeContent(() => {
-            const val = modModel.getValue();
-            if (this.modified() !== val) {
-              this.modified.set(val);
-            }
-          }),
           editor.onDidUpdateDiff(() => {
             this.updateDiffMetrics();
             if (this.pendingViewState) {
@@ -420,31 +444,145 @@ export class MonacoDiff {
     }
   }
 
+  private attachModels(
+    diffEditor: MonacoType.editor.IStandaloneDiffEditor,
+    tabId: string | null,
+    retain: boolean,
+    orig: string,
+    mod: string,
+    language: string,
+  ): void {
+    if (!this.monacoApi) return;
+
+    for (const d of this.contentDisposables) {
+      d.dispose();
+    }
+    this.contentDisposables = [];
+
+    const prevOrig = this.originalModel();
+    const prevMod = this.modifiedModel();
+    if (prevOrig || prevMod) {
+      diffEditor.setModel?.(null);
+      if (!this.attachedRetained) {
+        prevOrig?.dispose();
+        prevMod?.dispose();
+      }
+    }
+
+    const origModel =
+      retain && tabId
+        ? acquireRetainedModel(
+            this.tabStateRegistry,
+            this.monacoApi,
+            tabId,
+            'original',
+            orig,
+            language,
+          )
+        : createMonacoModel(this.monacoApi, orig, language);
+    const modModel =
+      retain && tabId
+        ? acquireRetainedModel(
+            this.tabStateRegistry,
+            this.monacoApi,
+            tabId,
+            'modified',
+            mod,
+            language,
+          )
+        : createMonacoModel(this.monacoApi, mod, language);
+
+    this.attachedTabId = retain ? tabId : null;
+    this.attachedRetained = retain && origModel !== null && modModel !== null;
+    this.originalModel.set(origModel);
+    this.modifiedModel.set(modModel);
+
+    if (origModel && modModel) {
+      diffEditor.setModel({
+        original: origModel,
+        modified: modModel,
+      });
+      diffEditor.getOriginalEditor?.()?.updateOptions({ ariaLabel: this.originalAriaLabel() });
+      diffEditor.getModifiedEditor?.()?.updateOptions({ ariaLabel: this.modifiedAriaLabel() });
+
+      this.contentDisposables.push(
+        origModel.onDidChangeContent(() => {
+          const val = origModel.getValue();
+          if (this.original() !== val) {
+            this.original.set(val);
+          }
+        }),
+        modModel.onDidChangeContent(() => {
+          const val = modModel.getValue();
+          if (this.modified() !== val) {
+            this.modified.set(val);
+          }
+        }),
+      );
+    }
+
+    if (retain && tabId) {
+      const saved =
+        this.pendingViewState ??
+        (this.tabStateRegistry.getTabState(tabId)?.diffEditorViewState as
+          MonacoDiffViewState | undefined);
+      if (saved) {
+        this.restoreViewState(saved);
+        this.pendingViewState = null;
+      }
+    }
+  }
+
   private cleanupMonaco(): void {
     this.mountToken++;
     this.initPromise = null;
+
+    const editor = this.diffEditorInstance();
+    if (editor && this.attachedRetained && this.attachedTabId) {
+      const viewState = this.saveViewState();
+      if (viewState) {
+        this.pendingViewState = viewState;
+        this.tabStateRegistry.saveTabSnapshot(this.attachedTabId, {
+          diffEditorViewState: viewState,
+        });
+      }
+    }
+
+    for (const disposable of this.contentDisposables) {
+      disposable.dispose();
+    }
+    this.contentDisposables = [];
 
     for (const disposable of this.disposables) {
       disposable.dispose();
     }
     this.disposables = [];
 
-    const editor = this.diffEditorInstance();
     if (editor) {
+      if (this.attachedRetained) {
+        editor.setModel?.(null);
+      }
       editor.dispose();
       this.diffEditorInstance.set(null);
     }
 
     const origModel = this.originalModel();
     if (origModel) {
-      origModel.dispose();
+      if (!this.attachedRetained) {
+        origModel.dispose();
+      }
       this.originalModel.set(null);
     }
 
     const modModel = this.modifiedModel();
     if (modModel) {
-      modModel.dispose();
+      if (!this.attachedRetained) {
+        modModel.dispose();
+      }
       this.modifiedModel.set(null);
     }
+
+    this.attachedTabId = null;
+    this.attachedRetained = false;
   }
 }

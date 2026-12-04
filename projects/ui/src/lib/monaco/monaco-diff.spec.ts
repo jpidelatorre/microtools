@@ -1,7 +1,12 @@
 import 'fake-indexeddb/auto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { LayoutService, ThemeService, StorageService } from '@microtools/core';
+import {
+  LayoutService,
+  StorageService,
+  TabStateRegistryService,
+  ThemeService,
+} from '@microtools/core';
 import { MonacoDiff, DiffMetrics } from './monaco-diff';
 import { MonacoLoaderService } from './monaco-loader';
 
@@ -462,6 +467,209 @@ describe('MonacoDiff', () => {
       expect(mockOriginalModel.dispose).toHaveBeenCalled();
       expect(mockModifiedModel.dispose).toHaveBeenCalled();
       expect(component.getDiffEditor()).toBeNull();
+    });
+  });
+
+  describe('ITextModel Retention, Filtered View & Undoable Edits', () => {
+    let fixture: ComponentFixture<MonacoDiff>;
+    let component: MonacoDiff;
+    let tabStateRegistry: TabStateRegistryService;
+    let mockDiffEditor: any;
+    let mockOrigEditor: any;
+    let mockModEditor: any;
+    let createdModels: any[];
+    let mockMonacoApi: any;
+
+    function createRichModel(val: string, uriStr: string) {
+      const m: any = {
+        uri: { toString: () => uriStr },
+        _value: val,
+        getValue: vi.fn(() => m._value),
+        setValue: vi.fn((next: string) => {
+          m._value = next;
+        }),
+        getFullModelRange: vi.fn(() => ({
+          startLineNumber: 1,
+          startColumn: 1,
+          endLineNumber: 1,
+          endColumn: m._value.length + 1,
+        })),
+        pushStackElement: vi.fn(),
+        pushEditOperations: vi.fn((_before: any, edits: Array<{ text: string }>) => {
+          m._value = edits[0]?.text ?? '';
+          return null;
+        }),
+        onDidChangeContent: vi.fn(() => ({ dispose: vi.fn() })),
+        dispose: vi.fn(),
+      };
+      return m;
+    }
+
+    beforeEach(async () => {
+      createdModels = [];
+      mockOrigEditor = {
+        saveViewState: vi.fn(() => ({ pane: 'orig' })),
+        restoreViewState: vi.fn(),
+        updateOptions: vi.fn(),
+        getSelections: vi.fn(() => []),
+      };
+      mockModEditor = {
+        saveViewState: vi.fn(() => ({ pane: 'mod' })),
+        restoreViewState: vi.fn(),
+        updateOptions: vi.fn(),
+        getSelections: vi.fn(() => []),
+      };
+      mockDiffEditor = {
+        setModel: vi.fn(),
+        updateOptions: vi.fn(),
+        layout: vi.fn(),
+        dispose: vi.fn(),
+        goToDiff: vi.fn(),
+        getOriginalEditor: vi.fn(() => mockOrigEditor),
+        getModifiedEditor: vi.fn(() => mockModEditor),
+        onDidUpdateDiff: vi.fn(() => ({ dispose: vi.fn() })),
+        getLineChanges: vi.fn(() => []),
+      };
+      mockMonacoApi = {
+        Uri: {
+          parse: vi.fn((s: string) => ({ toString: () => s })),
+        },
+        editor: {
+          createDiffEditor: vi.fn(() => mockDiffEditor),
+          createModel: vi.fn((val: string, _lang: string, uri?: any) => {
+            const m = createRichModel(val, uri?.toString() ?? `inmemory://${createdModels.length}`);
+            createdModels.push(m);
+            return m;
+          }),
+          setModelLanguage: vi.fn(),
+          setTheme: vi.fn(),
+          remeasureFonts: vi.fn(),
+        },
+      };
+
+      await TestBed.configureTestingModule({
+        imports: [MonacoDiff],
+        providers: [
+          LayoutService,
+          ThemeService,
+          StorageService,
+          TabStateRegistryService,
+          {
+            provide: MonacoLoaderService,
+            useValue: { loadMonaco: vi.fn(() => Promise.resolve(mockMonacoApi)) },
+          },
+        ],
+      }).compileComponents();
+
+      tabStateRegistry = TestBed.inject(TabStateRegistryService);
+      fixture = TestBed.createComponent(MonacoDiff);
+      component = fixture.componentInstance;
+    });
+
+    it('retains original and modified models, detaches via setModel(null) on plain toggle, and syncs plain edits via pushEditOperations()', async () => {
+      tabStateRegistry.getOrCreateTabState('diff-tab-1', 'diff-studio');
+      fixture.componentRef.setInput('tabId', 'diff-tab-1');
+      fixture.componentRef.setInput('original', 'raw orig');
+      fixture.componentRef.setInput('modified', 'raw mod');
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initDiffMonaco();
+
+      const origModel = tabStateRegistry.getTextModel('diff-tab-1', 'original') as any;
+      const modModel = tabStateRegistry.getTextModel('diff-tab-1', 'modified') as any;
+      expect(origModel).toBeDefined();
+      expect(modModel).toBeDefined();
+
+      // Switch to Plain Text
+      component.useNativeFallback.set(true);
+      fixture.detectChanges();
+
+      expect(mockDiffEditor.setModel).toHaveBeenCalledWith(null);
+      expect(mockDiffEditor.dispose).toHaveBeenCalled();
+      expect(origModel.dispose).not.toHaveBeenCalled();
+      expect(modModel.dispose).not.toHaveBeenCalled();
+      expect(tabStateRegistry.getTabState('diff-tab-1')?.diffEditorViewState).toEqual({
+        original: { pane: 'orig' },
+        modified: { pane: 'mod' },
+      });
+
+      // Edit in Plain Text
+      component.original.set('plain orig');
+      component.modified.set('plain mod');
+      fixture.detectChanges();
+
+      // Return to Monaco
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initDiffMonaco();
+
+      expect(createdModels.length).toBe(2);
+      expect(origModel.pushEditOperations).toHaveBeenCalled();
+      expect(modModel.pushEditOperations).toHaveBeenCalled();
+      expect(origModel.setValue).not.toHaveBeenCalled();
+      expect(modModel.setValue).not.toHaveBeenCalled();
+      expect(origModel.getValue()).toBe('plain orig');
+      expect(modModel.getValue()).toBe('plain mod');
+    });
+
+    it('applies Swap and Clear mutations via pushEditOperations() instead of setValue()', async () => {
+      fixture.componentRef.setInput('tabId', 'diff-tab-2');
+      fixture.componentRef.setInput('original', 'left');
+      fixture.componentRef.setInput('modified', 'right');
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initDiffMonaco();
+
+      const origModel = tabStateRegistry.getTextModel('diff-tab-2', 'original') as any;
+      const modModel = tabStateRegistry.getTextModel('diff-tab-2', 'modified') as any;
+
+      component.swap();
+      fixture.detectChanges();
+
+      expect(origModel.pushEditOperations).toHaveBeenCalled();
+      expect(modModel.pushEditOperations).toHaveBeenCalled();
+      expect(origModel.setValue).not.toHaveBeenCalled();
+      expect(modModel.setValue).not.toHaveBeenCalled();
+      expect(origModel.getValue()).toBe('right');
+      expect(modModel.getValue()).toBe('left');
+    });
+
+    it('protects raw retained models from setValue() when readOnly filtered view is active', async () => {
+      fixture.componentRef.setInput('tabId', 'diff-tab-filter');
+      fixture.componentRef.setInput('original', 'raw b\nraw a');
+      fixture.componentRef.setInput('modified', 'raw d\nraw c');
+      component.useNativeFallback.set(false);
+      fixture.detectChanges();
+      await component.initDiffMonaco();
+
+      const rawOrig = tabStateRegistry.getTextModel('diff-tab-filter', 'original') as any;
+      const rawMod = tabStateRegistry.getTextModel('diff-tab-filter', 'modified') as any;
+
+      // Activate filtered read-only view
+      fixture.componentRef.setInput('readOnly', true);
+      fixture.componentRef.setInput('original', 'raw a\nraw b');
+      fixture.componentRef.setInput('modified', 'raw c\nraw d');
+      fixture.detectChanges();
+
+      expect(rawOrig.getValue()).toBe('raw b\nraw a');
+      expect(rawMod.getValue()).toBe('raw d\nraw c');
+      expect(rawOrig.setValue).not.toHaveBeenCalled();
+      expect(rawMod.setValue).not.toHaveBeenCalled();
+      expect(rawOrig.dispose).not.toHaveBeenCalled();
+      expect(rawMod.dispose).not.toHaveBeenCalled();
+
+      // Clear filters -> reattaches raw models and disposes temporary filtered models
+      fixture.componentRef.setInput('readOnly', false);
+      fixture.componentRef.setInput('original', 'raw b\nraw a');
+      fixture.componentRef.setInput('modified', 'raw d\nraw c');
+      fixture.detectChanges();
+
+      expect(createdModels[2].dispose).toHaveBeenCalled();
+      expect(createdModels[3].dispose).toHaveBeenCalled();
+      expect(mockDiffEditor.setModel).toHaveBeenLastCalledWith({
+        original: rawOrig,
+        modified: rawMod,
+      });
     });
   });
 });
