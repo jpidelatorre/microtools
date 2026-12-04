@@ -33,11 +33,12 @@
     [activeToolId]="session.activeTool()?.id ?? null"
     [pinnedToolIds]="pinnedTools.pinnedTools()"
     [recentHistory]="storage.recentHistory()"
+    [openTabIds]="session.openTabIds()"
     [collapsedSections]="layout.collapsedSections()"
     (toolSelect)="session.selectTool($event.id)"
     (togglePin)="pinnedTools.togglePin($event)"
-    (historySelect)="session.selectTool($event.toolId, $event.inputs, { forceNew: true })"
-    (clearHistory)="storage.clearHistory()"
+    (historySelect)="session.openRecentEntry($event)"
+    (clearHistory)="session.clearRecentHistory()"
     (toggleSection)="layout.toggleSection($event)"
     (close)="layout.setSidebarVisible(false)"
   />
@@ -83,7 +84,7 @@
       [pinnedToolIds]="pinnedTools.pinnedTools()"
       [recentHistory]="storage.recentHistory()"
       (toolSelect)="session.selectTool($event)"
-      (historySelect)="session.selectTool($event.toolId, $event.inputs, { forceNew: true })"
+      (historySelect)="session.openRecentEntry($event)"
       (commandExecute)="actionCatalog.executeCommand($event)"
       (close)="commandPalette.close()"
     />

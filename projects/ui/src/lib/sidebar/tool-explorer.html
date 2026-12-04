@@ -202,24 +202,35 @@
           @if (isSectionExpanded(RECENT_SECTION_ID)) {
             @if (filteredHistory().length > 0) {
               <ul id="explorer-section-recent" class="tool-list" role="list">
-                @for (entry of filteredHistory(); track entry.id ?? $index; let i = $index) {
+                @for (entry of filteredHistory(); track entry.tabId; let i = $index) {
                   @let tool = getToolById(entry.toolId);
+                  @let open = isTabOpen(entry.tabId);
                   <li class="history-list-item">
                     <button
                       type="button"
                       class="history-item-btn"
+                      [class.is-open]="open"
                       [attr.data-testid]="'history-item-' + i"
                       (click)="historySelect.emit(entry)"
-                      [title]="'Open ' + (tool?.name ?? entry.toolId) + ' in a new tab'"
+                      [title]="getHistoryTooltip(entry)"
                     >
                       <span class="tool-item-icon" aria-hidden="true">
                         {{ getToolIcon(tool?.icon ?? 'zap') }}
                       </span>
                       <span class="tool-item-content">
-                        <span class="tool-item-name">{{ tool?.name ?? entry.toolId }}</span>
+                        <span class="tool-item-name">
+                          {{ entry.title || tool?.name || entry.toolId }}
+                        </span>
                         <span class="tool-item-desc">{{ getHistoryPreview(entry) }}</span>
                       </span>
-                      <span class="history-time">{{ formatHistoryTime(entry.timestamp) }}</span>
+                      @if (open) {
+                        <span
+                          class="history-open-indicator"
+                          data-testid="history-open-indicator"
+                          aria-hidden="true"
+                        ></span>
+                      }
+                      <span class="history-time">{{ formatHistoryTime(entry.updatedAt) }}</span>
                     </button>
                   </li>
                 }

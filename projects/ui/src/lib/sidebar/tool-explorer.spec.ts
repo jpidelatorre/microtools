@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ToolHistoryEntry } from '@microtools/core';
+import { PersistedTabState } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
 import { ToolExplorer } from './tool-explorer';
 
@@ -49,6 +49,7 @@ const MOCK_TOOLS: MicrotoolDefinition[] = [
       [activeToolId]="activeToolId()"
       [pinnedToolIds]="pinnedToolIds()"
       [recentHistory]="recentHistory()"
+      [openTabIds]="openTabIds()"
       [collapsedSections]="collapsedSections()"
       (toolSelect)="onToolSelect($event)"
       (togglePin)="onTogglePin($event)"
@@ -63,18 +64,21 @@ class TestHostComponent {
   readonly tools = signal<MicrotoolDefinition[]>(MOCK_TOOLS);
   readonly activeToolId = signal<string | null>('json-formatter');
   readonly pinnedToolIds = signal<string[]>(['json-formatter']);
-  readonly recentHistory = signal<ToolHistoryEntry[]>([
+  readonly recentHistory = signal<PersistedTabState[]>([
     {
-      id: 1,
+      tabId: 'tab-1',
       toolId: 'diff-studio',
-      inputs: { originalText: 'alpha-preview', modifiedText: 'beta' },
-      timestamp: 1700000000000,
+      title: 'Diff Studio',
+      values: { originalText: 'alpha-preview', modifiedText: 'beta' },
+      updatedAt: 1700000000000,
+      inRecent: true,
     },
   ]);
+  readonly openTabIds = signal<string[]>(['tab-1']);
   readonly collapsedSections = signal<string[]>([]);
 
   selectedTool: MicrotoolDefinition | null = null;
-  selectedHistory: ToolHistoryEntry | null = null;
+  selectedHistory: PersistedTabState | null = null;
   historyCleared = false;
   toggledPinId: string | null = null;
   toggledSections: string[] = [];
@@ -84,7 +88,7 @@ class TestHostComponent {
     this.selectedTool = tool;
   }
 
-  onHistorySelect(entry: ToolHistoryEntry): void {
+  onHistorySelect(entry: PersistedTabState): void {
     this.selectedHistory = entry;
   }
 
@@ -240,5 +244,40 @@ describe('ToolExplorer Component', () => {
     clearBtn.click();
     fixture.detectChanges();
     expect(hostComponent.historyCleared).toBe(true);
+  });
+
+  it('should show open-tab indicator and distinct Switch to vs Reopen tooltips in RECENT', () => {
+    hostComponent.recentHistory.set([
+      {
+        tabId: 'tab-open',
+        toolId: 'diff-studio',
+        title: 'Diff Studio',
+        values: { originalText: 'open-entry' },
+        updatedAt: 1700000002000,
+        inRecent: true,
+      },
+      {
+        tabId: 'tab-closed',
+        toolId: 'json-formatter',
+        title: 'JSON Formatter',
+        values: { sourceText: 'closed-entry' },
+        updatedAt: 1700000001000,
+        inRecent: true,
+      },
+    ]);
+    hostComponent.openTabIds.set(['tab-open']);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const openBtn = compiled.querySelector('[data-testid="history-item-0"]') as HTMLButtonElement;
+    const closedBtn = compiled.querySelector('[data-testid="history-item-1"]') as HTMLButtonElement;
+
+    expect(openBtn.classList.contains('is-open')).toBe(true);
+    expect(openBtn.title).toBe('Switch to Diff Studio');
+    expect(openBtn.querySelector('[data-testid="history-open-indicator"]')).toBeTruthy();
+
+    expect(closedBtn.classList.contains('is-open')).toBe(false);
+    expect(closedBtn.title).toBe('Reopen JSON Formatter');
+    expect(closedBtn.querySelector('[data-testid="history-open-indicator"]')).toBeNull();
   });
 });
