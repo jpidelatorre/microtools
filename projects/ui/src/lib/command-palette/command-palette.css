@@ -116,7 +116,6 @@
   border-radius: 4px;
   cursor: pointer;
   user-select: none;
-  transition: background-color 0.1s ease;
 }
 
 .palette-item.selected,
