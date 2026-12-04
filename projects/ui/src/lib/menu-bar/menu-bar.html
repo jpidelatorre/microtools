@@ -91,20 +91,8 @@
     }
   </div>
 
-  <!-- Right: Header Actions (Share, Settings, Mode Badge) -->
+  <!-- Right: Header Actions (Settings) -->
   <div class="menubar-right">
-    <button
-      type="button"
-      class="header-action-btn share-btn"
-      (click)="shareClick.emit()"
-      [attr.aria-label]="
-        shareCopied() ? 'Share URL copied to clipboard' : 'Share current tool state via micro-URL'
-      "
-      [title]="shareCopied() ? 'Copied!' : 'Share via Micro-URL'"
-    >
-      <span>{{ shareCopied() ? '✅ Copied!' : '🔗 Share' }}</span>
-    </button>
-
     <button
       type="button"
       class="header-action-btn settings-btn"
@@ -114,10 +102,6 @@
     >
       <span aria-hidden="true">⚙️</span>
     </button>
-
-    @if (!isMobile()) {
-      <span class="badge mode-badge" aria-label="Build Mode">IDE Mode</span>
-    }
   </div>
 </div>
 

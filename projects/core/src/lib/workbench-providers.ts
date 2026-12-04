@@ -197,9 +197,6 @@ export function provideWorkbenchMenus(): EnvironmentProviders {
   return makeEnvironmentProviders([
     provideAppInitializer(() => {
       const menuService = inject(MenuService);
-      const toolRegistry = inject(ToolRegistryService);
-      const session = inject(WorkspaceSessionService);
-      const pinnedTools = inject(PinnedToolsService);
 
       menuService.registerGroups([
         {
@@ -234,51 +231,6 @@ export function provideWorkbenchMenus(): EnvironmentProviders {
               label: 'Settings',
             },
           ],
-        },
-        {
-          id: 'edit',
-          label: 'Edit',
-          items: [
-            {
-              id: 'edit.clear',
-              commandId: 'workbench.action.clearInput',
-              label: 'Clear Input',
-            },
-          ],
-        },
-        {
-          id: 'tools',
-          label: 'Tools',
-          items: () => {
-            const allTools = toolRegistry.allTools();
-            const pinnedIds = pinnedTools.pinnedTools();
-            const pinnedItems = pinnedIds
-              .map((id) => allTools.find((t) => t.id === id))
-              .filter((tool): tool is NonNullable<typeof tool> => Boolean(tool))
-              .map((tool) => ({
-                id: `pinned.${tool.id}`,
-                label: tool.name,
-                icon: tool.icon,
-                handler: () => session.selectTool(tool.id),
-              }));
-
-            const allItems = allTools.map((tool) => ({
-              id: `tool.${tool.id}`,
-              label: tool.name,
-              icon: tool.icon,
-              handler: () => session.selectTool(tool.id),
-            }));
-
-            if (pinnedItems.length === 0) {
-              return allItems;
-            }
-
-            return [
-              ...pinnedItems,
-              { id: 'tools.pinned-divider', label: '', isDivider: true },
-              ...allItems,
-            ];
-          },
         },
         {
           id: 'view',

@@ -14,7 +14,6 @@ import { MenuBar } from './menu-bar';
       (sidebarToggle)="onSidebarToggle()"
       (mobileDrawerOpenChange)="onMobileDrawerOpenChange($event)"
       (itemClick)="onItemClick($event)"
-      (shareClick)="onShareClick()"
       (settingsClick)="onSettingsClick()"
     />
   `,
@@ -57,27 +56,17 @@ class TestHostComponent {
       ],
     },
     {
-      id: 'edit',
-      label: 'Edit',
+      id: 'view',
+      label: 'View',
       items: [
         {
-          id: 'edit.undo',
-          label: 'Undo',
-          hotkey: 'Mod+Z',
+          id: 'view.disabledCmd',
+          label: 'Disabled Command',
           isEnabled: () => this.canUndo(),
           handler: this.editHandlerSpy,
         },
+        { id: 'view.sidebar', label: 'Toggle Primary Side Bar', hotkey: 'Mod+B' },
       ],
-    },
-    {
-      id: 'tools',
-      label: 'Tools',
-      items: [{ id: 'tools.diff', label: 'Diff Studio', icon: 'git-compare' }],
-    },
-    {
-      id: 'view',
-      label: 'View',
-      items: [{ id: 'view.sidebar', label: 'Toggle Primary Side Bar', hotkey: 'Mod+B' }],
     },
     {
       id: 'help',
@@ -87,15 +76,10 @@ class TestHostComponent {
   ]);
 
   clickedItem: MenuItem | null = null;
-  shareClicked = false;
   settingsClicked = false;
 
   onItemClick(item: MenuItem): void {
     this.clickedItem = item;
-  }
-
-  onShareClick(): void {
-    this.shareClicked = true;
   }
 
   onSettingsClick(): void {
@@ -125,16 +109,18 @@ describe('MenuBar Component', () => {
     fixture.detectChanges();
   });
 
-  it('should render all 5 top-level desktop menus in menubar', () => {
+  it('should render top-level desktop menus without Share button or IDE Mode badge', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const topButtons = compiled.querySelectorAll('.top-menu-btn');
 
-    expect(topButtons.length).toBe(5);
+    expect(topButtons.length).toBe(3);
     expect(topButtons[0].textContent?.trim()).toBe('File');
-    expect(topButtons[1].textContent?.trim()).toBe('Edit');
-    expect(topButtons[2].textContent?.trim()).toBe('Tools');
-    expect(topButtons[3].textContent?.trim()).toBe('View');
-    expect(topButtons[4].textContent?.trim()).toBe('Help');
+    expect(topButtons[1].textContent?.trim()).toBe('View');
+    expect(topButtons[2].textContent?.trim()).toBe('Help');
+    expect(compiled.querySelector('.share-btn')).toBeNull();
+    expect(compiled.querySelector('.mode-badge')).toBeNull();
+    expect(compiled.textContent).not.toContain('IDE Mode');
+    expect(compiled.querySelector('.settings-btn')).toBeTruthy();
   });
 
   it('should open dropdown popup on click and evaluate dynamic isEnabled signals', () => {
@@ -183,17 +169,17 @@ describe('MenuBar Component', () => {
 
   it('should prevent execution when clicking a disabled menu item', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const editBtn = compiled.querySelectorAll('.top-menu-btn')[1] as HTMLElement;
+    const viewBtn = compiled.querySelectorAll('.top-menu-btn')[1] as HTMLElement;
 
-    editBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    viewBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
 
     const dropdown = compiled.querySelector('.menu-dropdown');
-    const undoItem = dropdown?.querySelector('.menu-item-btn') as HTMLElement;
+    const disabledItem = dropdown?.querySelector('.menu-item-btn') as HTMLElement;
 
-    expect(undoItem.classList.contains('disabled')).toBe(true);
+    expect(disabledItem.classList.contains('disabled')).toBe(true);
 
-    undoItem.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    disabledItem.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
 
     expect(host.editHandlerSpy).not.toHaveBeenCalled();
@@ -206,11 +192,11 @@ describe('MenuBar Component', () => {
     fileBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
 
-    // ArrowRight switches to Edit menu
+    // ArrowRight switches to View menu
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     fixture.detectChanges();
 
-    expect(compiled.querySelector('.menu-dropdown')?.getAttribute('aria-label')).toBe('Edit Menu');
+    expect(compiled.querySelector('.menu-dropdown')?.getAttribute('aria-label')).toBe('View Menu');
 
     // ArrowDown navigates item
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
@@ -240,7 +226,7 @@ describe('MenuBar Component', () => {
     expect(drawer).toBeTruthy();
     expect(drawer?.textContent).toContain('Menu');
     expect(drawer?.textContent).toContain('File');
-    expect(drawer?.textContent).toContain('Tools');
+    expect(drawer?.textContent).toContain('View');
     expect(host.mobileDrawerOpenEvents).toEqual([true]);
 
     // Clicking Explorer toggle closes mobile drawer and emits sidebarToggle

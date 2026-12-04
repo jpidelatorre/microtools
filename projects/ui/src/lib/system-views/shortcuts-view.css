@@ -54,6 +54,7 @@
   border: 1px solid var(--ide-border, #2d2d2d);
   border-radius: 8px;
   overflow: hidden;
+  user-select: text;
 }
 
 .shortcuts-table {

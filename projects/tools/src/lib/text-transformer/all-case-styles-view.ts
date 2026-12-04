@@ -38,6 +38,7 @@ import type { CasePreviewItem } from './text-transformer-studio';
       background: var(--ide-bg-workspace, #181818);
       color: var(--ide-fg-primary, #cccccc);
       box-sizing: border-box;
+      user-select: text;
     }
 
     .sr-only {
@@ -91,6 +92,7 @@ import type { CasePreviewItem } from './text-transformer-studio';
       font-size: 0.75rem;
       cursor: pointer;
       min-height: 28px;
+      user-select: none;
     }
 
     .copy-btn:hover {

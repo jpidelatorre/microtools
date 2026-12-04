@@ -143,7 +143,7 @@ describe('workbench-providers', () => {
     expect(session.activeSystemView()).toBeNull();
   });
 
-  it('provideWorkbenchMenus should register File, Edit, Tools, View, Help menus', async () => {
+  it('provideWorkbenchMenus should register File, View, Help menus without Edit or Tools', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideMicrotools(sampleToolA, sampleToolB),
@@ -156,18 +156,12 @@ describe('workbench-providers', () => {
 
     const menuService = TestBed.inject(MenuService);
     const groups = menuService.menus();
-    expect(groups.map((g) => g.label)).toEqual(['File', 'Edit', 'Tools', 'View', 'Help']);
+    expect(groups.map((g) => g.label)).toEqual(['File', 'View', 'Help']);
+    expect(groups.find((g) => g.id === 'edit')).toBeUndefined();
+    expect(groups.find((g) => g.id === 'tools')).toBeUndefined();
 
-    const toolsMenu = groups.find((g) => g.id === 'tools')!;
-    expect(toolsMenu.items.map((i) => i.label)).toEqual(['Tool A', 'Tool B']);
-
-    const pinned = TestBed.inject(PinnedToolsService);
-    pinned.togglePin('tool-b');
-    const updatedToolsMenu = menuService.menus().find((g) => g.id === 'tools')!;
-    expect(updatedToolsMenu.items[0].label).toBe('Tool B');
-    expect(updatedToolsMenu.items[0].id).toContain('pinned');
-    expect(updatedToolsMenu.items[1].isDivider).toBe(true);
-    expect(updatedToolsMenu.items.slice(2).map((i) => i.label)).toEqual(['Tool A', 'Tool B']);
+    const fileMenu = groups.find((g) => g.id === 'file')!;
+    expect(fileMenu.items.some((i) => i.commandId === 'workbench.action.shareState')).toBe(true);
   });
 
   it('provideWorkbench should load pinned tools and restore defaultToolId when autoRestore is enabled', async () => {
