@@ -8,12 +8,10 @@ import { MicroUrlService } from '../micro-url.service';
 import { StorageService } from '../storage.service';
 import { ToolRegistryService } from '../tool-registry.service';
 import { TabStateRegistryService } from './tab-state-registry.service';
-import { WorkspaceTabService } from './workspace-tab.service';
 import { WorkspaceSessionService } from './workspace-session.service';
 
 describe('WorkspaceSessionService', () => {
   let service: WorkspaceSessionService;
-  let tabs: WorkspaceTabService;
   let tabState: TabStateRegistryService;
   let registry: ToolRegistryService;
   let execution: ToolExecutionService;
@@ -75,7 +73,6 @@ describe('WorkspaceSessionService', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        WorkspaceTabService,
         TabStateRegistryService,
         ToolRegistryService,
         ToolExecutionService,
@@ -84,7 +81,6 @@ describe('WorkspaceSessionService', () => {
         WorkspaceSessionService,
       ],
     });
-    tabs = TestBed.inject(WorkspaceTabService);
     tabState = TestBed.inject(TabStateRegistryService);
     registry = TestBed.inject(ToolRegistryService);
     execution = TestBed.inject(ToolExecutionService);
@@ -179,7 +175,7 @@ describe('WorkspaceSessionService', () => {
     expect(execution.values()['originalText']).toBe('v1');
 
     service.togglePinTab(tab1);
-    expect(tabs.pinnedTabs().length).toBe(1);
+    expect(service.openTabs().filter((t) => t.isPinned).length).toBe(1);
 
     service.closeAllTabs();
     expect(service.openTabs().length).toBe(1);
@@ -228,6 +224,7 @@ describe('WorkspaceSessionService', () => {
     expect(service.activeTool()?.id).toBe('diff-studio');
 
     // Now prepare a saved session with data studio active
+    service.closeAllTabs();
     localStorage.setItem(
       'microtools:session',
       JSON.stringify({
@@ -236,14 +233,13 @@ describe('WorkspaceSessionService', () => {
             id: 'saved-1',
             toolId: 'text-data-studio',
             title: 'Data Format Studio',
-            icon: '📄',
+            icon: 'file-code',
             isPinned: false,
           },
         ],
         activeTabId: 'saved-1',
       }),
     );
-    tabs.closeAllTabs();
 
     await service.restoreOnStartup(undefined, 'diff-studio');
     expect(service.activeTabId()).toBe('saved-1');
@@ -702,5 +698,78 @@ describe('WorkspaceSessionService', () => {
       const persisted = await storage.getTabState(tab1);
       expect(persisted?.inRecent ?? false).toBe(false);
     });
+  });
+
+  it('activates an adjacent tab when closing the active tab and keeps active when closing an inactive tab', () => {
+    service.selectTool('text-data-studio');
+    const t1 = service.activeTabId()!;
+    service.selectTool('diff-studio');
+    const t2 = service.activeTabId()!;
+    service.openSystemView('about');
+    const t3 = service.activeTabId()!;
+
+    // Close active last tab -> activates previous (t2)
+    service.closeTab(t3);
+    expect(service.openTabs().map((t) => t.id)).toEqual([t1, t2]);
+    expect(service.activeTabId()).toBe(t2);
+
+    // Close inactive first tab -> t2 stays active
+    service.closeTab(t1);
+    expect(service.openTabs().map((t) => t.id)).toEqual([t2]);
+    expect(service.activeTabId()).toBe(t2);
+
+    // Close final tab -> activeTabId becomes null
+    service.closeTab(t2);
+    expect(service.openTabs().length).toBe(0);
+    expect(service.activeTabId()).toBeNull();
+  });
+
+  it('positions pinned tabs at the leading edge and protects them from bulk close operations', () => {
+    service.selectTool('text-data-studio');
+    const t1 = service.activeTabId()!;
+    service.selectTool('diff-studio');
+    const t2 = service.activeTabId()!;
+    service.openSystemView('about');
+    const t3 = service.activeTabId()!;
+    service.openSystemView('settings');
+    const t4 = service.activeTabId()!;
+
+    // Pin t2 -> moves to index 0
+    service.togglePinTab(t2);
+    expect(service.openTabs().map((t) => t.id)).toEqual([t2, t1, t3, t4]);
+    expect(service.openTabs()[0].isPinned).toBe(true);
+
+    // closeTabsToRight(t1) protects pinned t2 (and t1), closes t3 & t4
+    service.closeTabsToRight(t1);
+    expect(service.openTabs().map((t) => t.id)).toEqual([t2, t1]);
+
+    // closeOtherTabs(t1) protects pinned t2
+    service.openSystemView('docs');
+    service.closeOtherTabs(t1);
+    expect(service.openTabs().map((t) => t.id)).toEqual([t2, t1]);
+
+    // Unpin t2 -> moves to start of unpinned section (still before t1 since t2 was the only pinned tab)
+    service.togglePinTab(t2);
+    expect(service.openTabs()[0].isPinned).toBe(false);
+
+    // Re-pin t2, then closeAllTabs() keeps t2
+    service.togglePinTab(t2);
+    service.closeAllTabs();
+    expect(service.openTabs().map((t) => t.id)).toEqual([t2]);
+  });
+
+  it('places a duplicated tab directly adjacent with (Copy) suffix and unpinned state', () => {
+    service.selectTool('text-data-studio');
+    const t1 = service.activeTabId()!;
+    service.togglePinTab(t1);
+    service.selectTool('diff-studio');
+    const t2 = service.activeTabId()!;
+
+    service.duplicateTab(t1);
+    const dupId = service.activeTabId()!;
+    expect(dupId).not.toBe(t1);
+    expect(service.openTabs().map((t) => t.id)).toEqual([t1, dupId, t2]);
+    expect(service.activeTab()?.title).toBe('Data Format Studio (Copy)');
+    expect(service.activeTab()?.isPinned).toBe(false);
   });
 });

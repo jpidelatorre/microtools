@@ -12,7 +12,6 @@ import {
   ToolExecutionService,
   ToolRegistryService,
   WorkspaceSessionService,
-  WorkspaceTabService,
   provideMicrotools,
   provideWorkbench,
 } from '@microtools/core';
@@ -35,7 +34,6 @@ describe('App Component (IDE Shell Integration)', () => {
   let layoutService: LayoutService;
   let actionCatalog: ActionCatalogService;
   let commandPalette: CommandPaletteService;
-  let workspaceTabs: WorkspaceTabService;
   let session: WorkspaceSessionService;
   let toolExecution: ToolExecutionService;
   let auxiliary: AuxiliaryPanelService;
@@ -61,7 +59,6 @@ describe('App Component (IDE Shell Integration)', () => {
     layoutService = TestBed.inject(LayoutService);
     actionCatalog = TestBed.inject(ActionCatalogService);
     commandPalette = TestBed.inject(CommandPaletteService);
-    workspaceTabs = TestBed.inject(WorkspaceTabService);
     session = TestBed.inject(WorkspaceSessionService);
     toolExecution = TestBed.inject(ToolExecutionService);
     auxiliary = TestBed.inject(AuxiliaryPanelService);
@@ -155,7 +152,7 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
 
     expect(session.activeTool()?.id).toBe('diff-studio');
-    expect(workspaceTabs.activeTab()?.toolId).toBe('diff-studio');
+    expect(session.activeTab()?.toolId).toBe('diff-studio');
     expect(compiled.querySelector('microtools-workspace-tab-strip')).toBeTruthy();
     expect(compiled.querySelector('microtools-tool-workspace')).toBeTruthy();
 
@@ -214,7 +211,7 @@ describe('App Component (IDE Shell Integration)', () => {
     settingsBtn.click();
     fixture.detectChanges();
 
-    expect(workspaceTabs.activeTab()?.toolId).toBe('system:settings');
+    expect(session.activeTab()?.toolId).toBe('system:settings');
     expect(session.activeSystemView()).toBe('settings');
     expect(session.activeTool()).toBeNull();
 
@@ -224,21 +221,21 @@ describe('App Component (IDE Shell Integration)', () => {
     // Open other system views
     session.openSystemView('about');
     fixture.detectChanges();
-    expect(workspaceTabs.activeTab()?.toolId).toBe('system:about');
+    expect(session.activeTab()?.toolId).toBe('system:about');
     expect(session.activeSystemView()).toBe('about');
 
     session.openSystemView('docs');
     fixture.detectChanges();
-    expect(workspaceTabs.activeTab()?.toolId).toBe('system:docs');
+    expect(session.activeTab()?.toolId).toBe('system:docs');
     expect(session.activeSystemView()).toBe('docs');
 
     session.openSystemView('shortcuts');
     fixture.detectChanges();
-    expect(workspaceTabs.activeTab()?.toolId).toBe('system:shortcuts');
+    expect(session.activeTab()?.toolId).toBe('system:shortcuts');
     expect(session.activeSystemView()).toBe('shortcuts');
 
     // Switch back to tool tab and verify state preserved
-    const toolTab = workspaceTabs.openTabs().find((t) => t.toolId === 'text-data-studio');
+    const toolTab = session.openTabs().find((t) => t.toolId === 'text-data-studio');
     expect(toolTab).toBeTruthy();
     session.activateTab(toolTab!.id);
     fixture.detectChanges();
@@ -402,13 +399,13 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(parsedSession.tabs.length).toBeGreaterThanOrEqual(2);
 
     session.closeAllTabs();
-    expect(workspaceTabs.openTabs().length).toBe(0);
+    expect(session.openTabs().length).toBe(0);
 
     // Simulate reload with persisted localStorage session
     localStorage.setItem('microtools:session', rawSession!);
     await session.restoreOnStartup();
-    expect(workspaceTabs.openTabs().length).toBe(parsedSession.tabs.length);
-    expect(workspaceTabs.activeTab()?.toolId).toBe('diff-studio');
+    expect(session.openTabs().length).toBe(parsedSession.tabs.length);
+    expect(session.activeTab()?.toolId).toBe('diff-studio');
 
     // Layout persistence
     layoutService.setSidebarWidth(350);
@@ -435,12 +432,12 @@ describe('App Component (IDE Shell Integration)', () => {
     fixture.detectChanges();
     expect(layoutService.deviceTier()).toBe('tablet');
     expect(toolExecution.values()['sourceText']).toBe('{"breakpoint":"preservation"}');
-    expect(workspaceTabs.activeTab()?.toolId).toBe('text-data-studio');
+    expect(session.activeTab()?.toolId).toBe('text-data-studio');
 
     layoutService.setViewportWidth(480);
     fixture.detectChanges();
     expect(layoutService.deviceTier()).toBe('mobile');
     expect(toolExecution.values()['sourceText']).toBe('{"breakpoint":"preservation"}');
-    expect(workspaceTabs.activeTab()?.toolId).toBe('text-data-studio');
+    expect(session.activeTab()?.toolId).toBe('text-data-studio');
   });
 });
