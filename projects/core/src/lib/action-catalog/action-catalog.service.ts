@@ -1,16 +1,29 @@
 import { Injectable, signal, computed, Signal } from '@angular/core';
-import { CommandCategory, CommandDefinition, CommandScope } from './command-definition';
+import {
+  CommandCategory,
+  CommandDefinition,
+  CommandScope,
+  ResolvedCommand,
+} from './command-definition';
+import { normalizeChord } from './hotkey-chord';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ActionCatalogService {
   private readonly commandsMap = signal<Map<string, CommandDefinition>>(new Map());
+  private readonly hotkeyOverrides = signal<Record<string, string>>({});
 
   /** All currently registered commands as a computed array */
   readonly allCommands = computed<CommandDefinition[]>(() =>
     Array.from(this.commandsMap().values()),
   );
+
+  /** All registered commands paired with their normalized effective hotkey */
+  readonly resolvedCommands = computed<ResolvedCommand[]>(() => {
+    const overrides = this.hotkeyOverrides();
+    return this.allCommands().map((command) => this.resolveCommand(command, overrides));
+  });
 
   /** Register a single command definition */
   registerCommand(command: CommandDefinition): void {
@@ -42,6 +55,44 @@ export class ActionCatalogService {
   /** Retrieve a command definition by ID */
   getCommand(commandId: string): CommandDefinition | undefined {
     return this.commandsMap().get(commandId);
+  }
+
+  /** Sync custom keybinding overrides from HotkeyRegistryService without circular DI */
+  setHotkeyOverrides(overrides: Record<string, string>): void {
+    this.hotkeyOverrides.set({ ...overrides });
+  }
+
+  /** Retrieve a command definition resolved with its normalized effective hotkey */
+  getResolvedCommand(commandId: string): ResolvedCommand | undefined {
+    const command = this.getCommand(commandId);
+    if (!command) return undefined;
+    return this.resolveCommand(command, this.hotkeyOverrides());
+  }
+
+  /** Get the normalized effective hotkey for a command ID */
+  getHotkeyForCommand(commandId: string): string | undefined {
+    const custom = this.hotkeyOverrides()[commandId];
+    if (custom) return normalizeChord(custom);
+
+    const command = this.getCommand(commandId);
+    return command?.defaultHotkey ? normalizeChord(command.defaultHotkey) : undefined;
+  }
+
+  private resolveCommand(
+    command: CommandDefinition,
+    overrides: Record<string, string>,
+  ): ResolvedCommand {
+    const custom = overrides[command.id];
+    const hotkey = custom
+      ? normalizeChord(custom)
+      : command.defaultHotkey
+        ? normalizeChord(command.defaultHotkey)
+        : undefined;
+    return {
+      ...command,
+      hotkey,
+      isCustomized: Boolean(custom),
+    };
   }
 
   /** Returns a computed signal of commands filtered by scope */

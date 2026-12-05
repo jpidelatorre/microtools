@@ -1,11 +1,11 @@
-@if (isOpen()) {
+@if (palette.isOpen()) {
   <div class="palette-backdrop" (click)="onBackdropClick($event)">
     <div class="palette-modal" role="dialog" aria-modal="true" aria-label="Command Palette">
       <div class="palette-input-wrapper">
         <span class="palette-search-icon" aria-hidden="true">
-          @if (mode() === 'commands') {
+          @if (palette.mode() === 'commands') {
             &gt;
-          } @else if (mode() === 'shortcuts') {
+          } @else if (palette.mode() === 'shortcuts') {
             ?
           } @else {
             🔍
@@ -15,22 +15,22 @@
           #searchInput
           type="text"
           class="palette-input"
-          [value]="query()"
-          [placeholder]="placeholder()"
+          [value]="palette.query()"
+          [placeholder]="palette.placeholder()"
           (input)="onInput($event)"
           (keydown)="onKeydown($event)"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"
           aria-controls="palette-list"
-          [attr.aria-activedescendant]="'palette-item-' + selectedIndex()"
+          [attr.aria-activedescendant]="'palette-item-' + palette.selectedIndex()"
           aria-label="Command Palette Search"
         />
-        @if (query()) {
+        @if (palette.query()) {
           <button
             type="button"
             class="palette-clear-btn"
-            (click)="query.set(''); selectedIndex.set(0)"
+            (click)="palette.setQuery('')"
             aria-label="Clear query"
           >
             ✕
@@ -39,9 +39,9 @@
       </div>
 
       <div class="palette-body">
-        @if (filteredItems().length > 0) {
+        @if (palette.filteredItems().length > 0) {
           <ul id="palette-list" class="palette-list" role="listbox" tabindex="-1">
-            @for (item of filteredItems(); track item.id; let i = $index) {
+            @for (item of palette.filteredItems(); track item.id; let i = $index) {
               @if (item.groupLabel) {
                 <li class="palette-group-header" role="presentation">
                   {{ item.groupLabel }}
@@ -50,11 +50,11 @@
               <li
                 [id]="'palette-item-' + i"
                 class="palette-item"
-                [class.selected]="i === selectedIndex()"
+                [class.selected]="i === palette.selectedIndex()"
                 role="option"
-                [attr.aria-selected]="i === selectedIndex()"
-                (click)="selectItem(item)"
-                (mouseenter)="selectedIndex.set(i)"
+                [attr.aria-selected]="i === palette.selectedIndex()"
+                (click)="palette.selectItem(item)"
+                (mouseenter)="palette.setSelectedIndex(i)"
               >
                 <div class="item-main">
                   <span class="item-title">{{ item.title }}</span>
@@ -83,7 +83,11 @@
             <p>
               No matching
               {{
-                mode() === 'commands' ? 'commands' : mode() === 'shortcuts' ? 'shortcuts' : 'tools'
+                palette.mode() === 'commands'
+                  ? 'commands'
+                  : palette.mode() === 'shortcuts'
+                    ? 'shortcuts'
+                    : 'tools'
               }}
               found.
             </p>

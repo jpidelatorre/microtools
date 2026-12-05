@@ -1,4 +1,4 @@
-import { PersistedTabState } from '@microtools/core';
+import { PersistedTabState } from './storage.service';
 
 /**
  * Formats a single-line preview string from the first non-empty string input

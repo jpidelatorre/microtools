@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { CommandDefinition, HotkeyRegistryService } from '@microtools/core';
+import { ActionCatalogService, CommandDefinition, HotkeyRegistryService } from '@microtools/core';
 import { ShortcutRebindDialog } from './shortcut-rebind-dialog';
 
 @Component({
@@ -9,6 +9,7 @@ import { ShortcutRebindDialog } from './shortcut-rebind-dialog';
   styleUrls: ['./system-view-shared.css', './shortcuts-view.css'],
 })
 export class ShortcutsView {
+  private readonly actionCatalog = inject(ActionCatalogService);
   readonly hotkeyRegistry = inject(HotkeyRegistryService);
 
   /** Available commands list */
@@ -42,7 +43,7 @@ export class ShortcutsView {
   });
 
   getActiveHotkey(cmd: CommandDefinition): string | undefined {
-    return this.hotkeyRegistry.getActiveHotkey(cmd);
+    return this.actionCatalog.getHotkeyForCommand(cmd.id) ?? cmd.defaultHotkey;
   }
 
   isCustomized(cmdId: string): boolean {

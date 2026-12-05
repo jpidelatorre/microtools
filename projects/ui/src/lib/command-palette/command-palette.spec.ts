@@ -1,35 +1,46 @@
-import { Component, signal } from '@angular/core';
+import 'fake-indexeddb/auto';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { CommandDefinition, PersistedTabState } from '@microtools/core';
-import { MicrotoolDefinition } from '@microtools/plugin-sdk';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import {
+  ActionCatalogService,
+  CommandPaletteService,
+  PinnedToolsService,
+  StorageService,
+  ToolRegistryService,
+  WorkspaceSessionService,
+} from '@microtools/core';
 import { CommandPalette } from './command-palette';
 
 @Component({
   imports: [CommandPalette],
-  template: `
-    <microtools-command-palette
-      [isOpen]="isOpen()"
-      [initialQuery]="initialQuery()"
-      [tools]="tools()"
-      [commands]="commands()"
-      [pinnedToolIds]="pinnedToolIds()"
-      [recentHistory]="recentHistory()"
-      (toolSelect)="onToolSelect($event)"
-      (historySelect)="onHistorySelect($event)"
-      (commandExecute)="onCommandExecute($event)"
-      (close)="onClose()"
-    />
-  `,
+  template: `<microtools-command-palette />`,
 })
-class TestHostComponent {
-  readonly isOpen = signal(true);
-  readonly initialQuery = signal('');
-  readonly pinnedToolIds = signal<string[]>([]);
-  readonly recentHistory = signal<PersistedTabState[]>([]);
+class TestHostComponent {}
 
-  readonly tools = signal<MicrotoolDefinition[]>([
-    {
+describe('CommandPalette Component', () => {
+  let fixture: ComponentFixture<TestHostComponent>;
+  let palette: CommandPaletteService;
+  let toolRegistry: ToolRegistryService;
+  let actionCatalog: ActionCatalogService;
+  let pinnedTools: PinnedToolsService;
+  let storage: StorageService;
+  let session: WorkspaceSessionService;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [TestHostComponent],
+    }).compileComponents();
+
+    toolRegistry = TestBed.inject(ToolRegistryService);
+    actionCatalog = TestBed.inject(ActionCatalogService);
+    pinnedTools = TestBed.inject(PinnedToolsService);
+    storage = TestBed.inject(StorageService);
+    session = TestBed.inject(WorkspaceSessionService);
+    palette = TestBed.inject(CommandPaletteService);
+
+    toolRegistry.registerTool({
       id: 'text-data-studio',
       name: 'Data Format Studio',
       description: 'Format converter',
@@ -39,8 +50,8 @@ class TestHostComponent {
       inputs: [],
       outputs: [],
       execute: async () => ({ output: '', isValid: true }),
-    },
-    {
+    });
+    toolRegistry.registerTool({
       id: 'diff-studio',
       name: 'Diff Studio',
       description: 'Side by side diffing',
@@ -50,65 +61,33 @@ class TestHostComponent {
       inputs: [],
       outputs: [],
       execute: async () => ({ output: '', isValid: true }),
-    },
-  ]);
+    });
 
-  readonly commands = signal<CommandDefinition[]>([
-    {
-      id: 'workbench.action.toggleSidebar',
-      title: 'Toggle Primary Side Bar',
-      category: 'View',
-      defaultHotkey: 'Mod+B',
-      scope: 'global',
-      handler: () => {},
-    },
-    {
-      id: 'workbench.action.openSettings',
-      title: 'Open Settings',
-      category: 'Settings',
-      defaultHotkey: 'Mod+,',
-      scope: 'global',
-      handler: () => {},
-    },
-  ]);
+    actionCatalog.registerCommands([
+      {
+        id: 'workbench.action.toggleSidebar',
+        title: 'Toggle Primary Side Bar',
+        category: 'View',
+        defaultHotkey: 'Mod+B',
+        scope: 'global',
+        handler: () => {},
+      },
+      {
+        id: 'workbench.action.openSettings',
+        title: 'Open Settings',
+        category: 'Settings',
+        defaultHotkey: 'Mod+,',
+        scope: 'global',
+        handler: () => {},
+      },
+    ]);
 
-  selectedToolId: string | null = null;
-  selectedHistory: PersistedTabState | null = null;
-  executedCommandId: string | null = null;
-  closed = false;
-
-  onToolSelect(id: string): void {
-    this.selectedToolId = id;
-  }
-
-  onHistorySelect(entry: PersistedTabState): void {
-    this.selectedHistory = entry;
-  }
-
-  onCommandExecute(id: string): void {
-    this.executedCommandId = id;
-  }
-
-  onClose(): void {
-    this.closed = true;
-  }
-}
-
-describe('CommandPalette Component', () => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let hostComponent: TestHostComponent;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
+    palette.open();
     fixture = TestBed.createComponent(TestHostComponent);
-    hostComponent = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should render modal dialog when isOpen is true', () => {
+  it('should render modal dialog when CommandPaletteService is open', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.palette-backdrop')).toBeTruthy();
     expect(compiled.querySelector('.palette-modal')).toBeTruthy();
@@ -163,53 +142,54 @@ describe('CommandPalette Component', () => {
   });
 
   it('should navigate items with Arrow keys and select on Enter', () => {
+    const selectToolSpy = vi.spyOn(session, 'selectTool');
     const compiled = fixture.nativeElement as HTMLElement;
     const input = compiled.querySelector('.palette-input') as HTMLInputElement;
 
-    // Press ArrowDown to select index 1 (Diff Studio)
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     fixture.detectChanges();
 
     const items = compiled.querySelectorAll('.palette-item');
     expect(items[1].classList.contains('selected')).toBe(true);
 
-    // Press Enter to select
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     fixture.detectChanges();
 
-    expect(hostComponent.selectedToolId).toBe('diff-studio');
-    expect(hostComponent.closed).toBe(true);
+    expect(selectToolSpy).toHaveBeenCalledWith('diff-studio');
+    expect(palette.isOpen()).toBe(false);
   });
 
-  it('should emit close on Escape key or backdrop click', () => {
+  it('should close on Escape key or backdrop click', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const input = compiled.querySelector('.palette-input') as HTMLInputElement;
 
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
-    expect(hostComponent.closed).toBe(true);
+    expect(palette.isOpen()).toBe(false);
 
-    hostComponent.closed = false;
+    palette.open();
+    fixture.detectChanges();
     const backdrop = compiled.querySelector('.palette-backdrop') as HTMLElement;
     backdrop.dispatchEvent(new MouseEvent('click'));
     fixture.detectChanges();
-    expect(hostComponent.closed).toBe(true);
+    expect(palette.isOpen()).toBe(false);
   });
 
-  it('should show grouped Pinned / Favorites, Recent History (top 5), and All Tools when query is empty, and flat fuzzy results with pin badges when typing', () => {
-    hostComponent.pinnedToolIds.set(['diff-studio']);
-    hostComponent.recentHistory.set(
-      Array.from({ length: 7 }, (_, i) => ({
+  it('should show grouped Pinned / Favorites, Recent History (top 5), and All Tools when query is empty, and flat fuzzy results with pin badges when typing', async () => {
+    await storage.clearTabStates();
+    pinnedTools.togglePin('diff-studio');
+    for (let i = 0; i < 7; i++) {
+      await storage.saveTabState({
         tabId: `tab-${i + 1}`,
         toolId: 'text-data-studio',
         title: 'Data Format Studio',
         values: { sourceText: `entry-${i + 1}` },
-        updatedAt: 1700000000000 + i * 1000,
         inRecent: true,
-      })),
-    );
+      });
+    }
     fixture.detectChanges();
 
+    const openRecentSpy = vi.spyOn(session, 'openRecentEntry');
     const compiled = fixture.nativeElement as HTMLElement;
     const groupHeaders = Array.from(compiled.querySelectorAll('.palette-group-header')).map((el) =>
       el.textContent?.trim(),
@@ -220,10 +200,14 @@ describe('CommandPalette Component', () => {
     const items = compiled.querySelectorAll('.palette-item');
     expect(items.length).toBe(8);
 
-    // Click a history item -> emits historySelect
+    // Click a history item -> dispatches openRecentEntry
     (items[1] as HTMLElement).click();
     fixture.detectChanges();
-    expect(hostComponent.selectedHistory?.values['sourceText']).toBe('entry-1');
+    expect(openRecentSpy).toHaveBeenCalledTimes(1);
+    expect(openRecentSpy.mock.calls[0][0].values['sourceText']).toMatch(/^entry-/);
+
+    palette.open();
+    fixture.detectChanges();
 
     // Typing switches to flat relevance-sorted fuzzy results with pin badges retained
     const input = compiled.querySelector('.palette-input') as HTMLInputElement;

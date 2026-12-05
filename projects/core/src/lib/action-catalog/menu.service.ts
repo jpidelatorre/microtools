@@ -1,6 +1,5 @@
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { ActionCatalogService } from './action-catalog.service';
-import { HotkeyRegistryService } from './hotkey-registry.service';
 import { MenuGroup, MenuItem } from './menu-models';
 
 export interface MenuItemDescriptor {
@@ -22,7 +21,6 @@ export interface MenuGroupContribution {
 })
 export class MenuService {
   private readonly actionCatalog = inject(ActionCatalogService);
-  private readonly hotkeyRegistry = inject(HotkeyRegistryService);
 
   private readonly _groups = signal<MenuGroupContribution[]>([]);
 
@@ -71,7 +69,7 @@ export class MenuService {
     if (descriptor.commandId) {
       const commandId = descriptor.commandId;
       const command = this.actionCatalog.getCommand(commandId);
-      const hotkey = this.hotkeyRegistry.getHotkeyForCommand(commandId);
+      const hotkey = this.actionCatalog.getHotkeyForCommand(commandId);
 
       return {
         id: descriptor.id,

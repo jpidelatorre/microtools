@@ -1,8 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
-import { getToolIcon, PersistedTabState } from '@microtools/core';
+import { formatHistoryPreview, getToolIcon, PersistedTabState } from '@microtools/core';
 import { MicrotoolDefinition } from '@microtools/plugin-sdk';
-import { formatHistoryPreview } from '../shared/history-preview';
 
 export interface CategoryGroup {
   name: string;

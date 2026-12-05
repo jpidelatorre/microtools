@@ -74,18 +74,7 @@
     }
 
     <!-- Command Palette Modal Component -->
-    <microtools-command-palette
-      [isOpen]="commandPalette.isOpen()"
-      [initialQuery]="commandPalette.initialQuery()"
-      [tools]="tools()"
-      [commands]="commands()"
-      [pinnedToolIds]="pinnedTools.pinnedTools()"
-      [recentHistory]="storage.recentHistory()"
-      (toolSelect)="session.selectTool($event)"
-      (historySelect)="session.openRecentEntry($event)"
-      (commandExecute)="actionCatalog.executeCommand($event)"
-      (close)="commandPalette.close()"
-    />
+    <microtools-command-palette />
 
     <!-- Language Selector Dialog Component -->
     <microtools-language-selector-dialog

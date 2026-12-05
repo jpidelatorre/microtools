@@ -154,5 +154,34 @@ describe('HotkeyRegistryService', () => {
     // Reset keybinding
     service.resetKeybinding('cmd.one');
     expect(service.getHotkeyForCommand('cmd.one')).toBe('Mod+B');
+    expect(catalog.getHotkeyForCommand('cmd.one')).toBe('Mod+B');
+  });
+
+  it('should sync normalized hotkeys into ActionCatalogService and remove global listener on destroy', () => {
+    const removeSpy = vi.spyOn(window, 'removeEventListener');
+    catalog.registerCommand({
+      id: 'cmd.sync',
+      title: 'Sync Test',
+      category: 'View',
+      scope: 'global',
+      defaultHotkey: 'ctrl+k',
+      handler: vi.fn(),
+    });
+
+    expect(catalog.getHotkeyForCommand('cmd.sync')).toBe('Mod+K');
+    expect(catalog.resolvedCommands().find((c) => c.id === 'cmd.sync')).toMatchObject({
+      hotkey: 'Mod+K',
+      isCustomized: false,
+    });
+
+    service.setCustomKeybinding('cmd.sync', 'ctrl+shift+k');
+    expect(catalog.getHotkeyForCommand('cmd.sync')).toBe('Mod+Shift+K');
+    expect(catalog.getResolvedCommand('cmd.sync')).toMatchObject({
+      hotkey: 'Mod+Shift+K',
+      isCustomized: true,
+    });
+
+    TestBed.resetTestingModule();
+    expect(removeSpy).toHaveBeenCalledWith('keydown', expect.any(Function), true);
   });
 });

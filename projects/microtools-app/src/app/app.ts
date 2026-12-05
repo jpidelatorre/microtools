@@ -3,7 +3,6 @@ import { RouterOutlet } from '@angular/router';
 import {
   ActionCatalogService,
   AuxiliaryPanelService,
-  CommandPaletteService,
   LanguagePickerService,
   LayoutService,
   MenuService,
@@ -52,7 +51,6 @@ export class App {
   protected readonly session = inject(WorkspaceSessionService);
   protected readonly auxiliary = inject(AuxiliaryPanelService);
   protected readonly pinnedTools = inject(PinnedToolsService);
-  protected readonly commandPalette = inject(CommandPaletteService);
   protected readonly languagePicker = inject(LanguagePickerService);
   protected readonly actionCatalog = inject(ActionCatalogService);
   protected readonly toolRegistry = inject(ToolRegistryService);

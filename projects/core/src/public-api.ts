@@ -24,5 +24,6 @@ export * from './lib/pinned-tools.service';
 export * from './lib/workspace/workspace-session.service';
 export * from './lib/workbench-providers';
 export * from './lib/tool-icon.helper';
+export * from './lib/history-preview';
 export * from './lib/language/language-detection.service';
 export * from './lib/language/language-picker.service';
