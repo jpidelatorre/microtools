@@ -13,12 +13,6 @@ export interface WorkspaceTab {
 
   /** Whether the tab is pinned to the left and immune to bulk close */
   isPinned: boolean;
-
-  /** Indicates unsaved or modified changes in this tab instance */
-  isDirty?: boolean;
-
-  /** Preserved session state or inputs for this specific tab instance */
-  state?: Record<string, unknown>;
 }
 
 export type SystemViewType = 'settings' | 'about' | 'docs' | 'shortcuts';

@@ -8,12 +8,20 @@ import { PersistedTabState, SaveTabStateInput, StorageService } from '../storage
 import { ToolRegistryService } from '../tool-registry.service';
 import { TabState, TabStateRegistryService } from './tab-state-registry.service';
 import { SystemViewType, WorkspaceTab, getSystemViewType, isSystemTab } from './workspace-tab';
-import { WorkspaceTabService } from './workspace-tab.service';
 
 const SESSION_STORAGE_KEY = 'microtools:session';
 const TAB_STATE_DEBOUNCE_MS = 300;
 const MICRO_URL_WARN_BYTES = 8 * 1024;
 const SHARE_COPIED_DURATION_MS = 2000;
+
+function findLastPinnedIndex(tabs: WorkspaceTab[]): number {
+  for (let i = tabs.length - 1; i >= 0; i--) {
+    if (tabs[i].isPinned) return i;
+  }
+  return -1;
+}
+
+let nextTabCounter = 1;
 
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== 'object') {
@@ -39,7 +47,6 @@ const SYSTEM_VIEW_META: Record<SystemViewType, { title: string; icon: string }> 
   providedIn: 'root',
 })
 export class WorkspaceSessionService {
-  private readonly workspaceTabs = inject(WorkspaceTabService);
   private readonly tabStateRegistry = inject(TabStateRegistryService);
   private readonly toolRegistry = inject(ToolRegistryService);
   private readonly toolExecution = inject(ToolExecutionService);
@@ -53,16 +60,22 @@ export class WorkspaceSessionService {
     ? 'monaco'
     : 'plain';
 
+  private readonly _openTabs = signal<WorkspaceTab[]>([]);
+  private readonly _activeTabId = signal<string | null>(null);
   private readonly _shareCopied = signal<boolean>(false);
   private readonly _activeEditorMode = signal<'monaco' | 'plain'>(this.defaultEditorMode);
   private readonly clearedFromRecentTabs = new Set<string>();
   private tabStateTimer: ReturnType<typeof setTimeout> | null = null;
   private shareCopiedTimer: ReturnType<typeof setTimeout> | null = null;
 
-  readonly openTabs = this.workspaceTabs.openTabs;
-  readonly openTabIds = computed<string[]>(() => this.openTabs().map((t) => t.id));
-  readonly activeTabId = this.workspaceTabs.activeTabId;
-  readonly activeTab = this.workspaceTabs.activeTab;
+  readonly openTabs = this._openTabs.asReadonly();
+  readonly openTabIds = computed<string[]>(() => this._openTabs().map((t) => t.id));
+  readonly activeTabId = this._activeTabId.asReadonly();
+  readonly activeTab = computed<WorkspaceTab | null>(() => {
+    const activeId = this._activeTabId();
+    if (!activeId) return null;
+    return this._openTabs().find((t) => t.id === activeId) ?? null;
+  });
   readonly shareCopied = this._shareCopied.asReadonly();
   readonly activeEditorMode = this._activeEditorMode.asReadonly();
 
@@ -82,7 +95,7 @@ export class WorkspaceSessionService {
       this.scheduleTabStateSave(run);
     });
     const unsubscribeLang = this.toolExecution.onLanguageChange((selectedLanguage) => {
-      const activeTab = this.workspaceTabs.activeTab();
+      const activeTab = this.activeTab();
       if (!activeTab || isSystemTab(activeTab.toolId)) return;
       this.tabStateRegistry.saveTabSnapshot(activeTab.id, {
         toolId: activeTab.toolId,
@@ -122,7 +135,7 @@ export class WorkspaceSessionService {
   }
 
   setActiveEditorMode(mode: 'monaco' | 'plain'): void {
-    const activeTab = this.workspaceTabs.activeTab();
+    const activeTab = this.activeTab();
     const viewState =
       mode === 'plain' && activeTab && !isSystemTab(activeTab.toolId)
         ? this.tabStateRegistry.captureActiveViewState()
@@ -150,10 +163,10 @@ export class WorkspaceSessionService {
     const tool = this.toolRegistry.getTool(toolId);
     if (!tool) return;
 
-    const prevActiveId = this.workspaceTabs.activeTabId();
+    const prevActiveId = this._activeTabId();
     this.flushActiveTabState();
 
-    const tab = this.workspaceTabs.openTab(
+    const tab = this.openOrActivateTab(
       toolId,
       { title: tool.name, icon: tool.icon },
       { forceNew: options?.forceNew },
@@ -183,25 +196,27 @@ export class WorkspaceSessionService {
   openSystemView(view: SystemViewType): void {
     const meta = SYSTEM_VIEW_META[view];
     this.flushActiveTabState();
-    this.workspaceTabs.openTab(`system:${view}`, meta);
+    this.openOrActivateTab(`system:${view}`, meta);
     this.toolExecution.loadTool(null);
     this.saveSession();
   }
 
   activateTab(tabId: string): void {
-    if (tabId === this.workspaceTabs.activeTabId()) return;
-    const exists = this.workspaceTabs.openTabs().some((t) => t.id === tabId);
+    if (tabId === this._activeTabId()) return;
+    const exists = this._openTabs().some((t) => t.id === tabId);
     if (!exists) return;
 
     this.flushActiveTabState();
-    this.workspaceTabs.activateTab(tabId);
+    this._activeTabId.set(tabId);
     this.loadTabIntoExecution(tabId);
     this.saveSession();
   }
 
   closeTab(tabId: string): void {
-    const wasActive = this.workspaceTabs.activeTabId() === tabId;
-    const closingTab = this.workspaceTabs.openTabs().find((t) => t.id === tabId);
+    const currentTabs = this._openTabs();
+    const index = currentTabs.findIndex((t) => t.id === tabId);
+    const wasActive = this._activeTabId() === tabId;
+
     if (wasActive) {
       if (this.tabStateTimer !== null) {
         clearTimeout(this.tabStateTimer);
@@ -210,43 +225,77 @@ export class WorkspaceSessionService {
       this.saveActiveTabSnapshot();
     }
 
-    if (closingTab) {
+    if (index !== -1) {
+      const closingTab = currentTabs[index];
       if (this.finalizeClosedTab(closingTab)) {
         void this.storage.deleteTabState(tabId);
+      }
+
+      const remaining = currentTabs.filter((t) => t.id !== tabId);
+      this._openTabs.set(remaining);
+
+      if (wasActive) {
+        const nextActiveId =
+          remaining.length === 0 ? null : remaining[Math.min(index, remaining.length - 1)].id;
+        this._activeTabId.set(nextActiveId);
+        this.loadTabIntoExecution(nextActiveId);
       }
     } else {
       this.tabStateRegistry.clearTabState(tabId);
       this.clearedFromRecentTabs.delete(tabId);
     }
-    this.workspaceTabs.closeTab(tabId);
-    if (wasActive) {
-      this.loadTabIntoExecution(this.workspaceTabs.activeTabId());
-    }
+
     this.saveSession();
   }
 
   closeOtherTabs(tabId: string): void {
-    const toRemove = this.workspaceTabs.openTabs().filter((t) => !t.isPinned && t.id !== tabId);
-    this.closeTabsAndReload(toRemove, () => this.workspaceTabs.closeOtherTabs(tabId));
-  }
-
-  closeTabsToRight(tabId: string): void {
-    const currentTabs = this.workspaceTabs.openTabs();
-    const idx = currentTabs.findIndex((t) => t.id === tabId);
-    const toRemove = idx === -1 ? [] : currentTabs.filter((t, i) => i > idx && !t.isPinned);
-    this.closeTabsAndReload(toRemove, () => this.workspaceTabs.closeTabsToRight(tabId));
-  }
-
-  closeAllTabs(): void {
-    this.closeTabsAndReload(this.workspaceTabs.unpinnedTabs(), () =>
-      this.workspaceTabs.closeAllTabs(),
+    if (!this._openTabs().some((t) => t.id === tabId)) return;
+    this.closeMatchingTabs(
+      (t) => !t.isPinned && t.id !== tabId,
+      () => tabId,
     );
   }
 
-  private closeTabsAndReload(tabsToClear: WorkspaceTab[], applyClose: () => void): void {
+  closeTabsToRight(tabId: string): void {
+    const targetIndex = this._openTabs().findIndex((t) => t.id === tabId);
+    if (targetIndex === -1) return;
+    this.closeMatchingTabs(
+      (t, idx) => idx > targetIndex && !t.isPinned,
+      (remaining, prevActiveId) =>
+        remaining.some((t) => t.id === prevActiveId) ? prevActiveId : tabId,
+    );
+  }
+
+  closeAllTabs(): void {
+    this.closeMatchingTabs(
+      (t) => !t.isPinned,
+      (remaining, prevActiveId) => {
+        if (remaining.length === 0) return null;
+        return remaining.some((t) => t.id === prevActiveId) ? prevActiveId : remaining[0].id;
+      },
+    );
+  }
+
+  private closeMatchingTabs(
+    shouldClose: (tab: WorkspaceTab, index: number) => boolean,
+    resolveNextActiveId: (remaining: WorkspaceTab[], prevActiveId: string | null) => string | null,
+  ): void {
     this.saveActiveTabSnapshot();
+
+    const toRemove: WorkspaceTab[] = [];
+    const remaining: WorkspaceTab[] = [];
+    const currentTabs = this._openTabs();
+    for (let i = 0; i < currentTabs.length; i++) {
+      const tab = currentTabs[i];
+      if (shouldClose(tab, i)) {
+        toRemove.push(tab);
+      } else {
+        remaining.push(tab);
+      }
+    }
+
     const removedIdsToDelete: string[] = [];
-    for (const tab of tabsToClear) {
+    for (const tab of toRemove) {
       if (this.finalizeClosedTab(tab)) {
         removedIdsToDelete.push(tab.id);
       }
@@ -255,9 +304,11 @@ export class WorkspaceSessionService {
       void this.storage.deleteTabStates(removedIdsToDelete);
     }
 
-    const prevActiveId = this.workspaceTabs.activeTabId();
-    applyClose();
-    const nextActiveId = this.workspaceTabs.activeTabId();
+    const prevActiveId = this._activeTabId();
+    this._openTabs.set(remaining);
+    const nextActiveId = resolveNextActiveId(remaining, prevActiveId);
+    this._activeTabId.set(nextActiveId);
+
     if (prevActiveId !== nextActiveId) {
       this.loadTabIntoExecution(nextActiveId);
     }
@@ -266,9 +317,24 @@ export class WorkspaceSessionService {
 
   duplicateTab(tabId: string): void {
     this.flushActiveTabState();
+    const currentTabs = this._openTabs();
+    const index = currentTabs.findIndex((t) => t.id === tabId);
+    if (index === -1) return;
+
     const current = this.tabStateRegistry.getTabState(tabId);
-    const duplicated = this.workspaceTabs.duplicateTab(tabId);
-    if (!duplicated) return;
+    const original = currentTabs[index];
+    const duplicated: WorkspaceTab = {
+      id: `tab-${Date.now()}-${nextTabCounter++}`,
+      toolId: original.toolId,
+      title: `${original.title} (Copy)`,
+      icon: original.icon,
+      isPinned: false,
+    };
+
+    const updated = [...currentTabs];
+    updated.splice(index + 1, 0, duplicated);
+    this._openTabs.set(updated);
+    this._activeTabId.set(duplicated.id);
 
     const duplicatedValues = current?.values ? { ...current.values } : {};
     const tool = this.toolRegistry.getTool(duplicated.toolId);
@@ -295,7 +361,7 @@ export class WorkspaceSessionService {
 
   /** Activate an open Recent tab, or reopen a closed Recent tab with its saved tabId and state */
   openRecentEntry(entry: PersistedTabState): void {
-    const isOpen = this.workspaceTabs.openTabs().some((t) => t.id === entry.tabId);
+    const isOpen = this._openTabs().some((t) => t.id === entry.tabId);
     if (isOpen) {
       this.activateTab(entry.tabId);
       return;
@@ -316,7 +382,7 @@ export class WorkspaceSessionService {
       inRecent: entry.inRecent,
     });
 
-    this.workspaceTabs.openTab(
+    this.openOrActivateTab(
       entry.toolId,
       { title: entry.title || tool.name, icon: tool.icon },
       { forceNew: true, tabId: entry.tabId },
@@ -333,7 +399,7 @@ export class WorkspaceSessionService {
     }
     this.saveActiveTabSnapshot();
 
-    const openTabs = this.workspaceTabs.openTabs();
+    const openTabs = this._openTabs();
     const openIds = new Set(openTabs.map((t) => t.id));
     for (const tab of openTabs) {
       this.clearedFromRecentTabs.add(tab.id);
@@ -349,7 +415,17 @@ export class WorkspaceSessionService {
   }
 
   togglePinTab(tabId: string): void {
-    this.workspaceTabs.togglePin(tabId);
+    const currentTabs = this._openTabs();
+    const index = currentTabs.findIndex((t) => t.id === tabId);
+    if (index === -1) return;
+
+    const tab = currentTabs[index];
+    const withoutTab = currentTabs.filter((t) => t.id !== tabId);
+    const updatedTab: WorkspaceTab = { ...tab, isPinned: !tab.isPinned };
+    const lastPinnedIndex = findLastPinnedIndex(withoutTab);
+    withoutTab.splice(lastPinnedIndex + 1, 0, updatedTab);
+
+    this._openTabs.set(withoutTab);
     this.saveSession();
   }
 
@@ -408,12 +484,13 @@ export class WorkspaceSessionService {
               }
             }
 
-            this.workspaceTabs.restoreSession(session);
-            const targetId = session.activeTabId ?? session.tabs[0]?.id ?? null;
-            if (targetId && this.workspaceTabs.activeTabId() !== targetId) {
-              this.workspaceTabs.activateTab(targetId);
-            }
-            this.loadTabIntoExecution(this.workspaceTabs.activeTabId());
+            const tabs = session.tabs as WorkspaceTab[];
+            this._openTabs.set(tabs);
+            const targetId = tabs.some((t) => t.id === session.activeTabId)
+              ? (session.activeTabId as string)
+              : (tabs[0]?.id ?? null);
+            this._activeTabId.set(targetId);
+            this.loadTabIntoExecution(targetId);
             return;
           }
         }
@@ -472,8 +549,8 @@ export class WorkspaceSessionService {
     if (typeof localStorage === 'undefined') return;
     try {
       const session = {
-        tabs: this.workspaceTabs.openTabs(),
-        activeTabId: this.workspaceTabs.activeTabId(),
+        tabs: this._openTabs(),
+        activeTabId: this._activeTabId(),
       };
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     } catch (e) {
@@ -481,8 +558,51 @@ export class WorkspaceSessionService {
     }
   }
 
+  private openOrActivateTab(
+    toolId: string,
+    metadata: { title?: string; icon?: string },
+    options: { activate?: boolean; forceNew?: boolean; pinned?: boolean; tabId?: string } = {},
+  ): WorkspaceTab {
+    const activate = options.activate ?? true;
+    const forceNew = options.forceNew ?? false;
+    const currentTabs = this._openTabs();
+
+    if (!forceNew) {
+      const existing = currentTabs.find((t) => t.toolId === toolId);
+      if (existing) {
+        if (activate) {
+          this._activeTabId.set(existing.id);
+        }
+        return existing;
+      }
+    }
+
+    const newTab: WorkspaceTab = {
+      id: options.tabId ?? `tab-${Date.now()}-${nextTabCounter++}`,
+      toolId,
+      title: metadata.title || toolId,
+      icon: metadata.icon || '⚡',
+      isPinned: options.pinned ?? false,
+    };
+
+    if (newTab.isPinned) {
+      const lastPinnedIndex = findLastPinnedIndex(currentTabs);
+      const updated = [...currentTabs];
+      updated.splice(lastPinnedIndex + 1, 0, newTab);
+      this._openTabs.set(updated);
+    } else {
+      this._openTabs.set([...currentTabs, newTab]);
+    }
+
+    if (activate) {
+      this._activeTabId.set(newTab.id);
+    }
+
+    return newTab;
+  }
+
   private saveActiveTabSnapshot(): void {
-    const currentTab = this.workspaceTabs.activeTab();
+    const currentTab = this.activeTab();
     if (!currentTab || isSystemTab(currentTab.toolId)) return;
 
     const viewState = this.tabStateRegistry.captureActiveViewState();
@@ -501,7 +621,7 @@ export class WorkspaceSessionService {
       this.tabStateTimer = null;
     }
 
-    const currentTab = this.workspaceTabs.activeTab();
+    const currentTab = this.activeTab();
     if (!currentTab || isSystemTab(currentTab.toolId)) return;
 
     if (captureViewState) {
@@ -546,7 +666,7 @@ export class WorkspaceSessionService {
       return;
     }
 
-    const tab = this.workspaceTabs.openTabs().find((t) => t.id === tabId);
+    const tab = this._openTabs().find((t) => t.id === tabId);
     if (!tab || isSystemTab(tab.toolId)) {
       this._activeEditorMode.set(this.defaultEditorMode);
       this.toolExecution.loadTool(null);
@@ -577,7 +697,7 @@ export class WorkspaceSessionService {
   }
 
   private scheduleTabStateSave(run: Pick<ToolExecutionRun, 'toolId' | 'values'>): void {
-    const activeTab = this.workspaceTabs.activeTab();
+    const activeTab = this.activeTab();
     if (!activeTab || isSystemTab(activeTab.toolId) || activeTab.toolId !== run.toolId) {
       return;
     }
@@ -680,7 +800,7 @@ export class WorkspaceSessionService {
   }
 
   private async persistTabState(input: SaveTabStateInput): Promise<void> {
-    const openIds = new Set(this.workspaceTabs.openTabs().map((t) => t.id));
+    const openIds = new Set(this._openTabs().map((t) => t.id));
     const result = await this.storage.saveTabState(input, openIds);
     if (!result.saved && result.reason === 'exceeds-limit') {
       const sizeMb = ((result.byteSize ?? 0) / (1024 * 1024)).toFixed(2);
