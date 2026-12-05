@@ -11,8 +11,9 @@ import {
   WorkspaceSessionService,
 } from '@microtools/core';
 import { MicrotoolDefinition, MicrotoolExecutionResult } from '@microtools/plugin-sdk';
+import { createFakeMonacoHostPorts, FakeMonacoHostEnv } from '../monaco/host/monaco-host.fake';
 import { MonacoEditor } from '../monaco/monaco-editor';
-import { provideMonaco } from '../monaco/monaco-loader';
+import { MonacoLoaderService } from '../monaco/monaco-loader';
 import { Shell } from '../shell/shell';
 import { ToolUiRegistryService } from './tool-ui-registry.service';
 import { ToolWorkspaceHost } from './tool-workspace-host';
@@ -41,6 +42,7 @@ describe('ToolWorkspaceHost', () => {
   let fixture: ComponentFixture<ToolWorkspaceHost>;
   let execution: ToolExecutionService;
   let uiRegistry: ToolUiRegistryService;
+  let fakeMonaco: FakeMonacoHostEnv;
 
   const dualTool: MicrotoolDefinition = {
     id: 'dual-sample',
@@ -179,12 +181,14 @@ describe('ToolWorkspaceHost', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    fakeMonaco = createFakeMonacoHostPorts();
     await TestBed.configureTestingModule({
       imports: [ToolWorkspaceHost],
       providers: [
-        provideMonaco({
-          getWorker: () => ({ postMessage() {}, terminate() {} }) as unknown as Worker,
-        }),
+        {
+          provide: MonacoLoaderService,
+          useValue: { loadMonaco: fakeMonaco.ports.monacoLoader.load },
+        },
       ],
     }).compileComponents();
 
@@ -456,7 +460,7 @@ describe('ToolWorkspaceHost', () => {
     expect(shell.outputStatus()).toBe('error');
   });
 
-  it('should save and restore Monaco editorViewState via TabStateRegistryService on Workspace Tab switches', () => {
+  it('should save and restore Monaco editorViewState via TabStateRegistryService on Workspace Tab switches', async () => {
     const registry = TestBed.inject(ToolRegistryService);
     const session = TestBed.inject(WorkspaceSessionService);
     const tabState = TestBed.inject(TabStateRegistryService);
@@ -467,24 +471,28 @@ describe('ToolWorkspaceHost', () => {
     session.selectTool('dual-sample');
     const tab1 = session.activeTabId()!;
     fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
 
-    const editorDes = fixture.debugElement.queryAll(By.directive(MonacoEditor));
-    const inputEditor = editorDes[0].componentInstance as MonacoEditor;
     const savedViewState = { cursorState: [{ position: { lineNumber: 5, column: 3 } }] };
-    const saveSpy = vi.spyOn(inputEditor, 'saveViewState').mockReturnValue(savedViewState as never);
-    const restoreSpy = vi.spyOn(inputEditor, 'restoreViewState');
+    const inputFakeEditor = fakeMonaco.monaco.editors[0];
+    expect(inputFakeEditor).toBeDefined();
+    inputFakeEditor.setSimulatedViewState(savedViewState);
 
     session.selectTool('minimal-tool');
     const tab2 = session.activeTabId()!;
     fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
 
-    expect(saveSpy).toHaveBeenCalled();
     expect(tabState.getTabState(tab1)?.editorViewState).toEqual(savedViewState);
 
     session.activateTab(tab1);
     fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
 
-    expect(restoreSpy).toHaveBeenCalledWith(savedViewState);
+    expect(inputFakeEditor.restoredViewStates).toContainEqual(savedViewState);
     expect(session.activeTabId()).toBe(tab1);
     expect(tab2).not.toBe(tab1);
   });
