@@ -1,6 +1,7 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { ActionCatalogService } from './action-catalog.service';
 import { CommandDefinition } from './command-definition';
+import { isMacPlatform, normalizeChord } from './hotkey-chord';
 
 export interface KeybindingConflict {
   existingCommand: CommandDefinition;
@@ -26,6 +27,7 @@ const EDITOR_PASSTHROUGH_CHORDS = new Set([
 })
 export class HotkeyRegistryService {
   private readonly catalog = inject(ActionCatalogService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** User-customized keybinding overrides (commandId -> chord) */
   readonly customKeybindings = signal<Record<string, string>>({});
@@ -36,15 +38,12 @@ export class HotkeyRegistryService {
   constructor() {
     this.loadCustomKeybindings();
     this.attachGlobalListener();
+    this.destroyRef.onDestroy(() => this.detachGlobalListener());
   }
 
   /** Check if current platform is macOS */
   isMac(): boolean {
-    if (typeof navigator === 'undefined') return false;
-    return (
-      (navigator as any).userAgentData?.platform === 'macOS' ||
-      /Mac|iPhone|iPod|iPad/i.test(navigator.platform || navigator.userAgent || '')
-    );
+    return isMacPlatform();
   }
 
   /**
@@ -94,50 +93,7 @@ export class HotkeyRegistryService {
    * e.g. 'ctrl+shift+p' or 'cmd+shift+p' -> 'Mod+Shift+P'
    */
   normalizeChord(chord: string): string {
-    const tokens = chord.split('+').map((t) => t.trim());
-    const isMac = this.isMac();
-
-    let hasMod = false;
-    let hasCtrl = false;
-    let hasAlt = false;
-    let hasShift = false;
-    let hasMeta = false;
-    let key = '';
-
-    for (const token of tokens) {
-      const lower = token.toLowerCase();
-      if (lower === 'mod' || lower === 'cmd' || lower === 'command') {
-        hasMod = true;
-      } else if (lower === 'ctrl' || lower === 'control') {
-        if (isMac) {
-          hasCtrl = true;
-        } else {
-          hasMod = true;
-        }
-      } else if (lower === 'alt' || lower === 'option') {
-        hasAlt = true;
-      } else if (lower === 'shift') {
-        hasShift = true;
-      } else if (lower === 'meta' || lower === 'super' || lower === 'win') {
-        if (isMac) {
-          hasMod = true;
-        } else {
-          hasMeta = true;
-        }
-      } else if (token) {
-        key = token.length === 1 ? token.toUpperCase() : token;
-      }
-    }
-
-    const parts: string[] = [];
-    if (hasMod) parts.push('Mod');
-    if (hasCtrl) parts.push('Ctrl');
-    if (hasAlt) parts.push('Alt');
-    if (hasShift) parts.push('Shift');
-    if (hasMeta) parts.push('Meta');
-    if (key) parts.push(key);
-
-    return parts.join('+');
+    return normalizeChord(chord, this.isMac());
   }
 
   /** Get active effective hotkey for a command ID */
@@ -182,11 +138,12 @@ export class HotkeyRegistryService {
     return undefined;
   }
 
-  /** Get the active hotkey for a command (custom override if set, else default) */
+  /** Get the active hotkey for a command (custom override if set, else normalized default) */
   getActiveHotkey(command: CommandDefinition): string | undefined {
-    const custom = this.customKeybindings()[command.id];
-    if (custom) return custom;
-    return command.defaultHotkey;
+    return (
+      this.getHotkeyForCommand(command.id) ??
+      (command.defaultHotkey ? this.normalizeChord(command.defaultHotkey) : undefined)
+    );
   }
 
   /** Check if a command has a customized keybinding */
@@ -199,6 +156,7 @@ export class HotkeyRegistryService {
     const normalized = this.normalizeChord(chord);
     const updated = { ...this.customKeybindings(), [commandId]: normalized };
     this.customKeybindings.set(updated);
+    this.catalog.setHotkeyOverrides(updated);
     this.saveCustomKeybindings(updated);
   }
 
@@ -207,12 +165,14 @@ export class HotkeyRegistryService {
     const updated = { ...this.customKeybindings() };
     delete updated[commandId];
     this.customKeybindings.set(updated);
+    this.catalog.setHotkeyOverrides(updated);
     this.saveCustomKeybindings(updated);
   }
 
   /** Reset all custom keybindings */
   resetAllKeybindings(): void {
     this.customKeybindings.set({});
+    this.catalog.setHotkeyOverrides({});
     this.saveCustomKeybindings({});
   }
 
@@ -277,6 +237,14 @@ export class HotkeyRegistryService {
     this.isListening = true;
   }
 
+  private detachGlobalListener(): void {
+    if (typeof window === 'undefined' || !this.isListening || !this.keydownListener) return;
+
+    window.removeEventListener('keydown', this.keydownListener, true);
+    this.keydownListener = undefined;
+    this.isListening = false;
+  }
+
   private loadCustomKeybindings(): void {
     if (typeof localStorage === 'undefined') return;
     try {
@@ -285,6 +253,7 @@ export class HotkeyRegistryService {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           this.customKeybindings.set(parsed);
+          this.catalog.setHotkeyOverrides(parsed);
         }
       }
     } catch (e) {

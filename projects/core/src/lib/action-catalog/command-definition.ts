@@ -26,3 +26,11 @@ export interface CommandDefinition {
   /** Execution handler invoked when the command is triggered */
   handler: (context?: unknown) => void | Promise<void>;
 }
+
+export interface ResolvedCommand extends CommandDefinition {
+  /** Normalized effective hotkey chord (custom override or normalized defaultHotkey) */
+  hotkey?: string;
+
+  /** Whether a custom keybinding override is active for this command */
+  isCustomized: boolean;
+}
