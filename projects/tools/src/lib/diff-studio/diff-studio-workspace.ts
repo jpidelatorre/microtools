@@ -1,11 +1,6 @@
-import { Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import {
-  LayoutService,
-  TabStateRegistryService,
-  ToolExecutionService,
-  WorkspaceSessionService,
-} from '@microtools/core';
-import { MonacoDiff, MonacoDiffViewState, DiffMetrics, ToolUiContribution } from '@microtools/ui';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { LayoutService, ToolExecutionService, WorkspaceSessionService } from '@microtools/core';
+import { DiffMetrics, MonacoDiff, ToolUiContribution } from '@microtools/ui';
 import { copyPatchToClipboard, downloadPatchFile, generateUnifiedPatch } from './diff-engine';
 import { defaultDiffPreprocessingRegistry } from './diff-preprocessing-registry';
 import { DiffStudioData, DiffStudioStats, diffStudio } from './diff-studio';
@@ -26,8 +21,6 @@ export class DiffStudioWorkspace {
   protected readonly execution = inject(ToolExecutionService);
   private readonly layoutService = inject(LayoutService);
   protected readonly session = inject(WorkspaceSessionService);
-  private readonly tabStateRegistry = inject(TabStateRegistryService);
-  private readonly destroyRef = inject(DestroyRef);
 
   readonly monacoDiff = viewChild(MonacoDiff);
 
@@ -107,38 +100,6 @@ export class DiffStudioWorkspace {
   readonly activeFilterCount = computed<number>(
     () => this.activeFilterIds().length + (this.ignoreTrimWhitespace() ? 1 : 0),
   );
-
-  private restoredTabId: string | null = null;
-
-  constructor() {
-    const unregisterCapture = this.tabStateRegistry.registerActiveViewStateCapture(() => {
-      const viewState = this.monacoDiff()?.saveViewState();
-      return viewState ? { diffEditorViewState: viewState } : null;
-    });
-
-    effect(() => {
-      const tabId = this.session.activeTabId();
-      const diffComp = this.monacoDiff();
-      if (!tabId || !diffComp || this.restoredTabId === tabId) {
-        return;
-      }
-      const saved = this.tabStateRegistry.getTabState(tabId)?.diffEditorViewState as
-        MonacoDiffViewState | undefined;
-      if (saved) {
-        diffComp.restoreViewState(saved);
-      }
-      this.restoredTabId = tabId;
-    });
-
-    this.destroyRef.onDestroy(() => {
-      unregisterCapture();
-      const tabId = this.restoredTabId ?? this.session.activeTabId();
-      const viewState = this.monacoDiff()?.saveViewState();
-      if (tabId && viewState) {
-        this.tabStateRegistry.saveTabSnapshot(tabId, { diffEditorViewState: viewState });
-      }
-    });
-  }
 
   onWindowKeyDown(event: KeyboardEvent): void {
     if (event.key !== 'F7') {

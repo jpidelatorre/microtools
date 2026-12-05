@@ -19,16 +19,18 @@ describe('DiffStudioWorkspace', () => {
   let execution: ToolExecutionService;
   let layout: LayoutService;
   let session: WorkspaceSessionService;
+  let loadMonacoImpl: () => Promise<unknown>;
 
   beforeEach(async () => {
     localStorage.clear();
+    loadMonacoImpl = () => new Promise(() => {});
     await TestBed.configureTestingModule({
       imports: [DiffStudioWorkspace],
       providers: [
         {
           provide: MonacoLoaderService,
           useValue: {
-            loadMonaco: vi.fn(() => new Promise(() => {})),
+            loadMonaco: vi.fn(() => loadMonacoImpl()),
             getLanguageContributions: vi.fn(() => [{ id: 'toml', aliases: ['TOML'] }]),
           },
         },
@@ -315,36 +317,82 @@ describe('DiffStudioWorkspace', () => {
     expect(disclosure?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('should save and restore Monaco diffEditorViewState via TabStateRegistryService on Workspace Tab switches', () => {
+  it('should save and restore Monaco diffEditorViewState via TabStateRegistryService on Workspace Tab switches', async () => {
+    fixture.destroy();
     const registry = TestBed.inject(ToolRegistryService);
     const session = TestBed.inject(WorkspaceSessionService);
     const tabState = TestBed.inject(TabStateRegistryService);
 
-    registry.registerTool(diffStudio);
-    session.selectTool('diff-studio');
-    const tab1 = session.activeTabId()!;
-    fixture.detectChanges();
-
-    const diffComp = fixture.debugElement.query(By.directive(MonacoDiff))
-      .componentInstance as MonacoDiff;
     const savedDiffState = {
       original: { viewState: { scrollTop: 120 } },
       modified: { viewState: { scrollTop: 240 } },
     };
-    const saveSpy = vi.spyOn(diffComp, 'saveViewState').mockReturnValue(savedDiffState as never);
-    const restoreSpy = vi.spyOn(diffComp, 'restoreViewState');
+    const origRestoreSpy = vi.fn();
+    const modRestoreSpy = vi.fn();
+    const makeFakeModel = (initial: string) => {
+      let val = initial;
+      return {
+        getValue: () => val,
+        setValue: (next: string) => {
+          val = next;
+        },
+        onDidChangeContent: () => ({ dispose() {} }),
+        dispose() {},
+      };
+    };
+    const origEditor = {
+      updateOptions: vi.fn(),
+      saveViewState: vi.fn(() => savedDiffState.original),
+      restoreViewState: origRestoreSpy,
+    };
+    const modEditor = {
+      updateOptions: vi.fn(),
+      saveViewState: vi.fn(() => savedDiffState.modified),
+      restoreViewState: modRestoreSpy,
+    };
+    loadMonacoImpl = async () => ({
+      Uri: { parse: (v: string) => v },
+      editor: {
+        createModel: (val: string) => makeFakeModel(val),
+        createDiffEditor: () => ({
+          getOriginalEditor: () => origEditor,
+          getModifiedEditor: () => modEditor,
+          setModel: vi.fn(),
+          updateOptions: vi.fn(),
+          layout: vi.fn(),
+          getLineChanges: () => [],
+          onDidUpdateDiff: () => ({ dispose() {} }),
+          dispose: vi.fn(),
+        }),
+        setModelLanguage: vi.fn(),
+        setTheme: vi.fn(),
+        remeasureFonts: vi.fn(),
+      },
+    });
+
+    registry.registerTool(diffStudio);
+    session.selectTool('diff-studio');
+    const tab1 = session.activeTabId()!;
+    fixture = TestBed.createComponent(DiffStudioWorkspace);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
 
     session.selectTool('diff-studio', { originalText: 'tab2' }, { forceNew: true });
     const tab2 = session.activeTabId()!;
     fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
 
     expect(tab2).not.toBe(tab1);
-    expect(saveSpy).toHaveBeenCalled();
     expect(tabState.getTabState(tab1)?.diffEditorViewState).toEqual(savedDiffState);
 
     session.activateTab(tab1);
     fixture.detectChanges();
+    await fixture.whenStable();
+    await Promise.resolve();
 
-    expect(restoreSpy).toHaveBeenCalledWith(savedDiffState);
+    expect(origRestoreSpy).toHaveBeenCalledWith(savedDiffState.original);
+    expect(modRestoreSpy).toHaveBeenCalledWith(savedDiffState.modified);
   });
 });
