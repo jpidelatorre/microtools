@@ -28,7 +28,7 @@
                 modelSlot="input"
                 [value]="stringValue(primary.id)"
                 (valueChange)="onValueChange(primary.id, $event)"
-                [language]="execution.inputLanguage()"
+                [language]="languageSelection.inputLanguage()"
                 [useNativeFallback]="session.activeEditorMode() === 'plain'"
                 [placeholder]="primary.placeholder ?? 'Paste or type data here...'"
               />
@@ -104,7 +104,7 @@
               <microtools-monaco-editor
                 ariaLabel="Output editor"
                 [value]="result().output"
-                [language]="execution.outputLanguage()"
+                [language]="languageSelection.outputLanguage()"
                 [useNativeFallback]="session.activeEditorMode() === 'plain'"
                 [readOnly]="true"
               />

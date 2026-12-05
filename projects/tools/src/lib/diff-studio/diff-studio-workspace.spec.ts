@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  LanguageSelectionService,
   LayoutService,
   TabStateRegistryService,
   ToolExecutionService,
@@ -17,6 +18,7 @@ describe('DiffStudioWorkspace', () => {
   let fixture: ComponentFixture<DiffStudioWorkspace>;
   let component: DiffStudioWorkspace;
   let execution: ToolExecutionService;
+  let languageSelection: LanguageSelectionService;
   let layout: LayoutService;
   let session: WorkspaceSessionService;
   let loadMonacoImpl: () => Promise<unknown>;
@@ -43,6 +45,7 @@ describe('DiffStudioWorkspace', () => {
     }).compileComponents();
 
     execution = TestBed.inject(ToolExecutionService);
+    languageSelection = TestBed.inject(LanguageSelectionService);
     layout = TestBed.inject(LayoutService);
     session = TestBed.inject(WorkspaceSessionService);
     layout.setViewportWidth(1280);
@@ -71,7 +74,7 @@ describe('DiffStudioWorkspace', () => {
 
     const diffComp = diffDes[0].componentInstance as MonacoDiff;
     expect(diffComp.readOnly()).toBe(false);
-    expect(diffComp.language()).toBe(execution.inputLanguage());
+    expect(diffComp.language()).toBe(languageSelection.inputLanguage());
     expect(diffComp.ignoreTrimWhitespace()).toBe(false);
 
     diffComp.original.set('edited original');
@@ -89,7 +92,7 @@ describe('DiffStudioWorkspace', () => {
     const diffComp = fixture.debugElement.query(By.directive(MonacoDiff))
       .componentInstance as MonacoDiff;
 
-    execution.setSelectedLanguage('toml');
+    languageSelection.setSelectedLanguage('toml');
     fixture.detectChanges();
     expect(diffComp.language()).toBe('toml');
 

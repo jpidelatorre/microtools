@@ -3,7 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import {
   ActionCatalogService,
   AuxiliaryPanelService,
-  LanguagePickerService,
+  LanguageSelectionService,
   LayoutService,
   MenuService,
   PinnedToolsService,
@@ -51,7 +51,7 @@ export class App {
   protected readonly session = inject(WorkspaceSessionService);
   protected readonly auxiliary = inject(AuxiliaryPanelService);
   protected readonly pinnedTools = inject(PinnedToolsService);
-  protected readonly languagePicker = inject(LanguagePickerService);
+  protected readonly languageSelection = inject(LanguageSelectionService);
   protected readonly actionCatalog = inject(ActionCatalogService);
   protected readonly toolRegistry = inject(ToolRegistryService);
   protected readonly toolExecution = inject(ToolExecutionService);
@@ -63,17 +63,6 @@ export class App {
   onMobileDrawerOpenChange(open: boolean): void {
     if (open) {
       this.layout.setSidebarVisible(false);
-    }
-  }
-
-  onLanguageSelect(langId: string): void {
-    const state = this.toolExecution.statusBarLanguageState();
-    if (state.mode === 'dual') {
-      const paramId =
-        this.languagePicker.target() === 'output' ? state.outputParamId : state.inputParamId;
-      this.toolExecution.setValue(paramId, langId);
-    } else if (state.mode === 'single') {
-      this.toolExecution.setSelectedLanguage(langId);
     }
   }
 }

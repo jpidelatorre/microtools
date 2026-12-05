@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@
 import { MicrotoolDefinition, resolveInputRole } from '@microtools/plugin-sdk';
 import { AuxiliaryPanelService } from '../auxiliary/auxiliary-panel.service';
 import { ToolExecutionRun, ToolExecutionService } from '../execution/tool-execution.service';
+import { LanguageSelectionService } from '../language/language-selection.service';
 import { MicroUrlService } from '../micro-url.service';
 import { PersistedTabState, SaveTabStateInput, StorageService } from '../storage.service';
 import { ToolRegistryService } from '../tool-registry.service';
@@ -50,6 +51,7 @@ export class WorkspaceSessionService {
   private readonly tabStateRegistry = inject(TabStateRegistryService);
   private readonly toolRegistry = inject(ToolRegistryService);
   private readonly toolExecution = inject(ToolExecutionService);
+  private readonly languageSelection = inject(LanguageSelectionService);
   private readonly microUrl = inject(MicroUrlService);
   private readonly storage = inject(StorageService);
   private readonly auxiliary = inject(AuxiliaryPanelService);
@@ -94,7 +96,7 @@ export class WorkspaceSessionService {
     const unsubscribe = this.toolExecution.onRunComplete((run) => {
       this.scheduleTabStateSave(run);
     });
-    const unsubscribeLang = this.toolExecution.onLanguageChange((selectedLanguage) => {
+    const unsubscribeLang = this.languageSelection.onLanguageChange((selectedLanguage) => {
       const activeTab = this.activeTab();
       if (!activeTab || isSystemTab(activeTab.toolId)) return;
       this.tabStateRegistry.saveTabSnapshot(activeTab.id, {
@@ -509,7 +511,7 @@ export class WorkspaceSessionService {
     const shareUrl = this.microUrl.createShareUrl({
       toolId: tool.id,
       inputs: this.toolExecution.getSnapshot(),
-      language: this.toolExecution.selectedLanguage(),
+      language: this.languageSelection.selectedLanguage(),
     });
 
     const byteLength = this.textEncoder.encode(shareUrl).length;
@@ -609,7 +611,7 @@ export class WorkspaceSessionService {
     this.tabStateRegistry.saveTabSnapshot(currentTab.id, {
       toolId: currentTab.toolId,
       values: this.toolExecution.getSnapshot(),
-      selectedLanguage: this.toolExecution.selectedLanguage(),
+      selectedLanguage: this.languageSelection.selectedLanguage(),
       editorMode: this._activeEditorMode(),
       ...(viewState ?? {}),
     });
@@ -682,7 +684,8 @@ export class WorkspaceSessionService {
 
     const savedState = this.tabStateRegistry.getTabState(tab.id);
     this._activeEditorMode.set(savedState?.editorMode ?? this.defaultEditorMode);
-    this.toolExecution.loadTool(tool, savedState?.values, savedState?.selectedLanguage);
+    this.toolExecution.loadTool(tool, savedState?.values);
+    this.languageSelection.restoreSelectedLanguage(savedState?.selectedLanguage ?? 'auto');
   }
 
   private hasPrimaryContent(tool: MicrotoolDefinition, values: Record<string, unknown>): boolean {
@@ -709,7 +712,7 @@ export class WorkspaceSessionService {
     const toolId = activeTab.toolId;
     const title = activeTab.title;
     const values = { ...run.values };
-    const selectedLanguage = this.toolExecution.selectedLanguage();
+    const selectedLanguage = this.languageSelection.selectedLanguage();
     const editorMode = this._activeEditorMode();
     const savedState = this.tabStateRegistry.getTabState(tabId);
 

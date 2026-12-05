@@ -6,6 +6,7 @@ import {
   ActionCatalogService,
   AuxiliaryPanelService,
   CommandPaletteService,
+  LanguageSelectionService,
   LayoutService,
   NetworkStatusService,
   ThemeService,
@@ -36,6 +37,7 @@ describe('App Component (IDE Shell Integration)', () => {
   let commandPalette: CommandPaletteService;
   let session: WorkspaceSessionService;
   let toolExecution: ToolExecutionService;
+  let languageSelection: LanguageSelectionService;
   let auxiliary: AuxiliaryPanelService;
 
   beforeEach(async () => {
@@ -61,6 +63,7 @@ describe('App Component (IDE Shell Integration)', () => {
     commandPalette = TestBed.inject(CommandPaletteService);
     session = TestBed.inject(WorkspaceSessionService);
     toolExecution = TestBed.inject(ToolExecutionService);
+    languageSelection = TestBed.inject(LanguageSelectionService);
     auxiliary = TestBed.inject(AuxiliaryPanelService);
 
     fixture = TestBed.createComponent(App);
@@ -267,7 +270,7 @@ describe('App Component (IDE Shell Integration)', () => {
     expect(compiled.querySelectorAll('.pane-header').length).toBe(0);
 
     // Auto-detect XML in Status Bar and JSON -> YAML conversion
-    expect(toolExecution.inputLanguage()).toBe('xml');
+    expect(languageSelection.inputLanguage()).toBe('xml');
     expect(
       compiled.querySelector('[data-testid="status-input-language-btn"]')?.textContent?.trim(),
     ).toBe('⚡ XML');

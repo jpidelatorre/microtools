@@ -12,7 +12,7 @@ import { HotkeyRegistryService } from './action-catalog/hotkey-registry.service'
 import { MenuService } from './action-catalog/menu.service';
 import { AuxiliaryPanelService } from './auxiliary/auxiliary-panel.service';
 import { ToolExecutionService } from './execution/tool-execution.service';
-import { LanguagePickerService } from './language/language-picker.service';
+import { LanguageSelectionService } from './language/language-selection.service';
 import { LayoutService } from './layout';
 import { PinnedToolsService } from './pinned-tools.service';
 import { ThemeService } from './theme.service';
@@ -60,7 +60,7 @@ export function provideWorkbenchCommands(): EnvironmentProviders {
       const palette = inject(CommandPaletteService);
       const session = inject(WorkspaceSessionService);
       const execution = inject(ToolExecutionService);
-      const languagePicker = inject(LanguagePickerService);
+      const languageSelection = inject(LanguageSelectionService);
 
       catalog.registerCommands([
         {
@@ -163,8 +163,8 @@ export function provideWorkbenchCommands(): EnvironmentProviders {
           category: 'View',
           defaultHotkey: 'Mod+Shift+L',
           scope: 'tool',
-          isEnabled: () => execution.statusBarLanguageState().mode !== 'none',
-          handler: () => languagePicker.open('input'),
+          isEnabled: () => languageSelection.statusBarLanguageState().mode !== 'none',
+          handler: () => languageSelection.open('input'),
         },
         {
           id: 'workbench.action.toggleEditorMode',

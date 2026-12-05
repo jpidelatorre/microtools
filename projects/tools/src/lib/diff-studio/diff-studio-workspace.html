@@ -154,7 +154,7 @@
       (originalChange)="onOriginalChange($event)"
       [modified]="displayedModified()"
       (modifiedChange)="onModifiedChange($event)"
-      [language]="execution.inputLanguage()"
+      [language]="languageSelection.inputLanguage()"
       [useNativeFallback]="session.activeEditorMode() === 'plain'"
       [renderSideBySide]="renderSideBySide()"
       [ignoreTrimWhitespace]="ignoreTrimWhitespace()"
