@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `github-mcp-server` MCP tools for all operations.
 
-> **Fallback (`gh` CLI):** If `github-mcp-server` is not attached in your environment, use the `gh` CLI (`gh issue view`, `gh issue list`, `gh issue create`, `gh issue comment`, `gh issue close`, `gh api`) instead of failing on missing MCP tools.
+> **Fallback (`gh` CLI):** If `github-mcp-server` is not attached in your environment, use the `gh` CLI (`gh issue view`, `gh issue list`, `gh issue create`, `gh issue comment`, `gh issue close`, `gh api`) instead of failing on missing MCP tools. If `gh pr edit` fails on GitHub's deprecated Projects (classic) GraphQL `projectCards` field, fall back to `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -f body="..."` (or `-F body=@<file>`).
 
 Infer `owner` and `repo` from `git remote -v` or workspace context (e.g., `owner: "jpidelatorre"`, `repo: "microtools"`).
 
