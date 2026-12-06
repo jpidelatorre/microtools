@@ -2,13 +2,13 @@
 
 - [Add more microtools](#future-microtools)
 - [Add more formats to Data Format Studio](#data-format-studio-extended-formats)
-- Move tabs to menu bar
+- Move Workspace Tabs to Menu Bar
 - Improve dialogs
   - Better font dialog
-  - Add icons to Quick Open Tools
+  - Add icons to Command Palette
 - Keyboard shortcuts
-  - Next/Prev tab
-  - Close tab (prevent browser tab close)
+  - Next/Prev Workspace Tab
+  - Close Workspace Tab (prevent browser tab close)
   - ctrl + shift + K to delete line
   - ctrl + shift + J to join lines
 - About/docs
