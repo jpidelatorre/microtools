@@ -43,7 +43,7 @@ Push the branch and open or update the Draft PR:
 1. Push the branch (`git push -u origin <branch>`).
 2. Check for an existing PR on `<branch>` (`gh pr view --json number,url,body`):
    - **No PR exists**: open a **Draft PR** (`gh pr create --draft`) using the `/pr` skill template (`## Summary`, `## Evidence`, `## Merge Danger`).
-   - **PR already exists**: update its `## Evidence` section in-place (`gh pr edit`) with the latest Step 2 verification results.
+   - **PR already exists**: update its `## Evidence` section in-place (`gh pr edit`) with the latest Step 2 verification results. If `gh pr edit` fails on GitHub's deprecated Projects (classic) GraphQL `projectCards` field, fall back to `gh api -X PATCH repos/<owner>/<repo>/pulls/<N> -f body="..."` (or `-F body=@<file>`).
 
 **Done when** the branch is pushed and the Draft PR URL and number `<N>` are known.
 

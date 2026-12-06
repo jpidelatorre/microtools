@@ -5,6 +5,7 @@
 ## 1. Runtime & Local Commands
 
 - **Runtime:** Node.js `>=26.0.0` (`engines.node`) and npm `11` (`packageManager` in [package.json](../package.json)).
+- **Sandboxed shell sessions:** Sandboxed sessions hide `/home/box/.local/share/vite-plus/bin` and fall back to `/usr/bin/node` (v22.22.1), so Angular CLI commands (`npm run build`, `npm test`, `npm run test:e2e`, and Husky pre-commit `git commit`) require unsandboxed execution (`BypassSandbox: true`) to resolve Node v26 (`/home/box/.local/share/vite-plus/bin/node`).
 - **Build order:** `npm run build` runs `npm run build:libs` (`plugin-sdk` → `core` → `ui` → `tools`) before building `microtools-app`. Run `build:libs` (or `npm run build`) after changing any library's public API so downstream projects see updated outputs.
 - **Zero-warning baseline:** `npm run build`, `npm run typecheck`, and `npm test` must stay warning- and stderr-free. Enforced through coding standards and native CI error gates rather than log scraping.
 - **When to run `npm run test:e2e`:** Run Playwright E2E tests locally whenever changes touch `projects/microtools-app/`, `projects/ui/`, `projects/tools/`, or `e2e/` (CI runs `test:e2e` on Chromium on every PR and `main` push).
