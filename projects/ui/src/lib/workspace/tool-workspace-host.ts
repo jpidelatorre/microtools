@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import {
+  LanguageSelectionService,
   LayoutService,
   ToolExecutionRun,
   ToolExecutionService,
@@ -19,6 +20,7 @@ import { ResolvedOutputComponent, ToolUiRegistryService } from './tool-ui-regist
 })
 export class ToolWorkspaceHost {
   protected readonly execution = inject(ToolExecutionService);
+  protected readonly languageSelection = inject(LanguageSelectionService);
   private readonly uiRegistry = inject(ToolUiRegistryService);
   private readonly layoutService = inject(LayoutService);
   protected readonly session = inject(WorkspaceSessionService);

@@ -9,7 +9,7 @@ import { MenuService } from './action-catalog/menu.service';
 import { AuxiliaryPanelService } from './auxiliary/auxiliary-panel.service';
 import { ToolExecutionService } from './execution/tool-execution.service';
 import { LayoutService } from './layout';
-import { LanguagePickerService } from './language/language-picker.service';
+import { LanguageSelectionService } from './language/language-selection.service';
 import { PinnedToolsService } from './pinned-tools.service';
 import { StorageService } from './storage.service';
 import { ToolRegistryService } from './tool-registry.service';
@@ -80,7 +80,7 @@ describe('workbench-providers', () => {
     const palette = TestBed.inject(CommandPaletteService);
     const session = TestBed.inject(WorkspaceSessionService);
     const execution = TestBed.inject(ToolExecutionService);
-    const languagePicker = TestBed.inject(LanguagePickerService);
+    const languageSelection = TestBed.inject(LanguageSelectionService);
 
     const expectedIds = [
       'workbench.action.toggleSidebar',
@@ -121,8 +121,8 @@ describe('workbench-providers', () => {
       'Mod+Shift+L',
     );
     expect(await catalog.executeCommand('workbench.action.changeLanguageMode')).toBe(true);
-    expect(languagePicker.isOpen()).toBe(true);
-    languagePicker.close();
+    expect(languageSelection.isOpen()).toBe(true);
+    languageSelection.close();
 
     expect(session.activeEditorMode()).toBe('monaco');
     expect(await catalog.executeCommand('workbench.action.toggleEditorMode')).toBe(true);

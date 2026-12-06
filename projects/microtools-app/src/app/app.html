@@ -78,11 +78,11 @@
 
     <!-- Language Selector Dialog Component -->
     <microtools-language-selector-dialog
-      [isOpen]="languagePicker.isOpen()"
-      [target]="languagePicker.target()"
-      [languageState]="toolExecution.statusBarLanguageState()"
-      (selectLanguage)="onLanguageSelect($event)"
-      (close)="languagePicker.close()"
+      [isOpen]="languageSelection.isOpen()"
+      [target]="languageSelection.target()"
+      [languageState]="languageSelection.statusBarLanguageState()"
+      (selectLanguage)="languageSelection.selectLanguage($event)"
+      (close)="languageSelection.close()"
     />
 
     <router-outlet />
@@ -106,12 +106,12 @@
     [problemCount]="auxiliary.diagnosticProblems().length"
     [metrics]="auxiliary.executionMetrics()"
     [activeTool]="session.activeTool()"
-    [languageState]="toolExecution.statusBarLanguageState()"
+    [languageState]="languageSelection.statusBarLanguageState()"
     [editorMode]="session.activeEditorMode()"
     (problemsClick)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('problems')"
     (metricsClick)="layout.setAuxiliaryVisible(true); auxiliary.setActiveTab('metrics')"
-    (languageClick)="languagePicker.open('input')"
-    (outputLanguageClick)="languagePicker.open('output')"
+    (languageClick)="languageSelection.open('input')"
+    (outputLanguageClick)="languageSelection.open('output')"
     (editorModeToggle)="session.toggleActiveEditorMode()"
   />
 </microtools-ide-shell>

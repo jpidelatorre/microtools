@@ -1,5 +1,10 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { LayoutService, ToolExecutionService, WorkspaceSessionService } from '@microtools/core';
+import {
+  LanguageSelectionService,
+  LayoutService,
+  ToolExecutionService,
+  WorkspaceSessionService,
+} from '@microtools/core';
 import { DiffMetrics, MonacoDiff, ToolUiContribution } from '@microtools/ui';
 import { copyPatchToClipboard, downloadPatchFile, generateUnifiedPatch } from './diff-engine';
 import { defaultDiffPreprocessingRegistry } from './diff-preprocessing-registry';
@@ -19,6 +24,7 @@ import { DiffStudioData, DiffStudioStats, diffStudio } from './diff-studio';
 })
 export class DiffStudioWorkspace {
   protected readonly execution = inject(ToolExecutionService);
+  protected readonly languageSelection = inject(LanguageSelectionService);
   private readonly layoutService = inject(LayoutService);
   protected readonly session = inject(WorkspaceSessionService);
 
