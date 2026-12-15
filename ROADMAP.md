@@ -11,6 +11,7 @@
   - Close Workspace Tab (prevent browser tab close)
   - ctrl + shift + K to delete line
   - ctrl + shift + J to join lines
+  - alt + z to toggle **wrap**
 - About/docs
   - Add About/Credits
   - Improve documentation

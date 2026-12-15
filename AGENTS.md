@@ -23,3 +23,7 @@ Single-context repo documentation layout. See `docs/agents/domain.md`.
 - **Branch isolation:** Always create a fresh branch off `main` for each effort and keep unrelated changes on separate branches/PRs.
 - **PR format:** Use the `pr` skill template (`Summary`, `Evidence`, `Merge Danger`) for every PR body, including PRs opened outside `/post-work`.
 - **Shipping a branch:** Run `/post-work` (`.agents/skills/post-work/SKILL.md`) when a feature branch is ready for verification, code review, Draft PR, and `/retro`.
+
+### /improve-codebase-architecture
+
+- Add a dark mode switch when building the resulting HTML report.
